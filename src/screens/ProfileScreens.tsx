@@ -8,7 +8,7 @@ import { saveProfile } from '../core/commands/profileCommands';
 import { createSubject, deleteSubject, toggleSubjectArchive, updateSubject } from '../core/commands/subjectCommands';
 import { Button, Card, Dialog, Field, HeroHeader, Panel, Tag, TextInput } from '../components/ui';
 import { Icon } from '../components/Icon';
-import type { Route } from '../lib/router';
+import type { Route } from '../infrastructure/web/router';
 import type { StudentType, ThemePreference } from '../core/types';
 
 export function ProfileScreen({ navigate }: { navigate: (r: Route) => void }) {
@@ -346,14 +346,14 @@ export function ProfileSetupScreen({ navigate }: { navigate: (r: Route) => void 
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     if (!name.trim()) {
       setError('Nama panggilan perlu diisi');
       return;
     }
     const ts = new Date().toISOString();
-    const result = update((s) => saveProfile(s, user?.id ?? '', { displayName: name, studentType }, ts));
+    const result = await update((s) => saveProfile(s, user?.id ?? '', { displayName: name, studentType }, ts));
     if (result !== 'saved') {
       setSaveError('Belum tersimpan: penyimpanan perangkat gagal. Isian tetap dipertahankan.');
       return;

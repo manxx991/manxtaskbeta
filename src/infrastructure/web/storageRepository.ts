@@ -1,12 +1,14 @@
-import type { AppState } from '../core/types';
-import { emptyState } from '../core/types';
-import { migrateState } from '../core/migrate';
+import type { AppState } from '../../core/types';
+import { emptyState } from '../../core/types';
+import { migrateState } from '../../core/migrate';
+import type { LoadResult as PortLoadResult, StorageRepository } from '../../application/ports';
 
 export const STORAGE_KEY = 'manxtask.v2';
 export const LEGACY_KEY = 'manxtask.v1';
 export const LEGACY_BACKUP_KEY = 'manxtask.v1.backup';
 export const CORRUPT_BACKUP_KEY = 'manxtask.v2.backup';
-export const SESSION_KEY = 'manxtask.preview-session';
+
+export type LoadResult = PortLoadResult;
 
 let memoryFallback: string | null = null;
 
@@ -26,17 +28,6 @@ function writeKey(key: string, raw: string): boolean {
     if (key === STORAGE_KEY) memoryFallback = raw;
     return false;
   }
-}
-
-export interface LoadResult {
-  state: AppState;
-  source: 'empty' | 'stored' | 'migrated' | 'corrupt';
-  corrupt: boolean;
-  message?: string;
-  raw?: string;
-  /** false = data tidak berhasil ditulis ke penyimpanan persisten. */
-  persisted: boolean;
-  legacyAvailable: boolean;
 }
 
 function corrupt(raw: string, message: string): LoadResult {
@@ -138,3 +129,15 @@ export function moveCorruptAside(): boolean {
     return false;
   }
 }
+
+/**
+ * Adapter web untuk port StorageRepository. Operasi internal tetap sinkron
+ * (localStorage), dibungkus Promise agar kontraknya sama dengan native storage.
+ */
+export const webStorageRepository: StorageRepository = {
+  load: async () => loadState(),
+  save: async (state) => saveState(state),
+  moveCorruptAside: async () => moveCorruptAside(),
+  backupText: async (current) => backupText(current),
+  corruptRaw: async (fallback) => corruptRaw(fallback),
+};

@@ -25,10 +25,10 @@ import {
   loadState,
   moveCorruptAside,
   saveState,
-  SESSION_KEY,
   STORAGE_KEY,
-} from '../src/lib/storage.ts';
-import { createPreviewAuth } from '../src/lib/auth/preview.ts';
+} from '../src/infrastructure/web/storageRepository.ts';
+import { createPreviewAuth, PREVIEW_SESSION_KEY } from '../src/infrastructure/web/auth/preview.ts';
+import { webKeyValueStore } from '../src/infrastructure/web/keyValueStore.ts';
 import { createMemoryAuth } from '../src/core/auth/memory.ts';
 import { upsertById } from '../src/core/upsert.ts';
 
@@ -975,7 +975,7 @@ test('kategori dan pelajaran yang diarsipkan tidak muncul sebagai pilihan baru, 
 
 test('mode pratinjau lokal tidak memeriksa kata sandi, tidak bisa daftar/login email, dan sesi hanya di perangkat', async () => {
   storage.clear();
-  const preview = createPreviewAuth();
+  const preview = createPreviewAuth(webKeyValueStore);
   assert.equal(preview.kind, 'preview');
   assert.equal(preview.google, 'unavailable');
   assert.equal(await preview.init(), null);
@@ -989,17 +989,18 @@ test('mode pratinjau lokal tidak memeriksa kata sandi, tidak bisa daftar/login e
   assert.match(created.uid, /^local-/);
   assert.equal(created.displayName, 'Rani');
   assert.equal(preview.currentUser()?.uid, created.uid);
-  assert.match(storage.getItem(SESSION_KEY) ?? '', /"uid":"local-/);
+  await preview.init();
+  assert.match(storage.getItem(PREVIEW_SESSION_KEY) ?? '', /"uid":"local-/);
 
   // Sesi baru (seperti reload) membaca sesi yang sama dari localStorage.
-  const restored = createPreviewAuth();
+  const restored = createPreviewAuth(webKeyValueStore);
   assert.equal((await restored.init())?.uid, created.uid);
   assert.equal(restored.currentUser()?.uid, created.uid);
 
   await preview.signOut();
   assert.equal(preview.currentUser(), null);
-  assert.equal(storage.getItem(SESSION_KEY), null);
-  assert.equal(createPreviewAuth().currentUser(), null);
+  assert.equal(storage.getItem(PREVIEW_SESSION_KEY), null);
+  assert.equal(createPreviewAuth(webKeyValueStore).currentUser(), null);
 
   const entered = preview.enterExisting(created.uid, 'Rani');
   assert.equal(entered.uid, created.uid);

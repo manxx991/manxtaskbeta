@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { StoreProvider, useStore } from './store/store';
 import { ThemeProvider } from './theme/useTheme';
-import { useHashRoute, type Route } from './lib/router';
+import { useHashRoute, type Route } from './infrastructure/web/router';
 import { BottomNav, type TabName } from './components/BottomNav';
 import { SyncBanner } from './components/SyncBanner';
 import { AuthScreen } from './screens/AuthScreen';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/store';
 import { mapAuthError } from '../core/auth/types';
-import type { PreviewAuthAdapter } from '../lib/auth/preview';
+import type { PreviewAuthAdapter } from '../infrastructure/web/auth/preview';
 import { Button, Card, Field, PasswordInput, TextInput } from '../components/ui';
 import { StorageIssuePanel } from '../components/StorageNotice';
 const emulatorEnabled = import.meta.env.VITE_AUTH_EMULATOR === '1' && !import.meta.env.PROD;

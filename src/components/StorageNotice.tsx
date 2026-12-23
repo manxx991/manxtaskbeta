@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore, type StorageIssue } from '../store/store';
-import { backupText, corruptRaw } from '../lib/storage';
+import { webStorageRepository } from '../infrastructure/web/storageRepository';
 import { Button, Card, Dialog } from './ui';
 
 function downloadJson(filename: string, text: string | null): boolean {
@@ -31,8 +31,10 @@ export function StorageIssuePanel({ issue }: { issue: StorageIssue }) {
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
-          onClick={() => {
-            const ok = downloadJson('cadangan-mentah', issue.kind === 'corrupt' ? corruptRaw() : backupText());
+          onClick={async () => {
+            const text =
+              issue.kind === 'corrupt' ? await webStorageRepository.corruptRaw() : await webStorageRepository.backupText();
+            const ok = downloadJson('cadangan-mentah', text);
             if (ok) setDownloaded(true);
           }}
         >
@@ -59,7 +61,7 @@ export function StorageIssuePanel({ issue }: { issue: StorageIssue }) {
               variant="destructive"
               onClick={() => {
                 setConfirmOpen(false);
-                startFreshAfterCorrupt();
+                void startFreshAfterCorrupt();
               }}
             >
               Mulai dari data kosong
@@ -77,19 +79,28 @@ export function StorageIssuePanel({ issue }: { issue: StorageIssue }) {
   );
 }
 
-/** Bar kegagalan penulisan terakhir, dengan tindakan coba lagi tanpa mengubah isian. */
+/** Bar status penyimpanan: kegagalan penulisan terakhir (dengan Coba lagi) atau status sedang menyimpan. */
 export function SaveErrorBar() {
-  const { lastError, retrySave, dismissError } = useStore();
-  if (!lastError) return null;
-  return (
-    <div role="alert" className="bg-danger-container text-danger px-4 py-2 flex flex-wrap items-center gap-2 text-body-sm">
-      <span className="flex-1 min-w-[180px]">{lastError}</span>
-      <button type="button" onClick={() => retrySave()} className="min-h-[36px] px-2 underline text-label-md">
-        Coba lagi
-      </button>
-      <button type="button" onClick={dismissError} className="min-h-[36px] px-2 underline text-label-md">
-        Tutup
-      </button>
-    </div>
-  );
+  const { lastError, retrySave, dismissError, saving } = useStore();
+  if (lastError) {
+    return (
+      <div role="alert" className="bg-danger-container text-danger px-4 py-2 flex flex-wrap items-center gap-2 text-body-sm">
+        <span className="flex-1 min-w-[180px]">{lastError}</span>
+        <button type="button" onClick={() => void retrySave()} className="min-h-[36px] px-2 underline text-label-md">
+          Coba lagi
+        </button>
+        <button type="button" onClick={dismissError} className="min-h-[36px] px-2 underline text-label-md">
+          Tutup
+        </button>
+      </div>
+    );
+  }
+  if (saving) {
+    return (
+      <p role="status" className="bg-surface-muted text-text-secondary px-4 py-2 text-body-sm">
+        Menyimpan perubahan…
+      </p>
+    );
+  }
+  return null;
 }

@@ -1,36 +1,29 @@
-import { SESSION_KEY } from '../storage';
-import { AuthError, type AuthAdapter, type AuthUser } from '../../core/auth/types';
+import type { KeyValueStore } from '../../../application/ports';
+import { AuthError, type AuthAdapter, type AuthUser } from '../../../core/auth/types';
+import { uid as newUid } from '../../../core/id';
 
 /**
  * Mode pratinjau lokal untuk prototipe tanpa konfigurasi Firebase. Ini BUKAN
  * autentikasi: tidak ada kata sandi yang diperiksa dan tidak ada data yang dikirim
- * ke server. Karena itu adapter ini tidak menyediakan formulir email/kata sandi;
- * sesi hanya dipilih dari akun yang memang ada di perangkat.
+ * ke server. Penyimpanan sesi memakai port KeyValueStore (web: localStorage,
+ * native kelak: AsyncStorage).
  */
+
+export const PREVIEW_SESSION_KEY = 'manxtask.preview-session';
 
 interface StoredSession {
   uid: string;
   displayName?: string | null;
 }
 
-function readSession(): AuthUser | null {
+function parseSession(raw: string | null): AuthUser | null {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredSession;
     if (!parsed || typeof parsed.uid !== 'string' || !parsed.uid) return null;
     return { uid: parsed.uid, email: null, displayName: parsed.displayName ?? null };
   } catch {
     return null;
-  }
-}
-
-function writeSession(user: AuthUser | null): void {
-  try {
-    if (!user) localStorage.removeItem(SESSION_KEY);
-    else localStorage.setItem(SESSION_KEY, JSON.stringify({ uid: user.uid, displayName: user.displayName ?? null }));
-  } catch {
-    // Penyimpanan diblokir: sesi tetap berlaku di memori untuk tab ini.
   }
 }
 
@@ -40,12 +33,26 @@ export interface PreviewAuthAdapter extends AuthAdapter {
   enterNew(displayName: string): AuthUser;
 }
 
-export function createPreviewAuth(): PreviewAuthAdapter {
-  let session = readSession();
+export function createPreviewAuth(store: KeyValueStore): PreviewAuthAdapter {
+  let session: AuthUser | null = null;
+  let loaded = false;
+  let writes: Promise<void> = Promise.resolve();
   const listeners = new Set<(user: AuthUser | null) => void>();
+
+  const persist = (user: AuthUser | null): Promise<void> => {
+    writes = writes
+      .then(() =>
+        user
+          ? store.setItem(PREVIEW_SESSION_KEY, JSON.stringify({ uid: user.uid, displayName: user.displayName ?? null }))
+          : store.removeItem(PREVIEW_SESSION_KEY),
+      )
+      .catch(() => {});
+    return writes;
+  };
+
   const emit = (user: AuthUser | null) => {
     session = user;
-    writeSession(user);
+    void persist(user);
     for (const listener of listeners) listener(user);
   };
 
@@ -54,6 +61,15 @@ export function createPreviewAuth(): PreviewAuthAdapter {
     google: 'unavailable',
     currentUser: () => session,
     async init() {
+      if (!loaded) {
+        loaded = true;
+        try {
+          session = parseSession(await store.getItem(PREVIEW_SESSION_KEY));
+        } catch {
+          session = null;
+        }
+      }
+      await writes;
       return session;
     },
     onChange(callback) {
@@ -74,6 +90,7 @@ export function createPreviewAuth(): PreviewAuthAdapter {
     },
     async signOut() {
       emit(null);
+      await writes;
     },
     async resetPassword() {
       throw new AuthError(
@@ -88,8 +105,7 @@ export function createPreviewAuth(): PreviewAuthAdapter {
       return user;
     },
     enterNew(displayName) {
-      const uid = `local-${crypto.randomUUID()}`;
-      const user: AuthUser = { uid, email: null, displayName: displayName.trim() || 'Pengguna pratinjau' };
+      const user: AuthUser = { uid: `local-${newUid()}`, email: null, displayName: displayName.trim() || 'Pengguna pratinjau' };
       emit(user);
       return user;
     },

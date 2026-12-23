@@ -5,7 +5,7 @@ import { balanceOf, budgetUsage, subjectName, sumByType, transactionsOfMonth } f
 import { toggleTaskDone } from '../core/commands/taskCommands';
 import { Card, ProgressBar, Tag } from '../components/ui';
 import { Icon } from '../components/Icon';
-import type { Route } from '../lib/router';
+import type { Route } from '../infrastructure/web/router';
 
 export function HomeScreen({ navigate }: { navigate: (r: Route) => void }) {
   const { state, user, update, notify } = useStore();

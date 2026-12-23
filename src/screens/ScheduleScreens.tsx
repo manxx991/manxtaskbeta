@@ -7,7 +7,7 @@ import { uid } from '../core/id';
 import { createClass, deleteClass, updateClass, type ClassInput } from '../core/commands/scheduleCommands';
 import { Button, Card, Dialog, EmptyState, Field, HeroHeader, Panel, SelectInput, Tag, TextInput } from '../components/ui';
 import { Icon } from '../components/Icon';
-import type { Route } from '../lib/router';
+import type { Route } from '../infrastructure/web/router';
 import type { Weekday } from '../core/types';
 
 const weekdays: Weekday[] = [1, 2, 3, 4, 5, 6, 0];

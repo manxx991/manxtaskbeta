@@ -6,7 +6,7 @@ import { toggleTaskDone } from '../core/commands/taskCommands';
 import { formatDateShort, formatTime, isOverdue } from '../core/format';
 import { Card, Chip, EmptyState, Sheet, Tag } from '../components/ui';
 import { Icon } from '../components/Icon';
-import type { Route } from '../lib/router';
+import type { Route } from '../infrastructure/web/router';
 import type { TaskStatus } from '../core/types';
 
 export function TasksScreen({ navigate }: { navigate: (r: Route) => void }) {

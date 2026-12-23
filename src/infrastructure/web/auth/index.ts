@@ -2,8 +2,9 @@ import {
   createConfigErrorAuth,
   resolveAuthConfig,
   type AuthRuntimeConfig,
-} from '../../core/auth/config';
-import type { AuthAdapter } from '../../core/auth/types';
+} from '../../../core/auth/config';
+import type { AuthAdapter } from '../../../core/auth/types';
+import { webKeyValueStore } from '../keyValueStore';
 import { createFirebaseAuth } from './firebase';
 import { createPreviewAuth } from './preview';
 
@@ -37,7 +38,7 @@ export function createAuthAdapter(env: ImportMetaEnv = import.meta.env): AuthSet
   }
 
   if (resolution.kind === 'preview') {
-    return { adapter: createPreviewAuth(), notice: resolution.notice };
+    return { adapter: createPreviewAuth(webKeyValueStore), notice: resolution.notice };
   }
 
   return { adapter: createFirebaseAuth(resolution.config, { emulator: resolution.emulator }) };

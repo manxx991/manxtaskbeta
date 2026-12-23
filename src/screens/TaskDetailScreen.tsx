@@ -4,7 +4,7 @@ import { subjectName } from '../core/finance';
 import { deleteTask, toggleTaskDone } from '../core/commands/taskCommands';
 import { formatDateShort, formatTime, isOverdue } from '../core/format';
 import { Button, Card, Dialog, IconButton, Panel, HeroHeader, Tag } from '../components/ui';
-import type { Route } from '../lib/router';
+import type { Route } from '../infrastructure/web/router';
 
 export function TaskDetailScreen({ id, navigate }: { id: string; navigate: (r: Route) => void }) {
   const { state, update } = useStore();

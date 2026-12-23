@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCommit, planCommit, STORAGE_ERROR } from '../src/core/commit.ts';
+import { applyCommit, NO_ACCOUNT_ERROR, planCommit, STORAGE_ERROR } from '../src/core/commit.ts';
+import { BLOCKED_ERROR, CommitQueue, SESSION_CHANGED_ERROR } from '../src/application/commitQueue.ts';
 import { DomainRuleError } from '../src/core/errors.ts';
 import {
   createConfigErrorAuth,
@@ -29,6 +30,8 @@ import {
 import { saveOpeningBalance, transferWallet } from '../src/core/commands/walletCommands.ts';
 import { saveBudget } from '../src/core/commands/budgetCommands.ts';
 import { saveProfile } from '../src/core/commands/profileCommands.ts';
+import { loadState, STORAGE_KEY, webStorageRepository } from '../src/infrastructure/web/storageRepository.ts';
+import { scopeState } from '../src/core/access.ts';
 
 /* ---------------- Helper data uji ---------------- */
 
@@ -481,4 +484,407 @@ test('profileCommands: hanya mengubah profil uid yang diminta', () => {
   assert.equal(state.users[0].studentType, 'siswa');
   assert.equal(state.users[1].displayName, 'Akun B');
   assert.equal(state.users[1].studentType, 'mahasiswa');
+});
+
+/* ---------------- Async storage + concurrency (Phase 5B) ---------------- */
+
+function defer<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function createControlledStorage() {
+  const calls: Array<{ state: AppState; deferred: ReturnType<typeof defer<boolean>> }> = [];
+  let mode: 'manual' | 'ok' | 'fail' | 'reject' = 'manual';
+  const save = (state: AppState): Promise<boolean> => {
+    if (mode === 'ok') return Promise.resolve(true);
+    if (mode === 'fail') return Promise.resolve(false);
+    if (mode === 'reject') return Promise.reject(new Error('penyimpanan gagal'));
+    const d = defer<boolean>();
+    calls.push({ state, deferred: d });
+    return d.promise;
+  };
+  return {
+    calls,
+    save,
+    setMode(next: typeof mode) {
+      mode = next;
+    },
+    resolveNext(ok = true) {
+      const call = calls.shift();
+      if (!call) throw new Error('tidak ada penulisan yang menunggu');
+      call.deferred.resolve(ok);
+    },
+  };
+}
+
+async function flush() {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function makeQueue(raw: AppState, save: (state: AppState) => Promise<boolean>, startId = 0) {
+  let counter = startId;
+  const queue = new CommitQueue({
+    raw,
+    save,
+    now: () => TS,
+    nextId: () => `op-${++counter}`,
+  });
+  queue.setSession(A);
+  return queue;
+}
+
+function addTask(draftId: string, title = 'Tugas', ownerUid = A) {
+  return (s: AppState): AppState =>
+    createTask(s, ownerUid, draftId, { title, dueAt: '2026-12-24T10:00:00.000Z', priority: 'sedang' }, TS);
+}
+
+function addTransaction(draftId: string, amountMinor: number, type: 'income' | 'expense' = 'expense') {
+  return (s: AppState): AppState =>
+    createTransaction(
+      s,
+      A,
+      draftId,
+      { type, amountMinor, categoryId: 'cat-1', occurredAt: '2026-12-10T10:00:00.000Z', paymentType: 'cash' },
+      TS,
+    );
+}
+
+function addTransfer(draftId: string, amountMinor: number) {
+  return (s: AppState): AppState =>
+    transferWallet(s, A, draftId, { fromWallet: 'cash', toWallet: 'cashless', amountMinor, occurredAt: TS }, TS);
+}
+
+test('concurrency 1-2: dua commit bersamaan diserialkan dan dua transaksi ber-ID beda tidak saling menimpa', async () => {
+  const storage = createControlledStorage();
+  const queue = makeQueue(accountState(A, 'Akun A'), storage.save);
+
+  const p1 = queue.commit(addTransaction('tx-1', 10_000, 'expense'));
+  const p2 = queue.commit(addTransaction('tx-2', 5_000, 'income'));
+  await flush();
+
+  // Hanya satu penulisan berjalan.
+  assert.equal(storage.calls.length, 1);
+  assert.deepEqual(storage.calls[0].state.transactions.map((t) => t.id), ['tx-1']);
+
+  storage.resolveNext(true);
+  const r1 = await p1;
+  await flush();
+
+  // Penulisan kedua direncanakan dari state yang sudah memuat tx-1.
+  assert.equal(storage.calls.length, 1);
+  assert.deepEqual(storage.calls[0].state.transactions.map((t) => t.id), ['tx-1', 'tx-2']);
+
+  storage.resolveNext(true);
+  const r2 = await p2;
+  assert.equal(r1.ok, true);
+  assert.equal(r2.ok, true);
+  assert.deepEqual(queue.getRaw().transactions.map((t) => t.id), ['tx-1', 'tx-2']);
+  assert.equal(queue.getRaw().syncQueue.length, 2);
+  assert.deepEqual(queue.getRaw().syncQueue.map((op) => op.entityId), ['tx-1', 'tx-2']);
+});
+
+test('concurrency 3: dua transfer bersamaan melebihi saldo gabungan, hanya satu yang tersimpan', async () => {
+  const raw = accountState(A, 'Akun A');
+  raw.walletSetupsByOwner = { [A]: { openingCash: 100_000, openingCashless: 0 } };
+  const storage = createControlledStorage();
+  const queue = makeQueue(raw, storage.save);
+
+  const p1 = queue.commit(addTransfer('tr-1', 60_000));
+  const p2 = queue.commit(addTransfer('tr-2', 60_000));
+  await flush();
+  assert.equal(storage.calls.length, 1);
+
+  storage.resolveNext(true);
+  const r1 = await p1;
+  await flush();
+  // Transfer kedua ditolak validasi saldo terbaru sebelum ada penulisan.
+  assert.equal(storage.calls.length, 0);
+  const r2 = await p2;
+
+  assert.equal(r1.ok, true);
+  assert.equal(r2.ok, false);
+  assert.equal(r2.error, 'Saldo Cash tidak cukup (Rp40.000)');
+  assert.equal(queue.getRaw().transfers.length, 1);
+  assert.deepEqual(walletBalances(queue.getRaw(), A), { cash: 40_000, cashless: 60_000 });
+  assert.equal(queue.getRaw().syncQueue.length, 1);
+});
+
+test('concurrency 4: double click tombol simpan tidak membuat data atau operasi ganda', async () => {
+  const storage = createControlledStorage();
+  const queue = makeQueue(accountState(A, 'Akun A'), storage.save);
+
+  const p1 = queue.commit(addTask('draft-1', 'Sekali simpan'));
+  const p2 = queue.commit(addTask('draft-1', 'Sekali simpan'));
+  await flush();
+  storage.resolveNext(true);
+  const r1 = await p1;
+  await flush();
+  // Rencana kedua identik dengan state committed, jadi tidak ada penulisan.
+  assert.equal(storage.calls.length, 0);
+  const r2 = await p2;
+
+  assert.equal(r1.ok, true);
+  assert.equal(r2.ok, true);
+  assert.equal(queue.getRaw().tasks.length, 1);
+  assert.equal(queue.getRaw().syncQueue.length, 1);
+});
+
+test('concurrency 5: retry setelah persistence gagal menyimpan tepat satu kali', async () => {
+  const storage = createControlledStorage();
+  const queue = makeQueue(accountState(A, 'Akun A'), storage.save);
+
+  const p1 = queue.commit(addTask('draft-x', 'Gagal dulu'));
+  await flush();
+  storage.resolveNext(false);
+  const failed = await p1;
+  assert.equal(failed.ok, false);
+  assert.equal(failed.error, STORAGE_ERROR);
+  assert.equal(queue.getRaw().tasks.length, 0);
+  assert.equal(queue.getRaw().syncQueue.length, 0);
+
+  const retryPromise = queue.retry();
+  await flush();
+  assert.equal(storage.calls.length, 1);
+  storage.resolveNext(true);
+  const retry = await retryPromise;
+  assert.equal(retry.outcome, 'saved');
+  assert.equal(queue.getRaw().tasks.length, 1);
+  assert.equal(queue.getRaw().syncQueue.length, 1);
+  assert.equal(queue.getLastError(), null);
+});
+
+test('concurrency 6: retry setelah perubahan lain berhasil direncanakan ulang di atas state terbaru', async () => {
+  const storage = createControlledStorage();
+  const queue = makeQueue(accountState(A, 'Akun A'), storage.save);
+
+  const pX = queue.commit(addTask('draft-x', 'X'));
+  await flush();
+  storage.resolveNext(false);
+  await pX;
+  assert.equal(queue.getRaw().tasks.length, 0);
+
+  // Perubahan lain berhasil sementara X masih menunggu retry.
+  const pY = queue.commit(addTask('draft-y', 'Y'));
+  await flush();
+  storage.resolveNext(true);
+  const rY = await pY;
+  assert.equal(rY.ok, true);
+  assert.deepEqual(queue.getRaw().tasks.map((t) => t.id), ['draft-y']);
+
+  const retryPromise = queue.retry();
+  await flush();
+  assert.equal(storage.calls.length, 1);
+  assert.deepEqual(storage.calls[0].state.tasks.map((t) => t.id), ['draft-y', 'draft-x']);
+  storage.resolveNext(true);
+  const retry = await retryPromise;
+  assert.equal(retry.outcome, 'saved');
+  assert.deepEqual(queue.getRaw().tasks.map((t) => t.id), ['draft-y', 'draft-x']);
+  assert.equal(queue.getRaw().syncQueue.length, 2);
+});
+
+test('concurrency 7: logout ketika persistence berlangsung, commit yang sedang jalan selesai, yang antre ditolak', async () => {
+  const storage = createControlledStorage();
+  const queue = makeQueue(accountState(A, 'Akun A'), storage.save);
+
+  const inFlight = queue.commit(addTask('draft-a', 'Sedang disimpan'));
+  const queued = queue.commit(addTask('draft-b', 'Antre'));
+  await flush();
+  assert.equal(storage.calls.length, 1);
+
+  queue.setSession(null); // logout saat penulisan pertama masih berlangsung
+  storage.resolveNext(true);
+
+  const r1 = await inFlight;
+  await flush();
+  const r2 = await queued;
+  assert.equal(r1.ok, true);
+  assert.equal(r2.ok, false);
+  assert.equal(r2.error, SESSION_CHANGED_ERROR);
+  assert.equal(storage.calls.length, 0);
+  assert.deepEqual(queue.getRaw().tasks.map((t) => t.id), ['draft-a']);
+
+  // Tanpa sesi, commit baru ditolak tanpa mengubah state.
+  const noSession = await queue.commit(addTask('draft-c', 'Tanpa sesi'));
+  assert.equal(noSession.ok, false);
+  assert.equal(noSession.error, NO_ACCOUNT_ERROR);
+  assert.deepEqual(queue.getRaw().tasks.map((t) => t.id), ['draft-a']);
+});
+
+test('concurrency 8-9: pergantian akun saat commit berlangsung tidak membocorkan operasi A ke tampilan B', async () => {
+  const raw = twoAccountState();
+  const storage = createControlledStorage();
+  const queue = makeQueue(raw, storage.save);
+
+  const inFlight = queue.commit(addTask('draft-a', 'Milik A'));
+  await flush();
+  queue.setSession(B); // ganti akun saat penulisan A belum selesai
+  storage.resolveNext(true);
+  const r1 = await inFlight;
+  assert.equal(r1.ok, true);
+
+  // State mentah memuat data A, proyeksi B tidak melihatnya.
+  assert.equal(queue.getRaw().tasks.some((t) => t.id === 'draft-a' && t.ownerUid === A), true);
+  assert.equal(scopeState(queue.getRaw(), B).tasks.some((t) => t.id === 'draft-a'), false);
+  assert.equal(scopeState(queue.getRaw(), A).tasks.some((t) => t.id === 'draft-a'), true);
+
+  // Commit berikutnya sebagai B hanya mengubah data B.
+  const pB = queue.commit(addTask('draft-b', 'Milik B', B));
+  await flush();
+  storage.resolveNext(true);
+  const rB = await pB;
+  assert.equal(rB.ok, true);
+  const scopedB = scopeState(queue.getRaw(), B);
+  const scopedA = scopeState(queue.getRaw(), A);
+  assert.equal(scopedB.tasks.some((t) => t.id === 'draft-a'), false);
+  assert.equal(scopedB.tasks.some((t) => t.id === 'draft-b' && t.ownerUid === B), true);
+  assert.equal(scopedA.tasks.some((t) => t.id === 'draft-b'), false);
+  assert.equal(scopedA.tasks.some((t) => t.id === 'draft-a'), true);
+  assert.equal(scopedB.syncQueue.every((op) => op.ownerUid === B), true);
+  assert.equal(scopedA.syncQueue.every((op) => op.ownerUid === A), true);
+});
+
+test('concurrency 10: persistence lambat tidak mengubah state sebelum penulisan selesai', async () => {
+  const storage = createControlledStorage();
+  const queue = makeQueue(accountState(A, 'Akun A'), storage.save);
+
+  const promise = queue.commit(addTask('draft-slow', 'Lambat'));
+  await flush();
+  assert.equal(queue.isBusy(), true);
+  assert.equal(queue.getRaw().tasks.length, 0, 'state committed belum berubah');
+  let settled = false;
+  void promise.then(() => {
+    settled = true;
+  });
+  await flush();
+  assert.equal(settled, false, 'commit belum selesai sebelum save resolve');
+
+  storage.resolveNext(true);
+  const result = await promise;
+  assert.equal(result.ok, true);
+  assert.equal(queue.isBusy(), false);
+  assert.equal(queue.getRaw().tasks.length, 1);
+});
+
+test('concurrency 11: persistence gagal (false maupun reject) tidak mengubah state dan tidak melempar error', async () => {
+  for (const mode of ['fail', 'reject'] as const) {
+    const storage = createControlledStorage();
+    storage.setMode(mode);
+    const queue = makeQueue(accountState(A, 'Akun A'), storage.save);
+    const result = await queue.commit(addTask('draft-fail', 'Gagal'));
+    assert.equal(result.ok, false);
+    assert.equal(result.error, STORAGE_ERROR);
+    assert.equal(queue.getRaw().tasks.length, 0);
+    assert.equal(queue.getRaw().syncQueue.length, 0);
+    assert.equal(queue.getLastError(), STORAGE_ERROR);
+  }
+});
+
+test('concurrency 12: queue dan state konsisten setelah reload dari localStorage', async () => {
+  const data = new Map<string, string>();
+  const fakeStorage = {
+    getItem: (key: string) => (data.has(key) ? data.get(key)! : null),
+    setItem: (key: string, value: string) => {
+      data.set(key, String(value));
+    },
+    removeItem: (key: string) => {
+      data.delete(key);
+    },
+  };
+  Object.defineProperty(globalThis, 'localStorage', { value: fakeStorage, configurable: true });
+
+  const queue = makeQueue(accountState(A, 'Akun A'), (state) => webStorageRepository.save(state));
+  const result = await queue.commit(addTask('draft-reload', 'Bertahan setelah reload'));
+  assert.equal(result.ok, true);
+
+  const rawStored = JSON.parse(data.get(STORAGE_KEY) ?? '{}');
+  assert.deepEqual(rawStored.tasks.map((t: { id: string }) => t.id), ['draft-reload']);
+  assert.equal(rawStored.syncQueue.length, 1);
+  assert.equal(rawStored.syncQueue[0].ownerUid, A);
+
+  // Seperti reload: loadState membaca ulang data yang sama.
+  const loaded = loadState();
+  assert.equal(loaded.corrupt, false);
+  assert.deepEqual(loaded.state.tasks.map((t) => t.id), ['draft-reload']);
+  assert.equal(loaded.state.syncQueue.length, 1);
+  assert.equal(loaded.state.syncQueue[0].entityType, 'task');
+});
+
+test('concurrency 13: data dan pending operations tidak pernah partial commit', async () => {
+  const storage = createControlledStorage();
+  const queue = makeQueue(accountState(A, 'Akun A'), storage.save);
+
+  // Gagal: tidak ada entitas maupun operasi pending yang terlihat.
+  const p1 = queue.commit(addTask('draft-1', 'Partial?'));
+  await flush();
+  storage.resolveNext(false);
+  const failed = await p1;
+  assert.equal(failed.ok, false);
+  assert.equal(queue.getRaw().tasks.length, 0);
+  assert.equal(queue.getRaw().syncQueue.length, 0);
+
+  // Berhasil: kandidat yang ditulis memuat entitas DAN operasi pending sekaligus.
+  const p2 = queue.commit(addTask('draft-1', 'Partial?'));
+  await flush();
+  assert.equal(storage.calls.length, 1);
+  assert.equal(storage.calls[0].state.tasks.length, 1);
+  assert.equal(storage.calls[0].state.syncQueue.length, 1);
+  assert.equal(storage.calls[0].state.syncQueue[0].entityId, 'draft-1');
+  storage.resolveNext(true);
+  const ok = await p2;
+  assert.equal(ok.ok, true);
+  assert.equal(queue.getRaw().tasks.length, 1);
+  assert.equal(queue.getRaw().syncQueue.length, 1);
+});
+
+test('queue: data rusak menahan penulisan, retry ditolak setelah sesi berubah, dan commit antre sesi lama ditolak', async () => {
+  const storage = createControlledStorage();
+  storage.setMode('ok');
+  const blocked = makeQueue(accountState(A, 'Akun A'), storage.save);
+  // Simulasikan load corrupt lewat opsi blocked.
+  const blockedQueue = new CommitQueue({
+    raw: accountState(A, 'Akun A'),
+    blocked: true,
+    save: storage.save,
+    now: () => TS,
+  });
+  blockedQueue.setSession(A);
+  const blockedResult = await blockedQueue.commit(addTask('draft-blocked', 'Ditolak'));
+  assert.equal(blockedResult.ok, false);
+  assert.equal(blockedResult.error, BLOCKED_ERROR);
+  assert.equal(blockedQueue.getRaw().tasks.length, 0);
+
+  // Retry setelah sesi berubah tidak menulis apa pun.
+  storage.setMode('manual');
+  const queue = blocked; // queue normal
+  const p1 = queue.commit(addTask('draft-1', 'Gagal'));
+  await flush();
+  storage.resolveNext(false);
+  await p1;
+  queue.setSession(B);
+  const retry = await queue.retry();
+  assert.equal(retry.outcome, 'failed');
+  assert.equal(storage.calls.length, 0);
+
+  // Commit yang antre sebelum pergantian sesi ditolak saat gilirannya tiba.
+  storage.setMode('manual');
+  queue.setSession(A);
+  const pOld = queue.commit(addTask('draft-old', 'Sesi lama'));
+  const pNew = queue.commit(addTask('draft-new', 'Sesi baru'));
+  queue.setSession(B);
+  await flush();
+  // pOld mulai sebelum pergantian? pOld adalah job pertama, tetapi setSession terjadi
+  // sebelum microtask job berjalan sehingga generation sudah berubah -> ditolak.
+  const rOld = await pOld;
+  const rNew = await pNew;
+  assert.equal(rOld.ok, false);
+  assert.equal(rOld.error, SESSION_CHANGED_ERROR);
+  assert.equal(rNew.ok, false);
+  assert.equal(rNew.error, SESSION_CHANGED_ERROR);
+  assert.equal(storage.calls.length, 0);
 });

@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { emptyState, type AppState, type User } from '../core/types';
-import { loadState, saveState, moveCorruptAside, type LoadResult } from '../lib/storage';
 import { activeUser, scopeState } from '../core/access';
-import { applyCommit, persistCandidate, STORAGE_ERROR, type CommitResult } from '../core/commit';
-import { createAuthAdapter } from '../lib/auth';
-import { friendlyAuthMessage, type AuthAdapter, type AuthUser } from '../core/auth/types';
+import { STORAGE_ERROR, type CommitResult, type Mutate } from '../core/commit';
 import { seedDemo, removeDemo, hasDemo } from '../core/demo';
 import { nowIso } from '../core/id';
+import { friendlyAuthMessage, type AuthAdapter, type AuthUser } from '../core/auth/types';
+import { CommitQueue } from '../application/commitQueue';
+import { webStorageRepository } from '../infrastructure/web/storageRepository';
+import { createAuthAdapter } from '../infrastructure/web/auth';
 
 export type SaveOutcome = 'saved' | 'failed';
 
@@ -31,17 +32,18 @@ export interface StoreValue {
   deviceAccounts: User[];
   hasDemoData: boolean;
   lastError: string | null;
+  saving: boolean;
   storageIssue: StorageIssue | null;
   snackbar: string | null;
-  update: (mutate: (state: AppState) => AppState) => SaveOutcome;
-  commit: (mutate: (state: AppState) => AppState) => CommitResult;
-  retrySave: () => SaveOutcome;
+  update: (mutate: Mutate) => Promise<SaveOutcome>;
+  commit: (mutate: Mutate) => Promise<CommitResult>;
+  retrySave: () => Promise<SaveOutcome>;
   dismissError: () => void;
   notify: (message: string) => void;
   signOut: () => Promise<void>;
-  seedDemo: () => { ok: boolean; message: string };
-  removeDemo: () => { ok: boolean; message: string };
-  startFreshAfterCorrupt: () => boolean;
+  seedDemo: () => Promise<{ ok: boolean; message: string }>;
+  removeDemo: () => Promise<{ ok: boolean; message: string }>;
+  startFreshAfterCorrupt: () => Promise<boolean>;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -64,33 +66,67 @@ function makeAccount(uid: string, user: AuthUser | null): User {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [load] = useState<LoadResult>(() => loadState());
-  const [raw, setRaw] = useState<AppState>(load.state);
-  const rawRef = useRef(raw);
-  const [uid, setUid] = useState<string | null>(null);
-  const uidRef = useRef<string | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [authInitError, setAuthInitError] = useState<string | null>(null);
   const [authSetup] = useState(() => createAuthAdapter());
   const auth = authSetup.adapter;
-  const [lastError, setLastError] = useState<string | null>(null);
-  const [snackbar, setSnackbar] = useState<string | null>(null);
-  const [storageIssue, setStorageIssue] = useState<StorageIssue | null>(() =>
-    load.corrupt
-      ? { kind: 'corrupt', message: load.message ?? 'Data tersimpan tidak dapat dibaca.' }
-      : load.persisted
-        ? null
-        : { kind: 'write', message: 'Data terbaca tetapi belum berhasil disimpan ke perangkat. Unduh cadangan sebelum menutup tab.' },
-  );
-  const blockedRef = useRef(load.corrupt);
-  const pendingRef = useRef<{ candidate: AppState; base: AppState } | null>(null);
 
-  const replaceRaw = useCallback((next: AppState, persist = true) => {
+  const [raw, setRaw] = useState<AppState>(() => structuredClone(emptyState));
+  const rawRef = useRef<AppState>(raw);
+  const [uid, setUid] = useState<string | null>(null);
+  const uidRef = useRef<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [authInitDone, setAuthInitDone] = useState(false);
+  const authReady = loaded && authInitDone;
+  const [authInitError, setAuthInitError] = useState<string | null>(null);
+  const [lastError, setLastError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const savingCount = useRef(0);
+  const [snackbar, setSnackbar] = useState<string | null>(null);
+  const [storageIssue, setStorageIssue] = useState<StorageIssue | null>(null);
+  const queueRef = useRef<CommitQueue | null>(null);
+
+  const publishRaw = useCallback((next: AppState) => {
     rawRef.current = next;
     setRaw(next);
-    if (persist) saveState(next);
   }, []);
 
+  // 1) Muat penyimpanan lokal satu kali melalui port StorageRepository (async).
+  useEffect(() => {
+    let active = true;
+    webStorageRepository
+      .load()
+      .then((load) => {
+        if (!active) return;
+        const queue = new CommitQueue({
+          raw: load.state,
+          blocked: load.corrupt,
+          save: (next) => webStorageRepository.save(next),
+        });
+        queue.setSession(uidRef.current);
+        queueRef.current = queue;
+        publishRaw(load.state);
+        setStorageIssue(
+          load.corrupt
+            ? { kind: 'corrupt', message: load.message ?? 'Data tersimpan tidak dapat dibaca.' }
+            : load.persisted
+              ? null
+              : { kind: 'write', message: 'Data terbaca tetapi belum berhasil disimpan ke perangkat. Unduh cadangan sebelum menutup tab.' },
+        );
+        setLoaded(true);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setStorageIssue({
+          kind: 'corrupt',
+          message: `Data lokal gagal dimuat: ${error instanceof Error ? error.message : String(error)}`,
+        });
+        setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [publishRaw]);
+
+  // 2) Inisialisasi sesi auth dan listener perubahan akun.
   useEffect(() => {
     let active = true;
     auth
@@ -99,17 +135,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         uidRef.current = user?.uid ?? null;
         setUid(user?.uid ?? null);
+        queueRef.current?.setSession(user?.uid ?? null);
       })
       .catch((error) => {
         if (!active) return;
         setAuthInitError(friendlyAuthMessage(error));
       })
       .finally(() => {
-        if (active) setAuthReady(true);
+        if (active) setAuthInitDone(true);
       });
     const off = auth.onChange((user) => {
       uidRef.current = user?.uid ?? null;
       setUid(user?.uid ?? null);
+      queueRef.current?.setSession(user?.uid ?? null);
     });
     return () => {
       active = false;
@@ -117,101 +155,119 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [auth]);
 
-  // Sesi menentukan currentUserId untuk kompatibilitas offline; profil akun dibuat sekali.
-  useEffect(() => {
-    if (!authReady) return;
-    // Data lama yang belum terbaca menahan SEMUA penulisan, termasuk pembuatan profil sesi,
-    // supaya sumber mentah tidak tertimpa sebelum pengguna mengunduh cadangan.
-    if (blockedRef.current) return;
-    let next = rawRef.current;
-    let changed = false;
-    if (next.currentUserId !== uid) {
-      next = { ...next, currentUserId: uid };
-      changed = true;
-    }
-    if (uid && !next.users.some((u) => u.id === uid)) {
-      next = { ...next, users: [...next.users, makeAccount(uid, auth.currentUser())] };
-      changed = true;
-    }
-    if (changed) replaceRaw(next);
-  }, [authReady, uid, auth, replaceRaw]);
-
   const notify = useCallback((message: string) => {
     setSnackbar(message);
-    window.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
+    globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
   }, []);
 
   const commit = useCallback(
-    (mutate: (state: AppState) => AppState): CommitResult => {
-      const base = rawRef.current;
-      const accountUid = uidRef.current;
-      if (blockedRef.current) {
-        const error = 'Data lama tidak terbaca sehingga penyimpanan ditahan. Unduh cadangan lalu mulai dari data kosong.';
+    async (mutate: Mutate): Promise<CommitResult> => {
+      const queue = queueRef.current;
+      if (!queue) {
+        const error = 'Data belum selesai dimuat. Coba lagi sebentar.';
         setLastError(error);
-        return { ok: false, state: base, error, appended: 0 };
+        return { ok: false, state: rawRef.current, error, appended: 0 };
       }
-      const result = applyCommit(base, mutate, { uid: accountUid ?? '', save: saveState });
-      if (result.ok) {
-        rawRef.current = result.state;
-        setRaw(result.state);
-        pendingRef.current = null;
-        setLastError(null);
-      } else {
-        setLastError(result.error ?? STORAGE_ERROR);
-        pendingRef.current = result.candidate ? { candidate: result.candidate, base } : null;
+      savingCount.current += 1;
+      setSaving(true);
+      try {
+        const result = await queue.commit(mutate);
+        if (result.ok) {
+          publishRaw(result.state);
+          setLastError(queue.getLastError());
+        } else {
+          setLastError(result.error ?? STORAGE_ERROR);
+        }
+        return result;
+      } finally {
+        savingCount.current -= 1;
+        if (savingCount.current === 0) setSaving(false);
       }
-      return result;
     },
-    [],
+    [publishRaw],
   );
 
-  const update = useCallback((mutate: (state: AppState) => AppState): SaveOutcome => (commit(mutate).ok ? 'saved' : 'failed'), [commit]);
+  const update = useCallback(
+    async (mutate: Mutate): Promise<SaveOutcome> => ((await commit(mutate)).ok ? 'saved' : 'failed'),
+    [commit],
+  );
 
-  const retrySave = useCallback((): SaveOutcome => {
-    const pending = pendingRef.current;
-    if (!pending) return 'saved';
-    if (pending.base !== rawRef.current) {
-      pendingRef.current = null;
-      setLastError(null);
-      return 'failed';
+  const retrySave = useCallback(async (): Promise<SaveOutcome> => {
+    const queue = queueRef.current;
+    if (!queue) return 'failed';
+    savingCount.current += 1;
+    setSaving(true);
+    try {
+      const { outcome, result } = await queue.retry();
+      if (outcome === 'saved') {
+        publishRaw(queue.getRaw());
+        setLastError(null);
+      } else {
+        setLastError(result.error ?? queue.getLastError() ?? STORAGE_ERROR);
+      }
+      return outcome;
+    } finally {
+      savingCount.current -= 1;
+      if (savingCount.current === 0) setSaving(false);
     }
-    if (!persistCandidate(pending.candidate, { save: saveState })) {
-      setLastError(STORAGE_ERROR);
-      return 'failed';
-    }
-    rawRef.current = pending.candidate;
-    setRaw(pending.candidate);
-    pendingRef.current = null;
-    setLastError(null);
-    return 'saved';
-  }, []);
+  }, [publishRaw]);
+
+  // 3) Sesi menentukan currentUserId untuk kompatibilitas offline; profil akun dibuat sekali.
+  // Mutasi dihitung dari state terbaru di dalam callback agar aman dari StrictMode/double run.
+  useEffect(() => {
+    if (!authReady) return;
+    const queue = queueRef.current;
+    if (!queue || queue.isBlocked()) return;
+    const sessionUid = uid;
+    const authUser = auth.currentUser();
+    void (async () => {
+      const result = await commit((s) => {
+        let next = s;
+        let changed = false;
+        if (next.currentUserId !== sessionUid) {
+          next = { ...next, currentUserId: sessionUid };
+          changed = true;
+        }
+        if (sessionUid && !next.users.some((u) => u.id === sessionUid)) {
+          next = { ...next, users: [...next.users, makeAccount(sessionUid, authUser)] };
+          changed = true;
+        }
+        return changed ? next : s;
+      });
+      if (!result.ok) setLastError(result.error ?? STORAGE_ERROR);
+    })();
+  }, [authReady, uid, auth, commit]);
 
   const signOut = useCallback(async () => {
     await auth.signOut();
   }, [auth]);
 
-  const loadDemo = useCallback((): { ok: boolean; message: string } => {
+  const loadDemo = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    const queue = queueRef.current;
     const owner = uidRef.current;
+    if (!queue) return { ok: false, message: 'Data belum selesai dimuat. Coba lagi sebentar.' };
     if (!owner) return { ok: false, message: 'Masuk dulu sebelum memuat data contoh.' };
-    const plan = seedDemo(rawRef.current, owner, new Date());
+    const plan = seedDemo(queue.getRaw(), owner, new Date());
     if (!plan.ok) return { ok: false, message: plan.reason };
-    const result = commit(() => plan.state);
+    const result = await commit(() => plan.state);
     if (!result.ok) return { ok: false, message: result.error ?? 'Data contoh gagal disimpan.' };
     return { ok: true, message: 'Data contoh dimuat ke akun ini. Semua entri bertanda Contoh dan bisa dihapus lagi.' };
   }, [commit]);
 
-  const dropDemo = useCallback((): { ok: boolean; message: string } => {
+  const dropDemo = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    const queue = queueRef.current;
     const owner = uidRef.current;
+    if (!queue) return { ok: false, message: 'Data belum selesai dimuat. Coba lagi sebentar.' };
     if (!owner) return { ok: false, message: 'Masuk dulu untuk menghapus data contoh.' };
-    const plan = removeDemo(rawRef.current, owner);
+    const plan = removeDemo(queue.getRaw(), owner);
     if (plan.removed === 0) return { ok: false, message: 'Tidak ada data contoh di akun ini.' };
-    const result = commit(() => plan.state);
+    const result = await commit(() => plan.state);
     if (!result.ok) return { ok: false, message: result.error ?? 'Data contoh gagal dihapus.' };
     return { ok: true, message: `${plan.removed} entri contoh dihapus dari akun ini.` };
   }, [commit]);
 
-  const startFreshAfterCorrupt = useCallback((): boolean => {
-    if (!moveCorruptAside()) {
+  const startFreshAfterCorrupt = useCallback(async (): Promise<boolean> => {
+    if (!(await webStorageRepository.moveCorruptAside())) {
       setStorageIssue({ kind: 'corrupt', message: 'Cadangan data lama gagal dibuat. Muat ulang halaman dan coba unduh cadangan dulu.' });
       return false;
     }
@@ -221,12 +277,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       currentUserId: uidRef.current,
       users: uidRef.current ? [makeAccount(uidRef.current, auth.currentUser())] : [],
     };
-    blockedRef.current = false;
-    replaceRaw(next);
+    if (!(await webStorageRepository.save(next))) {
+      setStorageIssue({ kind: 'write', message: 'Data baru belum berhasil disimpan ke perangkat. Cadangan data lama tetap tersedia.' });
+      return false;
+    }
+    queueRef.current?.replaceState(next);
+    publishRaw(next);
     setStorageIssue(null);
     setLastError(null);
     return true;
-  }, [auth, replaceRaw]);
+  }, [auth, publishRaw]);
 
   const state = useMemo(() => scopeState(raw, uid), [raw, uid]);
   const user = useMemo(() => activeUser(raw, uid), [raw, uid]);
@@ -246,12 +306,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     deviceAccounts: raw.users,
     hasDemoData,
     lastError,
+    saving,
     storageIssue,
     snackbar,
     update,
     commit,
     retrySave,
-    dismissError: () => setLastError(null),
+    dismissError: () => {
+      setLastError(null);
+      queueRef.current?.clearError();
+    },
     notify,
     signOut,
     seedDemo: loadDemo,
@@ -271,8 +335,8 @@ export function useStore(): StoreValue {
 export function useNow(intervalMs = 30_000): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), intervalMs);
-    return () => window.clearInterval(id);
+    const id = globalThis.setInterval(() => setNow(new Date()), intervalMs);
+    return () => globalThis.clearInterval(id);
   }, [intervalMs]);
   return now;
 }

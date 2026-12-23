@@ -18,7 +18,7 @@ import { saveOpeningBalance, transferWallet } from '../core/commands/walletComma
 import { saveBudget } from '../core/commands/budgetCommands';
 import { Button, Card, Chip, Dialog, EmptyState, Field, HeroHeader, IconButton, Panel, ProgressBar, SectionTitle, SelectInput, Sheet, Tag, TextArea, TextInput } from '../components/ui';
 import { Icon, categoryIcon } from '../components/Icon';
-import type { Route } from '../lib/router';
+import type { Route } from '../infrastructure/web/router';
 import type { PaymentType, TransactionType } from '../core/types';
 
 /* ---------------- Beranda Keuangan (P19, varian label) ---------------- */

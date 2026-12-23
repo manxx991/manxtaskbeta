@@ -1,8 +1,8 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { deleteApp, getApps } from 'firebase/app';
-import { createFirebaseAuth } from '../src/lib/auth/firebase.ts';
-import { createAuthAdapter } from '../src/lib/auth/index.ts';
+import { createFirebaseAuth } from '../src/infrastructure/web/auth/firebase.ts';
+import { createAuthAdapter } from '../src/infrastructure/web/auth/index.ts';
 import { mapAuthError } from '../src/core/auth/types.ts';
 
 /**

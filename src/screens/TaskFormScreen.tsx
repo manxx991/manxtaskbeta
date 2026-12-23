@@ -4,7 +4,7 @@ import { activeSubjects } from '../core/study';
 import { localDateKey, uid } from '../core/id';
 import { createTask, updateTask, type TaskInput } from '../core/commands/taskCommands';
 import { Button, Card, Chip, Dialog, Field, HeroHeader, Panel, SelectInput, TextArea, TextInput } from '../components/ui';
-import type { Route } from '../lib/router';
+import type { Route } from '../infrastructure/web/router';
 import type { Priority } from '../core/types';
 
 export function TaskFormScreen({ id, navigate }: { id?: string; navigate: (r: Route) => void }) {
