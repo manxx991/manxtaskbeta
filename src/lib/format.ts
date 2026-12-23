@@ -1,0 +1,79 @@
+const idr = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+
+/** amountMinor dalam rupiah utuh (IDR tidak punya pecahan). */
+export function formatRupiah(amountMinor: number): string {
+  const sign = amountMinor < 0 ? '-' : '';
+  return `${sign}Rp${idr.format(Math.abs(amountMinor))}`;
+}
+
+export function formatSigned(amountMinor: number, type: 'income' | 'expense'): string {
+  const prefix = type === 'income' ? '+' : '-';
+  return `${prefix}${formatRupiah(Math.abs(amountMinor))}`;
+}
+
+const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const dayShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const monthNames = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+const monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+export function dayName(d: Date): string {
+  return dayNames[d.getDay()];
+}
+
+export function dayNameShort(d: Date): string {
+  return dayShort[d.getDay()];
+}
+
+export function formatDateLong(d: Date): string {
+  return `${dayNames[d.getDay()]}, ${d.getDate()} ${monthShort[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export function formatDateShort(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getDate()} ${monthShort[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export function formatTime(d: Date): string {
+  return `${`${d.getHours()}`.padStart(2, '0')}.${`${d.getMinutes()}`.padStart(2, '0')}`;
+}
+
+/** HH:MM 24 jam, format yang dipakai data jadwal (startLocalTime/endLocalTime). */
+export function timeKey(d: Date): string {
+  return `${`${d.getHours()}`.padStart(2, '0')}:${`${d.getMinutes()}`.padStart(2, '0')}`;
+}
+
+export function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getDate()} ${monthShort[d.getMonth()]} ${d.getFullYear()} • ${formatTime(d)}`;
+}
+
+export function monthLabel(yearMonth: string): string {
+  const [y, m] = yearMonth.split('-').map(Number);
+  return `${monthNames[m - 1]} ${y}`;
+}
+
+export function monthShortLabel(yearMonth: string): string {
+  const [y, m] = yearMonth.split('-').map(Number);
+  return `${monthShort[m - 1]} ${y}`;
+}
+
+export function todayLong(): string {
+  return formatDateLong(new Date());
+}
+
+export function isOverdue(dueAt: string, status: 'belum' | 'selesai'): boolean {
+  return status === 'belum' && new Date(dueAt).getTime() < Date.now();
+}
+
+export function greeting(d: Date): string {
+  const h = d.getHours();
+  if (h < 11) return 'Selamat pagi';
+  if (h < 15) return 'Selamat siang';
+  if (h < 19) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
+export { localDateKey, monthKey } from './id';

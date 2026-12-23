@@ -1,0 +1,356 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P10-TAMBAH-D — Tambah Tugas (Tema Gelap)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0B1220',
+        'on-background': '#F1F5F9',
+        'surface': '#111C2F',
+        'on-surface': '#F1F5F9',
+        'surface-raised': '#17243B',
+        'on-surface-raised': '#F1F5F9',
+        'surface-muted': '#1E2F4D',
+        'on-surface-muted': '#CBD5E1',
+        'text': '#F1F5F9',
+        'text-secondary': '#CBD5E1',
+        'text-muted': '#94A3B8',
+        'primary': '#60A5FA',
+        'on-primary': '#0B1220',
+        'primary-pressed': '#93C5FD',
+        'primary-container': '#172F52',
+        'on-primary-container': '#BFDBFE',
+        'border-subtle': '#2A3A53',
+        'border-control': '#64748B',
+        'focus': '#93C5FD',
+        'success': '#86EFAC',
+        'success-container': '#123426',
+        'on-success-container': '#86EFAC',
+        'warning': '#FCD34D',
+        'warning-container': '#3A2C16',
+        'on-warning-container': '#FCD34D',
+        'danger': '#FCA5A5',
+        'danger-container': '#3D1D2A',
+        'on-danger-container': '#FCA5A5',
+        'disabled-surface': '#26344D',
+        'on-disabled': '#CBD5E1',
+        'progress-track': '#26344D',
+        'hero-start': '#172F52',
+        'hero-end': '#1E3A5F',
+        'on-hero': '#F1F5F9',
+        'on-hero-muted': '#BFDBFE',
+        'hero-control': '#1E3A5F',
+      },
+      borderRadius: {
+        'tag': '8px',
+        'DEFAULT': '12px',
+        'input': '12px',
+        'button': '16px',
+        'card': '20px',
+        'dialog': '24px',
+        'panel': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        '1': '4px',
+        '2': '8px',
+        '3': '12px',
+        '4': '16px',
+        '5': '20px',
+        '6': '24px',
+        '8': '32px',
+        '12': '48px',
+      },
+      fontFamily: {
+        'display': ['"Roboto"', 'sans-serif'],
+        'headline': ['"Roboto"', 'sans-serif'],
+        'title': ['"Roboto"', 'sans-serif'],
+        'body': ['"Roboto"', 'sans-serif'],
+        'label': ['"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-text font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header Berwarna (Hero Navy + Status Bar Android) -->
+    <header class="bg-gradient-to-b from-hero-start to-hero-end text-on-hero pb-10">
+      <!-- Android Status Bar -->
+      <div class="flex items-center justify-between px-5 pt-3 pb-2 text-on-hero">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">07.00</span>
+        <div class="flex items-center gap-1.5" aria-hidden="true">
+          <span class="material-symbols-outlined text-[16px]">signal_cellular_alt</span>
+          <span class="material-symbols-outlined text-[16px]">wifi</span>
+          <span class="material-symbols-outlined text-[16px]">battery_full</span>
+        </div>
+      </div>
+
+      <!-- Bar Navigasi Kontekstual -->
+      <div class="flex items-center justify-between px-3 py-1">
+        <button type="button" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-on-hero hover:bg-hero-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-hero transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">close</span>
+        </button>
+
+        <span class="inline-flex items-center px-2.5 py-1 rounded-tag bg-hero-control text-on-hero-muted mr-2">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Data contoh</span>
+        </span>
+      </div>
+
+      <!-- Judul Layar -->
+      <div class="px-5 pt-1 pb-2 flex flex-col gap-1">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-hero">
+          Tambah tugas
+        </h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-hero-muted">
+          Catat tugas baru dan tenggatnya agar mudah dipantau
+        </p>
+      </div>
+    </header>
+
+    <!-- Panel Isi Membulat (Formulir Dapat Digulir saat Keyboard Muncul) -->
+    <main class="flex-1 bg-background rounded-t-panel -mt-6 flex flex-col">
+      <form id="form-tugas-td" novalidate class="flex-1 flex flex-col justify-between">
+        <div class="px-5 pt-6 pb-6 flex flex-col gap-5">
+
+          <!-- 1. Judul tugas -->
+          <div class="flex flex-col gap-1.5">
+            <label for="judul-tugas-td" data-design-text-token="label-md" class="font-label text-label-md text-text">
+              Judul tugas
+            </label>
+            <input id="judul-tugas-td" name="judul" type="text" placeholder="Contoh: Latihan percabangan" class="w-full min-h-[48px] px-3.5 rounded-input bg-surface border border-border-control text-body-md text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus focus:border-focus">
+            <p id="error-judul-td" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-danger flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              <span>Judul tugas wajib diisi</span>
+            </p>
+          </div>
+
+          <!-- 2. Mata pelajaran/kuliah -->
+          <div class="flex flex-col gap-1.5">
+            <label for="mapel-tugas-td" data-design-text-token="label-md" class="font-label text-label-md text-text">
+              Mata pelajaran/kuliah
+            </label>
+            <select id="mapel-tugas-td" name="mapel" class="w-full min-h-[48px] px-3.5 rounded-input bg-surface border border-border-control text-body-md text-text focus:outline-none focus:ring-2 focus:ring-focus focus:border-focus">
+              <option value>Pilih mata pelajaran atau kuliah</option>
+              <option value="Algoritma dan Pemrograman">Algoritma dan Pemrograman</option>
+              <option value="Matematika Dasar">Matematika Dasar</option>
+              <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+            </select>
+          </div>
+
+          <!-- 3 & 4. Tenggat tanggal & Tenggat waktu -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1.5">
+              <label for="tanggal-tugas-td" data-design-text-token="label-md" class="font-label text-label-md text-text">
+                Tenggat tanggal
+              </label>
+              <input id="tanggal-tugas-td" name="tanggal" type="date" aria-label="Tenggat tanggal" class="w-full min-h-[48px] px-3 rounded-input bg-surface border border-border-control text-body-sm text-text tabular-nums focus:outline-none focus:ring-2 focus:ring-focus focus:border-focus">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="waktu-tugas-td" data-design-text-token="label-md" class="font-label text-label-md text-text">
+                Tenggat waktu
+              </label>
+              <input id="waktu-tugas-td" name="waktu" type="time" aria-label="Tenggat waktu" class="w-full min-h-[48px] px-3 rounded-input bg-surface border border-border-control text-body-sm text-text tabular-nums focus:outline-none focus:ring-2 focus:ring-focus focus:border-focus">
+            </div>
+          </div>
+
+          <!-- 5. Prioritas -->
+          <div class="flex flex-col gap-2" role="radiogroup" aria-labelledby="label-prioritas-td">
+            <span id="label-prioritas-td" data-design-text-token="label-md" class="font-label text-label-md text-text">
+              Prioritas
+            </span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-priority="Rendah" aria-pressed="false" class="priority-btn-td min-h-[48px] px-3 rounded-button bg-surface border border-border-control text-text-secondary hover:bg-surface-muted transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Rendah</span>
+              </button>
+              <button type="button" data-priority="Sedang" aria-pressed="true" class="priority-btn-td min-h-[48px] px-3 rounded-button bg-primary-container border border-primary text-on-primary-container transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Sedang</span>
+              </button>
+              <button type="button" data-priority="Tinggi" aria-pressed="false" class="priority-btn-td min-h-[48px] px-3 rounded-button bg-surface border border-border-control text-text-secondary hover:bg-surface-muted transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Tinggi</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 6. Pengingat (Membuka Pemilih Khusus) -->
+          <div class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-text">
+              Pengingat
+            </span>
+            <button id="btn-pengingat-td" type="button" aria-haspopup="dialog" class="w-full min-h-[48px] px-3.5 rounded-input bg-surface border border-border-control flex items-center justify-between gap-2 text-left hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors duration-state-change ease-state-change">
+              <span class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[20px] text-text-secondary" aria-hidden="true">notifications</span>
+                <span id="label-pengingat-td" data-design-text-token="body-md" class="font-body text-body-md text-text-muted">
+                  Pilih pengingat (opsional)
+                </span>
+              </span>
+              <span class="material-symbols-outlined text-[20px] text-text-secondary" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+
+          <!-- 7. Catatan -->
+          <div class="flex flex-col gap-1.5">
+            <label for="catatan-tugas-td" data-design-text-token="label-md" class="font-label text-label-md text-text">
+              Catatan
+            </label>
+            <textarea id="catatan-tugas-td" name="catatan" rows="3" placeholder="Tambahkan catatan, halaman buku, atau langkah pengerjaan" class="w-full min-h-[96px] px-3.5 py-3 rounded-input bg-surface border border-border-control text-body-md text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus focus:border-focus"></textarea>
+          </div>
+
+        </div>
+
+        <!-- Bar Aksi Simpan Tetap Terjangkau saat Keyboard Muncul -->
+        <div class="sticky bottom-0 z-10 bg-background border-t border-border-subtle px-5 py-4">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center min-h-[52px] px-6 rounded-button bg-primary text-on-primary hover:bg-primary-pressed active:bg-primary-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan tugas</span>
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <!-- Pemilih Khusus Pengingat (Bottom Sheet, Tersembunyi Awal) -->
+    <div id="sheet-pengingat-td" role="dialog" aria-modal="true" aria-labelledby="sheet-pengingat-title-td" hidden class="fixed inset-0 z-30 flex items-end justify-center bg-background/70">
+      <div class="w-full max-w-[390px] rounded-t-panel bg-surface-raised border-t border-border-subtle p-5 flex flex-col gap-3 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h2 id="sheet-pengingat-title-td" data-design-text-token="title-md" class="font-title text-title-md text-text">
+            Pilih pengingat
+          </h2>
+          <button id="btn-tutup-pengingat-td" type="button" aria-label="Tutup pemilih pengingat" class="w-12 h-12 rounded-full flex items-center justify-center text-text-secondary hover:bg-surface-muted">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col divide-y divide-border-subtle">
+          <button type="button" data-reminder="Tanpa pengingat" class="reminder-opt-td min-h-[48px] px-2 flex items-center justify-between text-left text-text hover:bg-surface-muted rounded-input">
+            <span data-design-text-token="body-md" class="font-body text-body-md">Tanpa pengingat</span>
+          </button>
+          <button type="button" data-reminder="30 menit sebelumnya" class="reminder-opt-td min-h-[48px] px-2 flex items-center justify-between text-left text-text hover:bg-surface-muted rounded-input">
+            <span data-design-text-token="body-md" class="font-body text-body-md">30 menit sebelumnya</span>
+          </button>
+          <button type="button" data-reminder="1 jam sebelumnya" class="reminder-opt-td min-h-[48px] px-2 flex items-center justify-between text-left text-text hover:bg-surface-muted rounded-input">
+            <span data-design-text-token="body-md" class="font-body text-body-md">1 jam sebelumnya</span>
+          </button>
+          <button type="button" data-reminder="1 hari sebelumnya" class="reminder-opt-td min-h-[48px] px-2 flex items-center justify-between text-left text-text hover:bg-surface-muted rounded-input">
+            <span data-design-text-token="body-md" class="font-body text-body-md">1 hari sebelumnya</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var form = document.getElementById('form-tugas-td');
+      var titleInput = document.getElementById('judul-tugas-td');
+      var titleError = document.getElementById('error-judul-td');
+      var priorityBtns = document.querySelectorAll('.priority-btn-td');
+      var reminderBtn = document.getElementById('btn-pengingat-td');
+      var reminderLabel = document.getElementById('label-pengingat-td');
+      var sheet = document.getElementById('sheet-pengingat-td');
+      var closeSheetBtn = document.getElementById('btn-tutup-pengingat-td');
+      var reminderOpts = document.querySelectorAll('.reminder-opt-td');
+
+      priorityBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          priorityBtns.forEach(function (other) {
+            other.setAttribute('aria-pressed', 'false');
+            other.className = 'priority-btn-td min-h-[48px] px-3 rounded-button bg-surface border border-border-control text-text-secondary hover:bg-surface-muted transition-colors duration-state-change ease-state-change';
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.className = 'priority-btn-td min-h-[48px] px-3 rounded-button bg-primary-container border border-primary text-on-primary-container transition-colors duration-state-change ease-state-change';
+        });
+      });
+
+      if (reminderBtn && sheet) {
+        reminderBtn.addEventListener('click', function () {
+          sheet.removeAttribute('hidden');
+        });
+      }
+
+      if (closeSheetBtn && sheet) {
+        closeSheetBtn.addEventListener('click', function () {
+          sheet.setAttribute('hidden', '');
+        });
+      }
+
+      reminderOpts.forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          var val = opt.getAttribute('data-reminder');
+          if (reminderLabel && val) {
+            reminderLabel.textContent = val;
+            reminderLabel.className = 'font-body text-body-md text-text';
+          }
+          if (sheet) {
+            sheet.setAttribute('hidden', '');
+          }
+        });
+      });
+
+      if (form && titleInput && titleError) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!titleInput.value.trim()) {
+            titleError.removeAttribute('hidden');
+            titleInput.classList.add('border-danger');
+          } else {
+            titleError.setAttribute('hidden', '');
+            titleInput.classList.remove('border-danger');
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

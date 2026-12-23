@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P38-PEMILIH-TANGGAL-L — Pemilih Tanggal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'border-control': '#64748B',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'light-surface-raised': '#FFFFFF',
+        'light-on-surface-raised': '#0F172A',
+        'light-surface-muted': '#F1F5F9',
+        'light-on-surface-muted': '#475569',
+        'light-text': '#0F172A',
+        'light-text-secondary': '#475569',
+        'light-text-muted': '#5B6B82',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-pressed': '#1D4ED8',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#1E40AF',
+        'light-border-subtle': '#E2E8F0',
+        'light-focus': '#1D4ED8',
+        'light-success': '#166534',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#166534',
+        'light-warning': '#92400E',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#92400E',
+        'light-danger': '#B91C1C',
+        'light-danger-container': '#FEE2E2',
+        'light-on-danger-container': '#B91C1C',
+        'light-disabled-surface': '#E2E8F0',
+        'light-on-disabled': '#475569',
+        'light-progress-track': '#CBD5E1',
+        'light-hero-start': '#1D4ED8',
+        'light-hero-end': '#2563EB',
+        'light-on-hero': '#FFFFFF',
+        'light-on-hero-muted': '#EFF6FF',
+        'light-hero-control': '#1E40AF',
+        'dark-background': '#0B1220',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#111C2F',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-raised': '#17243B',
+        'dark-on-surface-raised': '#F1F5F9',
+        'dark-surface-muted': '#1E2F4D',
+        'dark-on-surface-muted': '#CBD5E1',
+        'dark-text': '#F1F5F9',
+        'dark-text-secondary': '#CBD5E1',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#60A5FA',
+        'dark-on-primary': '#0B1220',
+        'dark-primary-pressed': '#93C5FD',
+        'dark-primary-container': '#172F52',
+        'dark-on-primary-container': '#BFDBFE',
+        'dark-border-subtle': '#2A3A53',
+        'dark-focus': '#93C5FD',
+        'dark-success': '#86EFAC',
+        'dark-success-container': '#123426',
+        'dark-on-success-container': '#86EFAC',
+        'dark-warning': '#FCD34D',
+        'dark-warning-container': '#3A2C16',
+        'dark-on-warning-container': '#FCD34D',
+        'dark-danger': '#FCA5A5',
+        'dark-danger-container': '#3D1D2A',
+        'dark-on-danger-container': '#FCA5A5',
+        'dark-disabled-surface': '#26344D',
+        'dark-on-disabled': '#CBD5E1',
+        'dark-progress-track': '#26344D',
+        'dark-hero-start': '#172F52',
+        'dark-hero-end': '#1E3A5F',
+        'dark-on-hero': '#F1F5F9',
+        'dark-on-hero-muted': '#BFDBFE',
+        'dark-hero-control': '#1E3A5F',
+      },
+      borderRadius: {
+        'tag': '8px',
+        'DEFAULT': '12px',
+        'input': '12px',
+        'button': '16px',
+        'card': '20px',
+        'dialog': '24px',
+        'panel': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        '1': '4px',
+        '2': '8px',
+        '3': '12px',
+        '4': '16px',
+        '5': '20px',
+        '6': '24px',
+        '8': '32px',
+        '12': '48px',
+      },
+      fontFamily: {
+        'display': ['"Roboto"', 'sans-serif'],
+        'headline': ['"Roboto"', 'sans-serif'],
+        'title': ['"Roboto"', 'sans-serif'],
+        'body': ['"Roboto"', 'sans-serif'],
+        'label': ['"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-text font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-background flex flex-col relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Latar Belakang: Form Edit Tugas (tidak mengubah navigasi aplikasi) -->
+    <div aria-hidden="true" class="flex-1 flex flex-col">
+      <header class="bg-light-surface border-b border-light-border-subtle px-4 h-16 flex items-center gap-3">
+        <span class="w-10 h-10 rounded-full flex items-center justify-center text-light-text-secondary">
+          <span class="material-symbols-outlined text-[22px]">arrow_back</span>
+        </span>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-light-text">Edit tugas</span>
+      </header>
+      <div class="p-5 flex flex-col gap-4">
+        <div class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary">Judul tugas</span>
+          <div class="h-12 px-4 rounded-input border border-border-control bg-light-surface flex items-center text-light-text">Latihan percabangan</div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary">Tenggat tanggal</span>
+          <div class="h-12 px-4 rounded-input border-2 border-light-primary bg-light-surface flex items-center justify-between text-light-text tabular-nums">
+            <span>Sel, 15 Des 2026</span>
+            <span class="material-symbols-outlined text-[20px] text-light-primary">calendar_today</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrim & Dialog Pemilih Tanggal -->
+    <div class="fixed inset-0 z-20 flex items-center justify-center p-4 bg-light-text/45">
+      <section role="dialog" aria-modal="true" aria-labelledby="heading-date-38" class="w-full max-w-[358px] bg-light-surface-raised rounded-dialog border border-light-border-subtle shadow-2xl overflow-hidden flex flex-col">
+        <!-- Header Tanggal Terpilih -->
+        <div class="px-5 pt-5 pb-4 bg-light-surface-muted border-b border-light-border-subtle">
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-secondary uppercase tracking-wide">Pilih tenggat tanggal</p>
+          <h1 id="heading-date-38" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-text mt-1 tabular-nums">Sel, 15 Des 2026</h1>
+        </div>
+
+        <!-- Navigasi Bulan -->
+        <div class="px-4 pt-3 pb-2 flex items-center justify-between">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-text px-2">Desember 2026</span>
+          <div class="flex items-center gap-1">
+            <button type="button" aria-label="Bulan sebelumnya" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary hover:bg-light-surface-muted">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chevron_left</span>
+            </button>
+            <button type="button" aria-label="Bulan berikutnya" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary hover:bg-light-surface-muted">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Grid Kalender Desember 2026 (1 Des = Selasa) -->
+        <div class="px-4 pb-3">
+          <div class="grid grid-cols-7 text-center mb-1" aria-hidden="true">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted py-1">S</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted py-1">S</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted py-1">R</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted py-1">K</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted py-1">J</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted py-1">S</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted py-1">M</span>
+          </div>
+
+          <div class="grid grid-cols-7 gap-y-1 text-center tabular-nums">
+            <span></span>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">1</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">2</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">3</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">4</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">5</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">6</button>
+
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">7</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">8</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">9</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">10</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">11</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">12</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">13</button>
+
+            <button type="button" aria-label="14 Desember 2026 (Hari ini)" class="w-10 h-10 mx-auto rounded-full text-body-sm font-medium text-light-primary border border-light-primary hover:bg-light-primary-container">14</button>
+            <button type="button" aria-pressed="true" aria-label="15 Desember 2026 (Terpilih)" class="w-10 h-10 mx-auto rounded-full text-body-sm font-bold bg-light-primary text-light-on-primary">15</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">16</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">17</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">18</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">19</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">20</button>
+
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">21</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">22</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">23</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">24</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">25</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">26</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">27</button>
+
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">28</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">29</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">30</button>
+            <button type="button" class="w-10 h-10 mx-auto rounded-full text-body-sm text-light-text hover:bg-light-surface-muted">31</button>
+          </div>
+        </div>
+
+        <!-- Catatan Ilustrasi Kontrol OS -->
+        <div class="mx-4 mb-3 px-3 py-2 rounded-tag bg-light-surface-muted border border-light-border-subtle">
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted">Ilustrasi kontrol OS — tampilan menyesuaikan perangkat Android saat implementasi.</p>
+        </div>
+
+        <!-- Aksi Dialog -->
+        <div class="px-4 pb-4 flex items-center justify-end gap-2">
+          <button type="button" class="min-h-[48px] px-4 rounded-button font-label text-label-md text-light-text-secondary hover:bg-light-surface-muted">Batal</button>
+          <button type="button" class="min-h-[48px] px-5 rounded-button bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-pressed">Pilih tanggal</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+
+</body></html>

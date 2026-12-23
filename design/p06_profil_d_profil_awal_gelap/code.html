@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P06-PROFIL-D — Lengkapi Profil Awal (Tema Gelap)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0B1220',
+        'on-background': '#F1F5F9',
+        'surface': '#111C2F',
+        'on-surface': '#F1F5F9',
+        'surface-raised': '#17243B',
+        'on-surface-raised': '#F1F5F9',
+        'surface-muted': '#1E2F4D',
+        'on-surface-muted': '#CBD5E1',
+        'text': '#F1F5F9',
+        'text-secondary': '#CBD5E1',
+        'text-muted': '#94A3B8',
+        'primary': '#60A5FA',
+        'on-primary': '#0B1220',
+        'primary-pressed': '#93C5FD',
+        'primary-container': '#172F52',
+        'on-primary-container': '#BFDBFE',
+        'border-subtle': '#2A3A53',
+        'border-control': '#64748B',
+        'focus': '#93C5FD',
+        'success': '#86EFAC',
+        'success-container': '#123426',
+        'on-success-container': '#86EFAC',
+        'warning': '#FCD34D',
+        'warning-container': '#3A2C16',
+        'on-warning-container': '#FCD34D',
+        'danger': '#FCA5A5',
+        'danger-container': '#3D1D2A',
+        'on-danger-container': '#FCA5A5',
+        'disabled-surface': '#26344D',
+        'on-disabled': '#CBD5E1',
+        'progress-track': '#26344D',
+        'hero-start': '#172F52',
+        'hero-end': '#1E3A5F',
+        'on-hero': '#F1F5F9',
+        'on-hero-muted': '#BFDBFE',
+        'hero-control': '#1E3A5F',
+      },
+      borderRadius: {
+        'tag': '8px',
+        'DEFAULT': '12px',
+        'input': '12px',
+        'button': '16px',
+        'card': '20px',
+        'dialog': '24px',
+        'panel': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        '1': '4px',
+        '2': '8px',
+        '3': '12px',
+        '4': '16px',
+        '5': '20px',
+        '6': '24px',
+        '8': '32px',
+        '12': '48px',
+      },
+      fontFamily: {
+        'display': ['"Roboto"', 'sans-serif'],
+        'headline': ['"Roboto"', 'sans-serif'],
+        'title': ['"Roboto"', 'sans-serif'],
+        'body': ['"Roboto"', 'sans-serif'],
+        'label': ['"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-text font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-background flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Android Status Bar -->
+    <header class="flex items-center justify-between px-5 pt-3 pb-2 text-text">
+      <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">07.00</span>
+      <div class="flex items-center gap-1.5 text-text-secondary" aria-hidden="true">
+        <span class="material-symbols-outlined text-[16px]">signal_cellular_alt</span>
+        <span class="material-symbols-outlined text-[16px]">wifi</span>
+        <span class="material-symbols-outlined text-[16px]">battery_full</span>
+      </div>
+    </header>
+
+    <!-- Main Content: Satu Fokus Visual pada Formulir -->
+    <main class="flex-1 px-5 py-6 flex flex-col justify-center gap-5">
+      <section class="bg-surface border border-border-subtle rounded-card p-5 flex flex-col gap-5">
+        <!-- Avatar Inisial Placeholder + Judul -->
+        <div class="flex flex-col items-center text-center gap-3">
+          <div class="w-16 h-16 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center border border-border-subtle">
+            <span id="avatar-initials-d" data-design-text-token="headline-lg" class="font-headline text-headline-lg">NP</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text">
+              Lengkapi profil awal
+            </h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+              Pilihan ini menyesuaikan istilah mata pelajaran/guru atau mata kuliah/dosen. Kedua profil mempunyai tiga modul yang sama.
+            </p>
+          </div>
+        </div>
+
+        <form class="flex flex-col gap-4" onsubmit="return false;">
+          <!-- Nama Panggilan -->
+          <div class="flex flex-col gap-1.5">
+            <label for="nickname-d" data-design-text-token="label-md" class="font-label text-label-md text-text">
+              Nama panggilan
+            </label>
+            <input id="nickname-d" type="text" placeholder="[Nama pengguna]" class="min-h-[52px] px-4 rounded-input bg-surface border border-border-control text-body-md text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus">
+          </div>
+
+          <!-- Dua Opsi Radio: Siswa atau Mahasiswa -->
+          <fieldset class="flex flex-col gap-2">
+            <legend data-design-text-token="label-md" class="font-label text-label-md text-text mb-1">
+              Profil belajar
+            </legend>
+
+            <label id="opt-siswa-d" class="flex items-start gap-3 p-4 min-h-[56px] rounded-input border border-border-control bg-surface cursor-pointer transition-colors duration-state-change ease-state-change">
+              <input type="radio" name="profil-d" value="siswa" class="mt-1 w-5 h-5 text-primary bg-surface border-border-control focus:ring-focus">
+              <span class="flex flex-col gap-0.5">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-text">Siswa</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  Memakai istilah mata pelajaran dan guru
+                </span>
+              </span>
+            </label>
+
+            <label id="opt-mahasiswa-d" class="flex items-start gap-3 p-4 min-h-[56px] rounded-input border-2 border-primary bg-primary-container text-on-primary-container cursor-pointer transition-colors duration-state-change ease-state-change">
+              <input type="radio" name="profil-d" value="mahasiswa" checked class="mt-1 w-5 h-5 text-primary bg-surface border-border-control focus:ring-focus">
+              <span class="flex flex-col gap-0.5">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-primary-container">Mahasiswa</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-primary-container">
+                  Memakai istilah mata kuliah dan dosen
+                </span>
+              </span>
+            </label>
+          </fieldset>
+
+          <!-- Tombol Simpan Profil -->
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center min-h-[52px] px-6 mt-1 rounded-button bg-primary text-on-primary hover:bg-primary-pressed active:bg-primary-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan profil</span>
+          </button>
+        </form>
+      </section>
+
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted text-center">
+        Usulan alur profil awal • P06-PROFIL-D
+      </p>
+    </main>
+
+    <!-- Android System Gesture Bar -->
+    <footer class="flex justify-center pb-3 pt-2" aria-hidden="true">
+      <div class="w-28 h-1 rounded-full bg-border-subtle"></div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var input = document.getElementById('nickname-d');
+      var avatar = document.getElementById('avatar-initials-d');
+      if (input && avatar) {
+        input.addEventListener('input', function () {
+          var words = input.value.trim().split(/\s+/).filter(Boolean);
+          if (words.length === 0) {
+            avatar.textContent = 'NP';
+          } else if (words.length === 1) {
+            avatar.textContent = words[0].slice(0, 2).toUpperCase();
+          } else {
+            avatar.textContent = (words[0][0] + words[1][0]).toUpperCase();
+          }
+        });
+      }
+
+      var radios = document.querySelectorAll('input[name="profil-d"]');
+      var optSiswa = document.getElementById('opt-siswa-d');
+      var optMhs = document.getElementById('opt-mahasiswa-d');
+      function updateStyles() {
+        var isMhs = document.querySelector('input[name="profil-d"]:checked').value === 'mahasiswa';
+        if (isMhs) {
+          optMhs.className = 'flex items-start gap-3 p-4 min-h-[56px] rounded-input border-2 border-primary bg-primary-container text-on-primary-container cursor-pointer transition-colors duration-state-change ease-state-change';
+          optSiswa.className = 'flex items-start gap-3 p-4 min-h-[56px] rounded-input border border-border-control bg-surface cursor-pointer transition-colors duration-state-change ease-state-change';
+        } else {
+          optSiswa.className = 'flex items-start gap-3 p-4 min-h-[56px] rounded-input border-2 border-primary bg-primary-container text-on-primary-container cursor-pointer transition-colors duration-state-change ease-state-change';
+          optMhs.className = 'flex items-start gap-3 p-4 min-h-[56px] rounded-input border border-border-control bg-surface cursor-pointer transition-colors duration-state-change ease-state-change';
+        }
+      }
+      radios.forEach(function (r) { r.addEventListener('change', updateStyles); });
+    })();
+  </script>
+
+
+</body></html>

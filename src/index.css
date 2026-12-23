@@ -1,0 +1,244 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: Roboto, "Segoe UI", system-ui, sans-serif;
+
+  --color-background: var(--c-background);
+  --color-surface: var(--c-surface);
+  --color-surface-raised: var(--c-surface-raised);
+  --color-surface-muted: var(--c-surface-muted);
+  --color-text: var(--c-text);
+  --color-text-secondary: var(--c-text-secondary);
+  --color-text-muted: var(--c-text-muted);
+  --color-primary: var(--c-primary);
+  --color-primary-pressed: var(--c-primary-pressed);
+  --color-on-primary: var(--c-on-primary);
+  --color-primary-container: var(--c-primary-container);
+  --color-on-primary-container: var(--c-on-primary-container);
+  --color-border-subtle: var(--c-border-subtle);
+  --color-border-control: var(--c-border-control);
+  --color-focus: var(--c-focus);
+  --color-success: var(--c-success);
+  --color-success-container: var(--c-success-container);
+  --color-warning: var(--c-warning);
+  --color-warning-container: var(--c-warning-container);
+  --color-danger: var(--c-danger);
+  --color-danger-container: var(--c-danger-container);
+  --color-disabled-surface: var(--c-disabled-surface);
+  --color-on-disabled: var(--c-on-disabled);
+  --color-progress-track: var(--c-progress-track);
+  --color-hero-start: var(--c-hero-start);
+  --color-hero-end: var(--c-hero-end);
+  --color-on-hero: var(--c-on-hero);
+  --color-on-hero-muted: var(--c-on-hero-muted);
+  --color-hero-control: var(--c-hero-control);
+  --color-inverse-surface: var(--c-text);
+  --color-inverse-text: var(--c-surface);
+
+  --radius-tag: 8px;
+  --radius-input: 12px;
+  --radius-button: 16px;
+  --radius-card: 20px;
+  --radius-dialog: 24px;
+  --radius-panel: 28px;
+
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-12: 48px;
+
+  --text-display-lg: 36px;
+  --text-display-lg--line-height: 44px;
+  --text-display-lg--font-weight: 700;
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-lg--font-weight: 700;
+  --text-title-md: 18px;
+  --text-title-md--line-height: 26px;
+  --text-title-md--font-weight: 700;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 24px;
+  --text-label-lg: 16px;
+  --text-label-lg--line-height: 24px;
+  --text-label-lg--font-weight: 500;
+  --text-label-md: 14px;
+  --text-label-md--line-height: 20px;
+  --text-label-md--font-weight: 500;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--font-weight: 500;
+
+  --ease-state: ease-out;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+:root {
+  color-scheme: light;
+  --c-background: #f8fafc;
+  --c-surface: #ffffff;
+  --c-surface-raised: #ffffff;
+  --c-surface-muted: #f1f5f9;
+  --c-text: #0f172a;
+  --c-text-secondary: #475569;
+  --c-text-muted: #5b6b82;
+  --c-primary: #2563eb;
+  --c-primary-pressed: #1d4ed8;
+  --c-on-primary: #ffffff;
+  --c-primary-container: #dbeafe;
+  --c-on-primary-container: #1e40af;
+  --c-border-subtle: #e2e8f0;
+  --c-border-control: #64748b;
+  --c-focus: #1d4ed8;
+  --c-success: #166534;
+  --c-success-container: #dcfce7;
+  --c-warning: #92400e;
+  --c-warning-container: #fef3c7;
+  --c-danger: #b91c1c;
+  --c-danger-container: #fee2e2;
+  --c-disabled-surface: #e2e8f0;
+  --c-on-disabled: #475569;
+  --c-progress-track: #cbd5e1;
+  --c-hero-start: #1d4ed8;
+  --c-hero-end: #2563eb;
+  --c-on-hero: #ffffff;
+  --c-on-hero-muted: #eff6ff;
+  --c-hero-control: #1e40af;
+  --c-scrim: rgb(0 0 0 / 0.4);
+}
+
+.dark {
+  color-scheme: dark;
+  --c-background: #0b1220;
+  --c-surface: #111c2f;
+  --c-surface-raised: #17243b;
+  --c-surface-muted: #1e2f4d;
+  --c-text: #f1f5f9;
+  --c-text-secondary: #cbd5e1;
+  --c-text-muted: #94a3b8;
+  --c-primary: #60a5fa;
+  --c-primary-pressed: #93c5fd;
+  --c-on-primary: #0b1220;
+  --c-primary-container: #172f52;
+  --c-on-primary-container: #bfdbfe;
+  --c-border-subtle: #2a3a53;
+  --c-border-control: #64748b;
+  --c-focus: #93c5fd;
+  --c-success: #86efac;
+  --c-success-container: #123426;
+  --c-warning: #fcd34d;
+  --c-warning-container: #3a2c16;
+  --c-danger: #fca5a5;
+  --c-danger-container: #3d1d2a;
+  --c-disabled-surface: #26344d;
+  --c-on-disabled: #cbd5e1;
+  --c-progress-track: #26344d;
+  --c-hero-start: #172f52;
+  --c-hero-end: #1e3a5f;
+  --c-on-hero: #f1f5f9;
+  --c-on-hero-muted: #bfdbfe;
+  --c-hero-control: #1e3a5f;
+  --c-scrim: rgb(0 0 0 / 0.6);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-background);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+/* Ikon outline satu keluarga (lihat komentar di Icon.tsx). */
+.icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+button:not(:disabled),
+[role="button"],
+a,
+label.clickable,
+summary,
+select {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sheet-enter {
+  animation: sheet-in 200ms var(--ease-enter) both;
+}
+
+.fade-enter {
+  animation: fade-in 160ms ease-out both;
+}
+
+.skiplink {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+}
+.skiplink:focus {
+  left: 8px;
+  top: 8px;
+  background: var(--c-surface);
+  padding: 8px 12px;
+  border-radius: 8px;
+}

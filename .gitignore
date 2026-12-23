@@ -1,0 +1,26 @@
+node_modules
+dist
+*.tsbuildinfo
+tests/.core.test.mjs
+tests/.phase4.test.mjs
+tests/.auth.emulator.test.mjs
+
+# Konfigurasi lokal sensitif: hanya .env.example yang boleh ikut repository.
+.env
+.env.local
+.env.*.local
+
+# Berkas kerja Firebase Emulator Suite.
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+database-debug.log
+pubsub-debug.log
+
+# Berkas cadangan lokal aplikasi (bila diunduh ke folder proyek).
+manxtask-*.json
+
+# Alat bantu agen / referensi kerja lokal (tidak dipakai saat runtime aplikasi).
+.scratch/
+skills/

@@ -1,0 +1,1416 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prototipe Interaktif — Aplikasi Pelajar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'border-control': '#64748B',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'light-surface-raised': '#FFFFFF',
+        'light-on-surface-raised': '#0F172A',
+        'light-surface-muted': '#F1F5F9',
+        'light-on-surface-muted': '#475569',
+        'light-text': '#0F172A',
+        'light-text-secondary': '#475569',
+        'light-text-muted': '#5B6B82',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-pressed': '#1D4ED8',
+        'light-primary-container': '#DBEAFE',
+        'light-on-primary-container': '#1E40AF',
+        'light-border-subtle': '#E2E8F0',
+        'light-focus': '#1D4ED8',
+        'light-success': '#166534',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#166534',
+        'light-warning': '#92400E',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#92400E',
+        'light-danger': '#B91C1C',
+        'light-danger-container': '#FEE2E2',
+        'light-on-danger-container': '#B91C1C',
+        'light-disabled-surface': '#E2E8F0',
+        'light-on-disabled': '#475569',
+        'light-progress-track': '#CBD5E1',
+        'light-hero-start': '#1D4ED8',
+        'light-hero-end': '#2563EB',
+        'light-on-hero': '#FFFFFF',
+        'light-on-hero-muted': '#EFF6FF',
+        'light-hero-control': '#1E40AF',
+        'dark-background': '#0B1220',
+        'dark-on-background': '#F1F5F9',
+        'dark-surface': '#111C2F',
+        'dark-on-surface': '#F1F5F9',
+        'dark-surface-raised': '#17243B',
+        'dark-on-surface-raised': '#F1F5F9',
+        'dark-surface-muted': '#1E2F4D',
+        'dark-on-surface-muted': '#CBD5E1',
+        'dark-text': '#F1F5F9',
+        'dark-text-secondary': '#CBD5E1',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#60A5FA',
+        'dark-on-primary': '#0B1220',
+        'dark-primary-pressed': '#93C5FD',
+        'dark-primary-container': '#172F52',
+        'dark-on-primary-container': '#BFDBFE',
+        'dark-border-subtle': '#2A3A53',
+        'dark-focus': '#93C5FD',
+        'dark-success': '#86EFAC',
+        'dark-success-container': '#123426',
+        'dark-on-success-container': '#86EFAC',
+        'dark-warning': '#FCD34D',
+        'dark-warning-container': '#3A2C16',
+        'dark-on-warning-container': '#FCD34D',
+        'dark-danger': '#FCA5A5',
+        'dark-danger-container': '#3D1D2A',
+        'dark-on-danger-container': '#FCA5A5',
+        'dark-disabled-surface': '#26344D',
+        'dark-on-disabled': '#CBD5E1',
+        'dark-progress-track': '#26344D',
+        'dark-hero-start': '#172F52',
+        'dark-hero-end': '#1E3A5F',
+        'dark-on-hero': '#F1F5F9',
+        'dark-on-hero-muted': '#BFDBFE',
+        'dark-hero-control': '#1E3A5F',
+      },
+      borderRadius: {
+        'tag': '8px',
+        'DEFAULT': '12px',
+        'input': '12px',
+        'button': '16px',
+        'card': '20px',
+        'dialog': '24px',
+        'panel': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        '1': '4px',
+        '2': '8px',
+        '3': '12px',
+        '4': '16px',
+        '5': '20px',
+        '6': '24px',
+        '8': '32px',
+        '12': '48px',
+      },
+      fontFamily: {
+        'display': ['"Roboto"', 'sans-serif'],
+        'headline': ['"Roboto"', 'sans-serif'],
+        'title': ['"Roboto"', 'sans-serif'],
+        'body': ['"Roboto"', 'sans-serif'],
+        'label': ['"Roboto"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-text dark:text-dark-text font-body antialiased">
+  <div id="app" class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-background dark:bg-dark-background flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Konten dirender secara interaktif oleh script -->
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        theme: 'light', // 'light' | 'dark'
+        profileMode: 'mahasiswa', // 'mahasiswa' | 'siswa'
+        userName: '[Nama pengguna]',
+        activeTab: 'beranda', // 'beranda' | 'tugas' | 'jadwal' | 'keuangan'
+        view: 'main', // 'main' | 'task-detail' | 'task-form' | 'schedule-detail' | 'schedule-form' | 'tx-detail' | 'tx-form' | 'budget-form' | 'settings' | 'subjects' | 'auth' | 'onboarding'
+        sheet: null, // null | 'quick-add' | 'task-filter' | 'delete-confirm'
+        snackbar: null,
+
+        // Filter & UI states
+        taskFilterStatus: 'semua', // 'semua' | 'belum' | 'selesai'
+        taskFilterSubject: 'semua',
+        scheduleMode: 'harian', // 'harian' | 'mingguan'
+        selectedDay: 'Senin',
+
+        // Detail & Form targets
+        selectedTaskId: null,
+        editingTaskId: null,
+        selectedScheduleId: null,
+        editingScheduleId: null,
+        selectedTxId: null,
+        deleteTarget: null, // { type: 'task'|'schedule'|'tx', id, title }
+        formError: null,
+
+        // Data Contoh
+        subjects: [
+          { id: 's1', name: 'Algoritma dan Pemrograman', teacher: '[Nama Pengajar 1]' },
+          { id: 's2', name: 'Matematika Dasar', teacher: '[Nama Pengajar 2]' },
+        ],
+        tasks: [
+          {
+            id: 't1',
+            title: 'Revisi catatan',
+            subject: 'Algoritma dan Pemrograman',
+            date: '2026-12-13',
+            dateLabel: 'Min, 13 Des 2026',
+            time: '20.00',
+            priority: 'Sedang',
+            reminder: '30 menit sebelumnya',
+            notes: 'Rapikan bagian pseudocode perulangan.',
+            completed: false,
+            overdue: true,
+          },
+          {
+            id: 't2',
+            title: 'Latihan percabangan',
+            subject: 'Algoritma dan Pemrograman',
+            date: '2026-12-15',
+            dateLabel: 'Sel, 15 Des 2026',
+            time: '23.59',
+            priority: 'Tinggi',
+            reminder: '30 menit sebelumnya',
+            notes: 'Kerjakan soal nomor 1 sampai 5.',
+            completed: false,
+            overdue: false,
+          },
+          {
+            id: 't3',
+            title: 'Ringkasan matematika',
+            subject: 'Matematika Dasar',
+            date: '2026-12-17',
+            dateLabel: 'Kam, 17 Des 2026',
+            time: '18.00',
+            priority: 'Rendah',
+            reminder: 'Nonaktif',
+            notes: 'Buat ringkasan materi limit dan turunan.',
+            completed: false,
+            overdue: false,
+          },
+          {
+            id: 't4',
+            title: 'Instalasi editor kode',
+            subject: 'Algoritma dan Pemrograman',
+            date: '2026-12-12',
+            dateLabel: 'Sab, 12 Des 2026',
+            time: '16.00',
+            priority: 'Rendah',
+            reminder: 'Nonaktif',
+            notes: 'Sudah selesai diuji di laptop.',
+            completed: true,
+            overdue: false,
+            completedAt: 'Sab, 12 Des 15.20 (data prototipe)',
+          },
+        ],
+        schedules: [
+          { id: 'j1', subject: 'Algoritma dan Pemrograman', day: 'Senin', start: '08.00', end: '09.40', room: 'Lab 02', reminder: '15 menit sebelumnya' },
+          { id: 'j2', subject: 'Matematika Dasar', day: 'Senin', start: '10.00', end: '11.40', room: 'R.304', reminder: 'Nonaktif' },
+          { id: 'j3', subject: 'Algoritma dan Pemrograman', day: 'Rabu', start: '08.00', end: '09.40', room: 'Lab 02', reminder: '15 menit sebelumnya' },
+          { id: 'j4', subject: 'Matematika Dasar', day: 'Kamis', start: '13.00', end: '14.40', room: 'R.201', reminder: 'Nonaktif' },
+        ],
+        wallets: [
+          { id: 'w1', name: 'Tunai', balance: 250000 },
+          { id: 'w2', name: 'Rekening', balance: 600000 },
+        ],
+        budgetLimit: 500000,
+        transactions: [
+          { id: 'tx1', title: 'Makan siang kantin', type: 'pengeluaran', amount: 25000, category: 'Makan & Minum', walletId: 'w1', dateLabel: '14 Des 2026', notes: 'Paket nasi dan teh hangat' },
+          { id: 'tx2', title: 'Fotokopi modul', type: 'pengeluaran', amount: 15000, category: 'Pendidikan', walletId: 'w1', dateLabel: '13 Des 2026', notes: 'Modul praktikum minggu ke-4' },
+          { id: 'tx3', title: 'Kuota internet', type: 'pengeluaran', amount: 60000, category: 'Transport & Komunikasi', walletId: 'w2', dateLabel: '10 Des 2026', notes: 'Paket bulanan' },
+          { id: 'tx4', title: 'Buku tulis & alat tulis', type: 'pengeluaran', amount: 50000, category: 'Pendidikan', walletId: 'w1', dateLabel: '08 Des 2026', notes: 'Catatan semester' },
+        ],
+      };
+
+      const app = document.getElementById('app');
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatRp(n) {
+        return 'Rp' + Number(n || 0).toLocaleString('id-ID');
+      }
+
+      function termSubject() {
+        return state.profileMode === 'mahasiswa' ? 'Mata kuliah' : 'Mata pelajaran';
+      }
+
+      function termTeacher() {
+        return state.profileMode === 'mahasiswa' ? 'Dosen' : 'Guru';
+      }
+
+      function totalBalance() {
+        return state.wallets.reduce((sum, w) => sum + w.balance, 0);
+      }
+
+      function totalExpense() {
+        return state.transactions
+          .filter((t) => t.type === 'pengeluaran')
+          .reduce((sum, t) => sum + t.amount, 0);
+      }
+
+      function showSnackbar(msg) {
+        state.snackbar = msg;
+        render();
+        setTimeout(() => {
+          if (state.snackbar === msg) {
+            state.snackbar = null;
+            render();
+          }
+        }, 2400);
+      }
+
+      function applyTheme() {
+        document.documentElement.classList.toggle('dark', state.theme === 'dark');
+      }
+
+      function priorityBadge(priority) {
+        if (priority === 'Tinggi') {
+          return '<span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-tag bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container">Tinggi</span>';
+        }
+        if (priority === 'Sedang') {
+          return '<span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-tag bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">Sedang</span>';
+        }
+        return '<span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-tag bg-light-surface-muted dark:bg-dark-surface-muted text-light-text-secondary dark:text-dark-text-secondary">Rendah</span>';
+      }
+
+      function renderBottomNav() {
+        const tabs = [
+          { id: 'beranda', label: 'Beranda', icon: 'home' },
+          { id: 'tugas', label: 'Tugas', icon: 'checklist' },
+          { id: 'add', label: 'Tambah cepat', icon: 'add', isAdd: true },
+          { id: 'jadwal', label: 'Jadwal', icon: 'calendar_today' },
+          { id: 'keuangan', label: 'Keuangan', icon: 'account_balance_wallet' },
+        ];
+        return `
+          <nav aria-label="Navigasi utama" class="sticky bottom-0 z-10 bg-light-surface dark:bg-dark-surface border-t border-light-border-subtle dark:border-dark-border-subtle px-2 h-16 flex items-center justify-around">
+            ${tabs.map((tab) => {
+              if (tab.isAdd) {
+                return `
+                  <button type="button" data-action="open-quick-add" aria-label="Tambah cepat" class="w-12 h-12 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shadow-md hover:opacity-95">
+                    <span class="material-symbols-outlined text-[24px]" aria-hidden="true">add</span>
+                  </button>
+                `;
+              }
+              const active = state.activeTab === tab.id;
+              return `
+                <button type="button" data-action="switch-tab" data-tab="${tab.id}" ${active ? 'aria-current="page"' : ''} class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] ${active ? 'text-light-primary dark:text-dark-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">${tab.icon}</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">${tab.label}</span>
+                </button>
+              `;
+            }).join('')}
+          </nav>
+        `;
+      }
+
+      function renderBeranda() {
+        const nextClass = state.schedules.find((s) => s.day === 'Senin') || state.schedules[0];
+        const openTasks = state.tasks.filter((t) => !t.completed);
+        const spent = totalExpense();
+        const pct = Math.min(100, Math.round((spent / Math.max(1, state.budgetLimit)) * 100));
+
+        return `
+          <header class="bg-gradient-to-b from-light-hero-start to-light-hero-end dark:from-dark-hero-start dark:to-dark-hero-end text-light-on-hero dark:text-dark-on-hero pb-12 px-5 pt-8 flex items-start justify-between gap-3">
+            <div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-hero-muted dark:text-dark-on-hero-muted tabular-nums">Senin, 14 Desember 2026</p>
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-hero dark:text-dark-on-hero mt-0.5">Halo, ${esc(state.userName)}</h1>
+            </div>
+            <button type="button" data-action="open-settings" aria-label="Pengaturan" class="w-12 h-12 rounded-full bg-light-hero-control dark:bg-dark-hero-control text-light-on-hero dark:text-dark-on-hero flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+            </button>
+          </header>
+
+          <main class="flex-1 bg-light-background dark:bg-dark-background rounded-t-panel -mt-6 px-5 pt-6 pb-6 flex flex-col gap-5">
+            ${nextClass ? `
+              <button type="button" data-action="open-schedule-detail" data-id="${nextClass.id}" class="w-full text-left bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 flex flex-col gap-1.5 hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted">
+                <div class="flex items-center justify-between w-full">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary">Kelas berikutnya</span>
+                  <span class="material-symbols-outlined text-[18px] text-light-text-muted dark:text-dark-text-muted" aria-hidden="true">chevron_right</span>
+                </div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">${esc(nextClass.subject)}</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary tabular-nums">${esc(nextClass.start)}–${esc(nextClass.end)} • ${esc(nextClass.room)}</p>
+              </button>
+            ` : ''}
+
+            <section class="flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Tugas terdekat</h2>
+                <button type="button" data-action="switch-tab" data-tab="tugas" class="min-h-[44px] px-2 font-label text-label-md text-light-primary dark:text-dark-primary">Lihat semua</button>
+              </div>
+              ${openTasks.length === 0 ? `
+                <div class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 text-center">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">Semua tugas sudah selesai.</p>
+                </div>
+              ` : openTasks.slice(0, 3).map((t) => `
+                <div class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-3 flex items-center gap-2">
+                  <button type="button" data-action="toggle-task" data-id="${t.id}" aria-label="Tandai ${esc(t.title)} selesai" class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted">
+                    <span class="w-5 h-5 rounded-md border-2 border-border-control"></span>
+                  </button>
+                  <button type="button" data-action="open-task-detail" data-id="${t.id}" class="flex-1 min-w-0 text-left py-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text truncate">${esc(t.title)}</span>
+                      ${t.overdue ? '<span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-tag bg-light-danger-container dark:bg-dark-danger-container text-light-danger dark:text-dark-danger shrink-0">Terlambat</span>' : priorityBadge(t.priority)}
+                    </div>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary truncate tabular-nums">${esc(t.subject)} • ${esc(t.dateLabel)}</p>
+                  </button>
+                </div>
+              `).join('')}
+            </section>
+
+            <button type="button" data-action="switch-tab" data-tab="keuangan" class="w-full text-left bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 flex flex-col gap-3 hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted">
+              <div class="flex items-center justify-between w-full">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Ringkasan keuangan</h2>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Data prototipe</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 w-full">
+                <div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">Saldo total</span>
+                  <p data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text tabular-nums mt-0.5">${formatRp(totalBalance())}</p>
+                </div>
+                <div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">Pengeluaran bulan ini</span>
+                  <p data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text tabular-nums mt-0.5">${formatRp(spent)}</p>
+                </div>
+              </div>
+              <div class="w-full flex flex-col gap-1.5">
+                <div class="flex items-center justify-between text-body-sm">
+                  <span class="text-light-text-secondary dark:text-dark-text-secondary">Pemakaian anggaran</span>
+                  <span class="font-medium text-light-text dark:text-dark-text tabular-nums">${pct}%</span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-light-progress-track dark:bg-dark-progress-track overflow-hidden">
+                  <div class="h-full bg-light-primary dark:bg-dark-primary rounded-full" style="width:${pct}%"></div>
+                </div>
+              </div>
+            </button>
+          </main>
+        `;
+      }
+
+      function renderTugas() {
+        let list = state.tasks.slice();
+        if (state.taskFilterSubject !== 'semua') {
+          list = list.filter((t) => t.subject === state.taskFilterSubject);
+        }
+        const openList = list.filter((t) => !t.completed);
+        const doneList = list.filter((t) => t.completed);
+
+        const showOpen = state.taskFilterStatus === 'semua' || state.taskFilterStatus === 'belum';
+        const showDone = state.taskFilterStatus === 'semua' || state.taskFilterStatus === 'selesai';
+
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-5 pt-5 pb-3 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-text dark:text-dark-text">Tugas</h1>
+              <button type="button" data-action="open-task-filter" class="min-h-[48px] px-3 rounded-button border border-border-control bg-light-surface dark:bg-dark-surface flex items-center gap-1.5 text-light-text-secondary dark:text-dark-text-secondary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">${state.taskFilterSubject === 'semua' ? 'Filter' : 'Terfilter'}</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+              ${[
+                { id: 'semua', label: 'Semua' },
+                { id: 'belum', label: 'Belum selesai' },
+                { id: 'selesai', label: 'Selesai' },
+              ].map((f) => {
+                const active = state.taskFilterStatus === f.id;
+                return `<button type="button" data-action="set-task-status" data-status="${f.id}" aria-pressed="${active}" class="min-h-[40px] px-4 rounded-full font-label text-label-md shrink-0 ${active ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface-muted dark:bg-dark-surface-muted text-light-text-secondary dark:text-dark-text-secondary'}">${f.label}</button>`;
+              }).join('')}
+            </div>
+          </header>
+
+          <main class="flex-1 px-5 py-4 flex flex-col gap-4">
+            ${(showOpen && openList.length === 0 && (!showDone || doneList.length === 0)) ? `
+              <div class="flex-1 flex flex-col items-center justify-center py-12 text-center">
+                <div class="w-12 h-12 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center mb-3">
+                  <span class="material-symbols-outlined text-[24px]" aria-hidden="true">checklist</span>
+                </div>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Tidak ada tugas yang sesuai</p>
+                <button type="button" data-action="reset-task-filter" class="mt-4 min-h-[48px] px-5 rounded-button border border-border-control font-label text-label-md text-light-text dark:text-dark-text">Atur ulang filter</button>
+              </div>
+            ` : `
+              ${showOpen && openList.length > 0 ? `
+                <section class="flex flex-col gap-2.5">
+                  ${openList.map((t) => `
+                    <div class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-3 flex items-center gap-2">
+                      <button type="button" data-action="toggle-task" data-id="${t.id}" aria-label="Tandai ${esc(t.title)} selesai" class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted">
+                        <span class="w-5 h-5 rounded-md border-2 border-border-control"></span>
+                      </button>
+                      <button type="button" data-action="open-task-detail" data-id="${t.id}" class="flex-1 min-w-0 text-left py-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text truncate">${esc(t.title)}</span>
+                          ${t.overdue ? '<span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-tag bg-light-danger-container dark:bg-dark-danger-container text-light-danger dark:text-dark-danger shrink-0">Terlambat</span>' : priorityBadge(t.priority)}
+                        </div>
+                        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary truncate tabular-nums">${esc(t.subject)} • ${esc(t.dateLabel)} ${esc(t.time)}</p>
+                      </button>
+                    </div>
+                  `).join('')}
+                </section>
+              ` : ''}
+
+              ${showDone && doneList.length > 0 ? `
+                <section class="flex flex-col gap-2">
+                  <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-text-muted dark:text-dark-text-muted mt-1">Selesai (${doneList.length})</h2>
+                  ${doneList.map((t) => `
+                    <div class="bg-light-surface-muted dark:bg-dark-surface-muted border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-3 flex items-center gap-2 opacity-85">
+                      <button type="button" data-action="toggle-task" data-id="${t.id}" aria-label="Buka kembali ${esc(t.title)}" class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-light-primary dark:text-dark-primary">
+                        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check_box</span>
+                      </button>
+                      <button type="button" data-action="open-task-detail" data-id="${t.id}" class="flex-1 min-w-0 text-left py-1">
+                        <p data-design-text-token="label-lg" class="font-label text-label-lg text-light-text-secondary dark:text-dark-text-secondary line-through truncate">${esc(t.title)}</p>
+                        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-muted dark:text-dark-text-muted truncate">${esc(t.subject)}</p>
+                      </button>
+                    </div>
+                  `).join('')}
+                </section>
+              ` : ''}
+            `}
+          </main>
+        `;
+      }
+
+      function renderJadwal() {
+        const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const items = state.scheduleMode === 'harian'
+          ? state.schedules.filter((s) => s.day === state.selectedDay)
+          : state.schedules;
+
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-5 pt-5 pb-3 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-text dark:text-dark-text">Jadwal</h1>
+              <div class="inline-flex rounded-button bg-light-surface-muted dark:bg-dark-surface-muted p-1">
+                <button type="button" data-action="set-schedule-mode" data-mode="harian" class="min-h-[40px] px-3 rounded-input font-label text-label-md ${state.scheduleMode === 'harian' ? 'bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text shadow-sm' : 'text-light-text-secondary dark:text-dark-text-secondary'}">Harian</button>
+                <button type="button" data-action="set-schedule-mode" data-mode="mingguan" class="min-h-[40px] px-3 rounded-input font-label text-label-md ${state.scheduleMode === 'mingguan' ? 'bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text shadow-sm' : 'text-light-text-secondary dark:text-dark-text-secondary'}">Mingguan</button>
+              </div>
+            </div>
+            ${state.scheduleMode === 'harian' ? `
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                ${days.map((d) => {
+                  const active = state.selectedDay === d;
+                  return `<button type="button" data-action="set-day" data-day="${d}" class="min-h-[40px] px-3.5 rounded-full font-label text-label-md shrink-0 ${active ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface-muted dark:bg-dark-surface-muted text-light-text-secondary dark:text-dark-text-secondary'}">${d.slice(0, 3)}</button>`;
+                }).join('')}
+              </div>
+            ` : ''}
+          </header>
+
+          <main class="flex-1 px-5 py-4 flex flex-col gap-3">
+            ${items.length === 0 ? `
+              <div class="flex-1 flex flex-col items-center justify-center py-12 text-center">
+                <div class="w-12 h-12 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center mb-3">
+                  <span class="material-symbols-outlined text-[24px]" aria-hidden="true">calendar_today</span>
+                </div>
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Belum ada jadwal di hari ${state.selectedDay}</p>
+                <button type="button" data-action="open-schedule-form" class="mt-4 min-h-[48px] px-5 rounded-button bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Tambah jadwal</button>
+              </div>
+            ` : items.map((s) => `
+              <button type="button" data-action="open-schedule-detail" data-id="${s.id}" class="w-full text-left bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 flex items-center justify-between gap-3 hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted">
+                <div class="min-w-0">
+                  ${state.scheduleMode === 'mingguan' ? `<span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary">${esc(s.day)}</span>` : ''}
+                  <p data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text truncate">${esc(s.subject)}</p>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary tabular-nums mt-0.5">${esc(s.start)}–${esc(s.end)} • ${esc(s.room)}</p>
+                </div>
+                <span class="material-symbols-outlined text-[20px] text-light-text-muted dark:text-dark-text-muted shrink-0" aria-hidden="true">chevron_right</span>
+              </button>
+            `).join('')}
+          </main>
+        `;
+      }
+
+      function renderKeuangan() {
+        const spent = totalExpense();
+        const pct = Math.min(100, Math.round((spent / Math.max(1, state.budgetLimit)) * 100));
+
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-5 pt-5 pb-4 flex items-center justify-between">
+            <div>
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-text dark:text-dark-text">Keuangan</h1>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Data prototipe</p>
+            </div>
+            <button type="button" data-action="open-budget-form" class="min-h-[48px] px-3.5 rounded-button border border-border-control bg-light-surface dark:bg-dark-surface font-label text-label-md text-light-text dark:text-dark-text">Atur anggaran</button>
+          </header>
+
+          <main class="flex-1 px-5 py-4 flex flex-col gap-5">
+            <section class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 flex flex-col gap-3">
+              <div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">Total saldo</span>
+                <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-text dark:text-dark-text tabular-nums mt-0.5">${formatRp(totalBalance())}</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${state.wallets.map((w) => `
+                  <div class="rounded-input bg-light-surface-muted dark:bg-dark-surface-muted p-3">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-secondary dark:text-dark-text-secondary">${esc(w.name)}</span>
+                    <p data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text tabular-nums mt-0.5">${formatRp(w.balance)}</p>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="flex flex-col gap-1.5 pt-1">
+                <div class="flex items-center justify-between text-body-sm">
+                  <span class="text-light-text-secondary dark:text-dark-text-secondary">Anggaran bulan ini</span>
+                  <span class="font-medium text-light-text dark:text-dark-text tabular-nums">${formatRp(spent)} / ${formatRp(state.budgetLimit)} (${pct}%)</span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-light-progress-track dark:bg-dark-progress-track overflow-hidden">
+                  <div class="h-full bg-light-primary dark:bg-dark-primary rounded-full" style="width:${pct}%"></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Transaksi terbaru</h2>
+                <button type="button" data-action="open-tx-form" class="min-h-[44px] px-2 font-label text-label-md text-light-primary dark:text-dark-primary">+ Catat</button>
+              </div>
+              ${state.transactions.map((tx) => {
+                const wallet = state.wallets.find((w) => w.id === tx.walletId);
+                const isOut = tx.type === 'pengeluaran';
+                return `
+                  <button type="button" data-action="open-tx-detail" data-id="${tx.id}" class="w-full text-left bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 flex items-center justify-between gap-3 hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted">
+                    <div class="min-w-0">
+                      <p data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text truncate">${esc(tx.title)}</p>
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary truncate tabular-nums">${esc(tx.category)} • ${esc(wallet ? wallet.name : '')} • ${esc(tx.dateLabel)}</p>
+                    </div>
+                    <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums shrink-0 ${isOut ? 'text-light-danger dark:text-dark-danger' : 'text-light-success dark:text-dark-success'}">${isOut ? '-' : '+'}${formatRp(tx.amount)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </section>
+          </main>
+        `;
+      }
+
+      function renderTaskDetail() {
+        const t = state.tasks.find((x) => x.id === state.selectedTaskId);
+        if (!t) return renderBeranda();
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="back-main" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+              </button>
+              <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Detail tugas</h1>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-action="edit-task" data-id="${t.id}" aria-label="Edit tugas" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" data-action="ask-delete" data-type="task" data-id="${t.id}" aria-label="Hapus tugas" class="w-12 h-12 rounded-full flex items-center justify-center text-light-danger dark:text-dark-danger">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">delete_outline</span>
+              </button>
+            </div>
+          </header>
+
+          <main class="flex-1 px-5 py-5 flex flex-col justify-between gap-6">
+            <div class="flex flex-col gap-4">
+              <div>
+                <div class="flex items-center gap-2 mb-2">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-0.5 rounded-tag ${t.completed ? 'bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container' : 'bg-light-surface-muted dark:bg-dark-surface-muted text-light-text-secondary dark:text-dark-text-secondary'}">${t.completed ? 'Selesai' : 'Belum selesai'}</span>
+                  ${priorityBadge(t.priority)}
+                </div>
+                <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-text dark:text-dark-text">${esc(t.title)}</h2>
+              </div>
+
+              <div class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 flex flex-col gap-3">
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">${termSubject()}</span>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text">${esc(t.subject)}</p>
+                </div>
+                <div class="h-px bg-light-border-subtle dark:bg-dark-border-subtle"></div>
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Tenggat</span>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text tabular-nums">${esc(t.dateLabel)} pukul ${esc(t.time)}</p>
+                </div>
+                <div class="h-px bg-light-border-subtle dark:bg-dark-border-subtle"></div>
+                <div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Pengingat (nilai contoh)</span>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text">${esc(t.reminder)}</p>
+                </div>
+                ${t.completed && t.completedAt ? `
+                  <div class="h-px bg-light-border-subtle dark:bg-dark-border-subtle"></div>
+                  <div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Diselesaikan</span>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary tabular-nums">${esc(t.completedAt)}</p>
+                  </div>
+                ` : ''}
+              </div>
+
+              <section class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Catatan</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text mt-1">${esc(t.notes || 'Tidak ada catatan.')}</p>
+              </section>
+            </div>
+
+            <button type="button" data-action="toggle-task-detail" data-id="${t.id}" class="w-full min-h-[48px] rounded-button bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
+              ${t.completed ? 'Buka kembali' : 'Tandai selesai'}
+            </button>
+          </main>
+        `;
+      }
+
+      function renderTaskForm() {
+        const t = state.editingTaskId ? state.tasks.find((x) => x.id === state.editingTaskId) : null;
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-4 h-16 flex items-center gap-2 sticky top-0 z-10">
+            <button type="button" data-action="back-main" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+            </button>
+            <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">${t ? 'Edit tugas' : 'Tambah tugas'}</h1>
+          </header>
+
+          <form id="task-form" class="flex-1 px-5 py-5 flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="tf-title" data-design-text-token="label-md" class="font-label text-label-md ${state.formError ? 'text-light-danger dark:text-dark-danger' : 'text-light-text-secondary dark:text-dark-text-secondary'}">Judul tugas *</label>
+              <input id="tf-title" name="title" type="text" value="${esc(t ? t.title : '')}" placeholder="Contoh: Latihan percabangan" class="w-full min-h-[48px] px-4 rounded-input border ${state.formError ? 'border-2 border-light-danger dark:border-dark-danger' : 'border-border-control'} bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+              ${state.formError ? `<p role="alert" data-design-text-token="label-sm" class="font-label text-label-sm text-light-danger dark:text-dark-danger">${esc(state.formError)}</p>` : ''}
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="tf-subject" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">${termSubject()}</label>
+              <select id="tf-subject" name="subject" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                ${state.subjects.map((s) => `<option value="${esc(s.name)}" ${t && t.subject === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="flex flex-col gap-1.5">
+                <label for="tf-date" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Tenggat tanggal</label>
+                <input id="tf-date" name="date" type="date" value="${esc(t ? t.date : '2026-12-16')}" class="w-full min-h-[48px] px-3 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text tabular-nums">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="tf-time" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Tenggat waktu</label>
+                <input id="tf-time" name="time" type="text" value="${esc(t ? t.time : '23.59')}" class="w-full min-h-[48px] px-3 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text tabular-nums">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="tf-priority" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Prioritas</label>
+              <select id="tf-priority" name="priority" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                ${['Rendah', 'Sedang', 'Tinggi'].map((p) => `<option value="${p}" ${(t ? t.priority : 'Sedang') === p ? 'selected' : ''}>${p}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="tf-notes" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Catatan</label>
+              <textarea id="tf-notes" name="notes" rows="3" placeholder="Catatan tambahan (opsional)" class="w-full p-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">${esc(t ? t.notes : '')}</textarea>
+            </div>
+
+            <button type="submit" class="mt-auto w-full min-h-[48px] rounded-button bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
+              Simpan tugas
+            </button>
+          </form>
+        `;
+      }
+
+      function renderScheduleDetail() {
+        const s = state.schedules.find((x) => x.id === state.selectedScheduleId);
+        if (!s) return renderJadwal();
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="back-main" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+              </button>
+              <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Detail jadwal</h1>
+            </div>
+            <button type="button" data-action="ask-delete" data-type="schedule" data-id="${s.id}" aria-label="Hapus jadwal" class="w-12 h-12 rounded-full flex items-center justify-center text-light-danger dark:text-dark-danger">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">delete_outline</span>
+            </button>
+          </header>
+
+          <main class="flex-1 px-5 py-5 flex flex-col gap-4">
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-text dark:text-dark-text">${esc(s.subject)}</h2>
+            <div class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 flex flex-col gap-3">
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Hari &amp; waktu</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text tabular-nums">${esc(s.day)}, ${esc(s.start)}–${esc(s.end)}</p>
+              </div>
+              <div class="h-px bg-light-border-subtle dark:bg-dark-border-subtle"></div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Ruangan</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text">${esc(s.room)}</p>
+              </div>
+              <div class="h-px bg-light-border-subtle dark:bg-dark-border-subtle"></div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Pengingat</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text">${esc(s.reminder)}</p>
+              </div>
+            </div>
+          </main>
+        `;
+      }
+
+      function renderScheduleForm() {
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-4 h-16 flex items-center gap-2">
+            <button type="button" data-action="back-main" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+            </button>
+            <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Tambah jadwal</h1>
+          </header>
+
+          <form id="schedule-form" class="flex-1 px-5 py-5 flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="sf-subject" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">${termSubject()}</label>
+              <select id="sf-subject" name="subject" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                ${state.subjects.map((s) => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="sf-day" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Hari</label>
+              <select id="sf-day" name="day" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                ${['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'].map((d) => `<option value="${d}" ${state.selectedDay === d ? 'selected' : ''}>${d}</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="flex flex-col gap-1.5">
+                <label for="sf-start" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Jam mulai</label>
+                <input id="sf-start" name="start" type="text" value="13.00" class="w-full min-h-[48px] px-3 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text tabular-nums">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="sf-end" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Jam selesai</label>
+                <input id="sf-end" name="end" type="text" value="14.40" class="w-full min-h-[48px] px-3 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text tabular-nums">
+              </div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="sf-room" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Ruangan</label>
+              <input id="sf-room" name="room" type="text" placeholder="Contoh: R.302" value="R.302" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+            </div>
+            <button type="submit" class="mt-auto w-full min-h-[48px] rounded-button bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
+              Simpan jadwal
+            </button>
+          </form>
+        `;
+      }
+
+      function renderTxDetail() {
+        const tx = state.transactions.find((x) => x.id === state.selectedTxId);
+        if (!tx) return renderKeuangan();
+        const wallet = state.wallets.find((w) => w.id === tx.walletId);
+        const isOut = tx.type === 'pengeluaran';
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="back-main" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+              </button>
+              <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Detail transaksi</h1>
+            </div>
+            <button type="button" data-action="ask-delete" data-type="tx" data-id="${tx.id}" aria-label="Hapus transaksi" class="w-12 h-12 rounded-full flex items-center justify-center text-light-danger dark:text-dark-danger">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">delete_outline</span>
+            </button>
+          </header>
+
+          <main class="flex-1 px-5 py-5 flex flex-col gap-4">
+            <div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted uppercase">${isOut ? 'Pengeluaran' : 'Pemasukan'}</span>
+              <p data-design-text-token="display-lg" class="font-display text-display-lg tabular-nums mt-1 ${isOut ? 'text-light-danger dark:text-dark-danger' : 'text-light-success dark:text-dark-success'}">${isOut ? '-' : '+'}${formatRp(tx.amount)}</p>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text mt-1">${esc(tx.title)}</h2>
+            </div>
+
+            <div class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 flex flex-col gap-3">
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Kategori</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text">${esc(tx.category)}</p>
+              </div>
+              <div class="h-px bg-light-border-subtle dark:bg-dark-border-subtle"></div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Dompet</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text">${esc(wallet ? wallet.name : '')}</p>
+              </div>
+              <div class="h-px bg-light-border-subtle dark:bg-dark-border-subtle"></div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-text-muted dark:text-dark-text-muted">Tanggal</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-text dark:text-dark-text tabular-nums">${esc(tx.dateLabel)}</p>
+              </div>
+            </div>
+          </main>
+        `;
+      }
+
+      function renderTxForm() {
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-4 h-16 flex items-center gap-2">
+            <button type="button" data-action="back-main" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+            </button>
+            <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Catat transaksi</h1>
+          </header>
+
+          <form id="tx-form" class="flex-1 px-5 py-5 flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="txf-type" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Jenis transaksi</label>
+              <select id="txf-type" name="type" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                <option value="pengeluaran">Pengeluaran</option>
+                <option value="pemasukan">Pemasukan</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="txf-amount" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Nominal (Rp)</label>
+              <input id="txf-amount" name="amount" type="number" min="1" placeholder="Contoh: 25000" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text tabular-nums" required>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="txf-title" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Keterangan</label>
+              <input id="txf-title" name="title" type="text" placeholder="Contoh: Beli alat tulis" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text" required>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="txf-category" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Kategori</label>
+              <select id="txf-category" name="category" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                <option value="Makan & Minum">Makan &amp; Minum</option>
+                <option value="Pendidikan">Pendidikan</option>
+                <option value="Transport & Komunikasi">Transport &amp; Komunikasi</option>
+                <option value="Uang Saku / Pemasukan">Uang Saku / Pemasukan</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="txf-wallet" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Dompet</label>
+              <select id="txf-wallet" name="walletId" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                ${state.wallets.map((w) => `<option value="${w.id}">${esc(w.name)} (${formatRp(w.balance)})</option>`).join('')}
+              </select>
+            </div>
+            <button type="submit" class="mt-auto w-full min-h-[48px] rounded-button bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
+              Simpan transaksi
+            </button>
+          </form>
+        `;
+      }
+
+      function renderBudgetForm() {
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-4 h-16 flex items-center gap-2">
+            <button type="button" data-action="back-main" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+            </button>
+            <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Atur anggaran bulanan</h1>
+          </header>
+
+          <form id="budget-form" class="flex-1 px-5 py-5 flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="bf-limit" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Batas anggaran bulan ini (Rp)</label>
+              <input id="bf-limit" name="limit" type="number" min="1000" value="${state.budgetLimit}" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text tabular-nums" required>
+            </div>
+            <button type="submit" class="mt-auto w-full min-h-[48px] rounded-button bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
+              Simpan anggaran
+            </button>
+          </form>
+        `;
+      }
+
+      function renderSettings() {
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-4 h-16 flex items-center gap-2">
+            <button type="button" data-action="back-main" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+            </button>
+            <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Profil &amp; Pengaturan</h1>
+          </header>
+
+          <main class="flex-1 px-5 py-5 flex flex-col gap-5">
+            <section class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card p-4 flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center font-title text-title-md shrink-0">NP</div>
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text truncate">${esc(state.userName)}</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">${state.profileMode === 'mahasiswa' ? 'Profil Mahasiswa' : 'Profil Siswa'}</p>
+              </div>
+            </section>
+
+            <section class="flex flex-col gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Mode profil belajar</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-action="set-profile-mode" data-mode="siswa" class="min-h-[48px] rounded-button border font-label text-label-md ${state.profileMode === 'siswa' ? 'bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface dark:bg-dark-surface border-border-control text-light-text dark:text-dark-text'}">Siswa</button>
+                <button type="button" data-action="set-profile-mode" data-mode="mahasiswa" class="min-h-[48px] rounded-button border font-label text-label-md ${state.profileMode === 'mahasiswa' ? 'bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface dark:bg-dark-surface border-border-control text-light-text dark:text-dark-text'}">Mahasiswa</button>
+              </div>
+            </section>
+
+            <section class="flex flex-col gap-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Tampilan tema</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-action="set-theme" data-theme="light" class="min-h-[48px] rounded-button border font-label text-label-md ${state.theme === 'light' ? 'bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface dark:bg-dark-surface border-border-control text-light-text dark:text-dark-text'}">Tema Terang</button>
+                <button type="button" data-action="set-theme" data-theme="dark" class="min-h-[48px] rounded-button border font-label text-label-md ${state.theme === 'dark' ? 'bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface dark:bg-dark-surface border-border-control text-light-text dark:text-dark-text'}">Tema Gelap</button>
+              </div>
+            </section>
+
+            <section class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card overflow-hidden">
+              <button type="button" data-action="open-subjects" class="w-full min-h-[52px] px-4 flex items-center justify-between text-left hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text">Kelola ${termSubject().toLowerCase()}</span>
+                <span class="material-symbols-outlined text-[20px] text-light-text-muted dark:text-dark-text-muted" aria-hidden="true">chevron_right</span>
+              </button>
+              <div class="h-px bg-light-border-subtle dark:bg-dark-border-subtle"></div>
+              <button type="button" data-action="open-auth" class="w-full min-h-[52px] px-4 flex items-center justify-between text-left hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text">Pratinjau alur Masuk &amp; Profil</span>
+                <span class="material-symbols-outlined text-[20px] text-light-text-muted dark:text-dark-text-muted" aria-hidden="true">login</span>
+              </button>
+            </section>
+          </main>
+        `;
+      }
+
+      function renderSubjects() {
+        return `
+          <header class="bg-light-surface dark:bg-dark-surface border-b border-light-border-subtle dark:border-dark-border-subtle px-4 h-16 flex items-center gap-2">
+            <button type="button" data-action="open-settings" aria-label="Kembali" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+            </button>
+            <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Kelola ${termSubject()}</h1>
+          </header>
+
+          <main class="flex-1 px-5 py-5 flex flex-col gap-4">
+            <div class="bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle rounded-card divide-y divide-light-border-subtle dark:divide-dark-border-subtle">
+              ${state.subjects.map((s) => `
+                <div class="p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <p data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text">${esc(s.name)}</p>
+                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">${termTeacher()}: ${esc(s.teacher)}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <form id="subject-form" class="flex flex-col gap-3">
+              <input name="name" type="text" placeholder="Tambah ${termSubject().toLowerCase()} baru" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text" required>
+              <button type="submit" class="w-full min-h-[48px] rounded-button bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Tambah ${termSubject().toLowerCase()}</button>
+            </form>
+          </main>
+        `;
+      }
+
+      function renderAuth() {
+        return `
+          <main class="flex-1 px-6 py-10 flex flex-col justify-between">
+            <div class="flex flex-col gap-6">
+              <div>
+                <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-text dark:text-dark-text">Masuk ke aplikasi</h1>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-text-secondary dark:text-dark-text-secondary mt-1">Kelola tugas, jadwal, dan keuangan belajarmu dalam satu tempat.</p>
+              </div>
+              <div class="flex flex-col gap-3">
+                <div class="flex flex-col gap-1.5">
+                  <label for="auth-email" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Email</label>
+                  <input id="auth-email" type="email" value="pelajar@contoh.id" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label for="auth-pass" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Kata sandi</label>
+                  <input id="auth-pass" type="password" value="••••••••" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2.5">
+              <button type="button" data-action="go-onboarding" class="w-full min-h-[48px] rounded-button bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Masuk</button>
+              <button type="button" data-action="back-main" class="w-full min-h-[48px] rounded-button border border-border-control font-label text-label-md text-light-text dark:text-dark-text">Kembali ke Beranda</button>
+            </div>
+          </main>
+        `;
+      }
+
+      function renderOnboarding() {
+        return `
+          <main class="flex-1 px-6 py-10 flex flex-col justify-between">
+            <div class="flex flex-col gap-5">
+              <div class="w-16 h-16 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center font-headline text-headline-lg">NP</div>
+              <div>
+                <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-text dark:text-dark-text">Lengkapi profil awal</h1>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary mt-1">Pilihan ini menyesuaikan istilah mata pelajaran/guru atau mata kuliah/dosen.</p>
+              </div>
+              <form id="onboarding-form" class="flex flex-col gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <label for="ob-name" data-design-text-token="label-md" class="font-label text-label-md text-light-text-secondary dark:text-dark-text-secondary">Nama panggilan</label>
+                  <input id="ob-name" name="name" type="text" value="${esc(state.userName)}" class="w-full min-h-[48px] px-4 rounded-input border border-border-control bg-light-surface dark:bg-dark-surface text-light-text dark:text-dark-text">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-action="set-profile-mode" data-mode="siswa" class="min-h-[48px] rounded-button border font-label text-label-md ${state.profileMode === 'siswa' ? 'bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface dark:bg-dark-surface border-border-control text-light-text dark:text-dark-text'}">Siswa</button>
+                  <button type="button" data-action="set-profile-mode" data-mode="mahasiswa" class="min-h-[48px] rounded-button border font-label text-label-md ${state.profileMode === 'mahasiswa' ? 'bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface dark:bg-dark-surface border-border-control text-light-text dark:text-dark-text'}">Mahasiswa</button>
+                </div>
+                <button type="submit" class="mt-4 w-full min-h-[48px] rounded-button bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Simpan profil</button>
+              </form>
+            </div>
+          </main>
+        `;
+      }
+
+      function renderSheet() {
+        if (state.sheet === 'quick-add') {
+          return `
+            <div class="fixed inset-0 z-20 flex items-end justify-center bg-light-text/45 dark:bg-black/60" data-action="close-sheet-backdrop">
+              <section role="dialog" aria-modal="true" aria-label="Tambah catatan" class="w-full max-w-[390px] rounded-t-panel bg-light-surface-raised dark:bg-dark-surface-raised border-t border-light-border-subtle dark:border-dark-border-subtle px-5 pt-3 pb-6 flex flex-col gap-3 shadow-2xl">
+                <div class="flex items-center justify-between">
+                  <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Tambah catatan</h2>
+                  <button type="button" data-action="close-sheet" aria-label="Tutup" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+                <button type="button" data-action="open-task-form" class="w-full min-h-[56px] p-3.5 rounded-card bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle flex items-center gap-3 text-left">
+                  <span class="w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">checklist</span></span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text">Tambah tugas</span>
+                </button>
+                <button type="button" data-action="open-schedule-form" class="w-full min-h-[56px] p-3.5 rounded-card bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle flex items-center gap-3 text-left">
+                  <span class="w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">calendar_today</span></span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text">Tambah jadwal</span>
+                </button>
+                <button type="button" data-action="open-tx-form" class="w-full min-h-[56px] p-3.5 rounded-card bg-light-surface dark:bg-dark-surface border border-light-border-subtle dark:border-dark-border-subtle flex items-center gap-3 text-left">
+                  <span class="w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">account_balance_wallet</span></span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-text dark:text-dark-text">Catat transaksi</span>
+                </button>
+              </section>
+            </div>
+          `;
+        }
+
+        if (state.sheet === 'task-filter') {
+          return `
+            <div class="fixed inset-0 z-20 flex items-end justify-center bg-light-text/45 dark:bg-black/60" data-action="close-sheet-backdrop">
+              <section role="dialog" aria-modal="true" aria-label="Filter tugas" class="w-full max-w-[390px] rounded-t-panel bg-light-surface-raised dark:bg-dark-surface-raised border-t border-light-border-subtle dark:border-dark-border-subtle px-5 pt-4 pb-6 flex flex-col gap-4 shadow-2xl">
+                <div class="flex items-center justify-between">
+                  <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Filter ${termSubject().toLowerCase()}</h2>
+                  <button type="button" data-action="close-sheet" aria-label="Tutup" class="w-12 h-12 rounded-full flex items-center justify-center text-light-text-secondary dark:text-dark-text-secondary">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+                <div class="flex flex-col gap-2">
+                  <button type="button" data-action="set-task-subject" data-subject="semua" class="w-full min-h-[48px] px-4 rounded-card border text-left flex items-center justify-between ${state.taskFilterSubject === 'semua' ? 'bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface dark:bg-dark-surface border-light-border-subtle dark:border-dark-border-subtle text-light-text dark:text-dark-text'}">
+                    <span>Semua ${termSubject().toLowerCase()}</span>
+                    ${state.taskFilterSubject === 'semua' ? '<span class="material-symbols-outlined text-[20px]">check</span>' : ''}
+                  </button>
+                  ${state.subjects.map((s) => `
+                    <button type="button" data-action="set-task-subject" data-subject="${esc(s.name)}" class="w-full min-h-[48px] px-4 rounded-card border text-left flex items-center justify-between ${state.taskFilterSubject === s.name ? 'bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container' : 'bg-light-surface dark:bg-dark-surface border-light-border-subtle dark:border-dark-border-subtle text-light-text dark:text-dark-text'}">
+                      <span>${esc(s.name)}</span>
+                      ${state.taskFilterSubject === s.name ? '<span class="material-symbols-outlined text-[20px]">check</span>' : ''}
+                    </button>
+                  `).join('')}
+                </div>
+              </section>
+            </div>
+          `;
+        }
+
+        if (state.sheet === 'delete-confirm' && state.deleteTarget) {
+          return `
+            <div class="fixed inset-0 z-20 flex items-center justify-center p-5 bg-light-text/45 dark:bg-black/60" data-action="close-sheet-backdrop">
+              <section role="alertdialog" aria-modal="true" class="w-full max-w-[342px] bg-light-surface-raised dark:bg-dark-surface-raised rounded-dialog border border-light-border-subtle dark:border-dark-border-subtle p-6 flex flex-col gap-4 shadow-2xl">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-text dark:text-dark-text">Hapus "${esc(state.deleteTarget.title)}"?</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary dark:text-dark-text-secondary">Data yang dihapus tidak dapat dikembalikan.</p>
+                <div class="flex items-center justify-end gap-2">
+                  <button type="button" data-action="close-sheet" class="min-h-[48px] px-5 rounded-button border border-border-control font-label text-label-md text-light-text dark:text-dark-text">Batal</button>
+                  <button type="button" data-action="confirm-delete" class="min-h-[48px] px-5 rounded-button bg-light-danger text-white font-label text-label-md">Hapus</button>
+                </div>
+              </section>
+            </div>
+          `;
+        }
+
+        return '';
+      }
+
+      function render() {
+        applyTheme();
+        let body = '';
+        if (state.view === 'main') {
+          if (state.activeTab === 'beranda') body = renderBeranda();
+          else if (state.activeTab === 'tugas') body = renderTugas();
+          else if (state.activeTab === 'jadwal') body = renderJadwal();
+          else if (state.activeTab === 'keuangan') body = renderKeuangan();
+          body += renderBottomNav();
+        } else if (state.view === 'task-detail') body = renderTaskDetail();
+        else if (state.view === 'task-form') body = renderTaskForm();
+        else if (state.view === 'schedule-detail') body = renderScheduleDetail();
+        else if (state.view === 'schedule-form') body = renderScheduleForm();
+        else if (state.view === 'tx-detail') body = renderTxDetail();
+        else if (state.view === 'tx-form') body = renderTxForm();
+        else if (state.view === 'budget-form') body = renderBudgetForm();
+        else if (state.view === 'settings') body = renderSettings();
+        else if (state.view === 'subjects') body = renderSubjects();
+        else if (state.view === 'auth') body = renderAuth();
+        else if (state.view === 'onboarding') body = renderOnboarding();
+
+        const snackbarHtml = state.snackbar ? `
+          <div class="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[358px] z-30">
+            <div role="status" class="rounded-input bg-light-text dark:bg-dark-surface-raised text-light-surface dark:text-dark-text px-4 py-3 shadow-lg font-body text-body-sm">
+              ${esc(state.snackbar)}
+            </div>
+          </div>
+        ` : '';
+
+        app.innerHTML = body + renderSheet() + snackbarHtml;
+      }
+
+      app.addEventListener('click', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.getAttribute('data-action');
+
+        if (action === 'close-sheet-backdrop' && e.target !== target) return;
+        if (action === 'close-sheet' || action === 'close-sheet-backdrop') {
+          state.sheet = null;
+          state.deleteTarget = null;
+          render();
+          return;
+        }
+        if (action === 'switch-tab') {
+          state.activeTab = target.getAttribute('data-tab');
+          state.view = 'main';
+          render();
+        } else if (action === 'open-quick-add') {
+          state.sheet = 'quick-add';
+          render();
+        } else if (action === 'back-main') {
+          state.view = 'main';
+          state.formError = null;
+          render();
+        } else if (action === 'toggle-task') {
+          const id = target.getAttribute('data-id');
+          const t = state.tasks.find((x) => x.id === id);
+          if (t) {
+            t.completed = !t.completed;
+            if (t.completed) t.completedAt = 'Baru saja (prototipe)';
+            showSnackbar(t.completed ? 'Tugas ditandai selesai' : 'Tugas dibuka kembali');
+          }
+        } else if (action === 'open-task-detail') {
+          state.selectedTaskId = target.getAttribute('data-id');
+          state.view = 'task-detail';
+          render();
+        } else if (action === 'toggle-task-detail') {
+          const id = target.getAttribute('data-id');
+          const t = state.tasks.find((x) => x.id === id);
+          if (t) {
+            t.completed = !t.completed;
+            if (t.completed) t.completedAt = 'Baru saja (prototipe)';
+            showSnackbar(t.completed ? 'Tugas ditandai selesai' : 'Tugas dibuka kembali');
+          }
+        } else if (action === 'open-task-form') {
+          state.editingTaskId = null;
+          state.formError = null;
+          state.sheet = null;
+          state.view = 'task-form';
+          render();
+        } else if (action === 'edit-task') {
+          state.editingTaskId = target.getAttribute('data-id');
+          state.formError = null;
+          state.view = 'task-form';
+          render();
+        } else if (action === 'set-task-status') {
+          state.taskFilterStatus = target.getAttribute('data-status');
+          render();
+        } else if (action === 'open-task-filter') {
+          state.sheet = 'task-filter';
+          render();
+        } else if (action === 'set-task-subject') {
+          state.taskFilterSubject = target.getAttribute('data-subject');
+          state.sheet = null;
+          render();
+        } else if (action === 'reset-task-filter') {
+          state.taskFilterStatus = 'semua';
+          state.taskFilterSubject = 'semua';
+          render();
+        } else if (action === 'set-schedule-mode') {
+          state.scheduleMode = target.getAttribute('data-mode');
+          render();
+        } else if (action === 'set-day') {
+          state.selectedDay = target.getAttribute('data-day');
+          render();
+        } else if (action === 'open-schedule-detail') {
+          state.selectedScheduleId = target.getAttribute('data-id');
+          state.view = 'schedule-detail';
+          render();
+        } else if (action === 'open-schedule-form') {
+          state.sheet = null;
+          state.view = 'schedule-form';
+          render();
+        } else if (action === 'open-tx-detail') {
+          state.selectedTxId = target.getAttribute('data-id');
+          state.view = 'tx-detail';
+          render();
+        } else if (action === 'open-tx-form') {
+          state.sheet = null;
+          state.view = 'tx-form';
+          render();
+        } else if (action === 'open-budget-form') {
+          state.view = 'budget-form';
+          render();
+        } else if (action === 'open-settings') {
+          state.view = 'settings';
+          render();
+        } else if (action === 'set-profile-mode') {
+          state.profileMode = target.getAttribute('data-mode');
+          render();
+        } else if (action === 'set-theme') {
+          state.theme = target.getAttribute('data-theme');
+          render();
+        } else if (action === 'open-subjects') {
+          state.view = 'subjects';
+          render();
+        } else if (action === 'open-auth') {
+          state.view = 'auth';
+          render();
+        } else if (action === 'go-onboarding') {
+          state.view = 'onboarding';
+          render();
+        } else if (action === 'ask-delete') {
+          const type = target.getAttribute('data-type');
+          const id = target.getAttribute('data-id');
+          let title = '';
+          if (type === 'task') title = (state.tasks.find((x) => x.id === id) || {}).title;
+          if (type === 'schedule') title = (state.schedules.find((x) => x.id === id) || {}).subject;
+          if (type === 'tx') title = (state.transactions.find((x) => x.id === id) || {}).title;
+          state.deleteTarget = { type, id, title };
+          state.sheet = 'delete-confirm';
+          render();
+        } else if (action === 'confirm-delete' && state.deleteTarget) {
+          const { type, id } = state.deleteTarget;
+          if (type === 'task') state.tasks = state.tasks.filter((x) => x.id !== id);
+          if (type === 'schedule') state.schedules = state.schedules.filter((x) => x.id !== id);
+          if (type === 'tx') {
+            const tx = state.transactions.find((x) => x.id === id);
+            if (tx) {
+              const w = state.wallets.find((x) => x.id === tx.walletId);
+              if (w) w.balance += tx.type === 'pengeluaran' ? tx.amount : -tx.amount;
+              state.transactions = state.transactions.filter((x) => x.id !== id);
+            }
+          }
+          state.sheet = null;
+          state.deleteTarget = null;
+          state.view = 'main';
+          showSnackbar('Data dihapus');
+        }
+      });
+
+      app.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const fd = new FormData(form);
+
+        if (form.id === 'task-form') {
+          const title = String(fd.get('title') || '').trim();
+          if (!title) {
+            state.formError = 'Judul tugas perlu diisi.';
+            render();
+            return;
+          }
+          state.formError = null;
+          const dateVal = String(fd.get('date') || '2026-12-16');
+          const dateLabel = dateVal === '2026-12-15' ? 'Sel, 15 Des 2026' : dateVal;
+          if (state.editingTaskId) {
+            const t = state.tasks.find((x) => x.id === state.editingTaskId);
+            if (t) {
+              t.title = title;
+              t.subject = String(fd.get('subject'));
+              t.date = dateVal;
+              t.dateLabel = dateLabel;
+              t.time = String(fd.get('time') || '23.59');
+              t.priority = String(fd.get('priority'));
+              t.notes = String(fd.get('notes') || '');
+            }
+          } else {
+            state.tasks.unshift({
+              id: 't' + Date.now(),
+              title,
+              subject: String(fd.get('subject')),
+              date: dateVal,
+              dateLabel,
+              time: String(fd.get('time') || '23.59'),
+              priority: String(fd.get('priority')),
+              reminder: '30 menit sebelumnya',
+              notes: String(fd.get('notes') || ''),
+              completed: false,
+              overdue: false,
+            });
+          }
+          state.view = 'main';
+          state.activeTab = 'tugas';
+          showSnackbar('Tersimpan di HP');
+        } else if (form.id === 'schedule-form') {
+          state.schedules.push({
+            id: 'j' + Date.now(),
+            subject: String(fd.get('subject')),
+            day: String(fd.get('day')),
+            start: String(fd.get('start') || '13.00'),
+            end: String(fd.get('end') || '14.40'),
+            room: String(fd.get('room') || 'R.302'),
+            reminder: '15 menit sebelumnya',
+          });
+          state.selectedDay = String(fd.get('day'));
+          state.view = 'main';
+          state.activeTab = 'jadwal';
+          showSnackbar('Tersimpan di HP');
+        } else if (form.id === 'tx-form') {
+          const amount = Number(fd.get('amount') || 0);
+          const title = String(fd.get('title') || '').trim();
+          const type = String(fd.get('type'));
+          const walletId = String(fd.get('walletId'));
+          if (amount > 0 && title) {
+            state.transactions.unshift({
+              id: 'tx' + Date.now(),
+              title,
+              type,
+              amount,
+              category: String(fd.get('category')),
+              walletId,
+              dateLabel: '14 Des 2026',
+              notes: '',
+            });
+            const w = state.wallets.find((x) => x.id === walletId);
+            if (w) w.balance += type === 'pengeluaran' ? -amount : amount;
+            state.view = 'main';
+            state.activeTab = 'keuangan';
+            showSnackbar('Tersimpan di HP');
+          }
+        } else if (form.id === 'budget-form') {
+          const limit = Number(fd.get('limit') || 500000);
+          if (limit > 0) state.budgetLimit = limit;
+          state.view = 'main';
+          state.activeTab = 'keuangan';
+          showSnackbar('Anggaran diperbarui');
+        } else if (form.id === 'subject-form') {
+          const name = String(fd.get('name') || '').trim();
+          if (name) {
+            state.subjects.push({ id: 's' + Date.now(), name, teacher: '[Nama Pengajar]' });
+            showSnackbar('Ditambahkan');
+          }
+        } else if (form.id === 'onboarding-form') {
+          const name = String(fd.get('name') || '').trim();
+          if (name) state.userName = name;
+          state.view = 'main';
+          state.activeTab = 'beranda';
+          showSnackbar('Profil disimpan');
+        }
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

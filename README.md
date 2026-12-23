@@ -1,0 +1,164 @@
+# ManxTask
+
+Aplikasi pengelolaan tugas, jadwal belajar, dan keuangan pribadi untuk siswa dan mahasiswa. Tahap saat ini adalah **prototipe web** React + TypeScript + Vite dengan penyimpanan `localStorage`. Target produk tetap Android (React Native/Expo + Firebase), tetapi migrasi native dan sinkronisasi Firestore adalah tahap terpisah yang belum dikerjakan.
+
+## Stack
+
+| | Stack |
+| --- | --- |
+| Saat ini (prototipe) | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, `localStorage`, Firebase JS SDK (`firebase` 13) untuk adapter Auth |
+| Target produk | React Native + Expo + TypeScript untuk Android, Firebase (Cloud Firestore sebagai usulan database, Firebase Authentication, APK uji coba) |
+
+Dokumen perencanaan:
+
+- `PRD_Aplikasi_Pelajar_MVP_v0.1.md`
+- `design.md`
+- `QA_REPORT.md` (hasil verifikasi Phase 4)
+
+## Prasyarat
+
+- Node.js 20+ (diuji dengan Node 24.21.0) dan npm.
+- Untuk Firebase Auth Emulator: Java 11 atau lebih baru (diuji dengan Temurin JRE 21) dan akses jaringan saat `npx firebase-tools` pertama kali diunduh.
+- Tidak perlu proyek Firebase cloud, akun Google, atau kredensial produksi untuk pengembangan lokal.
+
+## Menjalankan aplikasi
+
+```bash
+npm install
+npm run dev
+```
+
+Buka alamat yang dicetak Vite (bawaan `http://localhost:5173`).
+
+Tanpa konfigurasi Firebase, pengembangan lokal memakai **mode pratinjau lokal** (mode demo):
+
+- Tidak memeriksa kata sandi dan tidak mengirim data ke server.
+- Akun perangkat dipilih dari daftar akun yang ada di perangkat; sesi disimpan di `manxtask.preview-session` (hanya `uid` dan `displayName`, tidak ada kata sandi).
+- Data tiap akun tetap dipisahkan berdasarkan `ownerUid`.
+
+Mode pratinjau ini **bukan autentikasi produksi** dan diberi label jelas di layar masuk. Mode demo juga dapat diminta eksplisit dengan `VITE_AUTH_MODE=preview`. Build produksi tidak pernah jatuh diam-diam ke mode ini (lihat bagian berikut).
+
+## Firebase Authentication lokal (Auth Emulator)
+
+1. Salin `.env.example` menjadi `.env.local` dan isi nilai proyek demo:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   Nilai bawaan `.env.example` sudah cocok untuk project demo `demo-manxtask` pada Auth Emulator (`127.0.0.1:9099`). Jangan pernah menaruh kredensial produksi di file ini. `.env.local` sudah diabaikan oleh `.gitignore`; hanya `.env.example` yang ikut repository.
+
+2. Jalankan Auth Emulator (terminal 1):
+
+   ```bash
+   npm run emulator:auth
+   ```
+
+   Emulator UI: `http://127.0.0.1:4000`, Auth di `http://127.0.0.1:9099`.
+
+3. Jalankan aplikasi (terminal 2):
+
+   ```bash
+   npm run dev
+   ```
+
+   Dengan `.env.local` aktif, layar masuk menampilkan formulir Email/Kata sandi dengan label **Auth Emulator**. Pendaftaran, login, logout, pemulihan kata sandi, dan pemulihan sesi memakai Firebase Authentication SDK (email/password). Tombol Google dinonaktifkan dengan keterangan bahwa Google belum tersedia pada build ini.
+
+### Mode autentikasi dan guard produksi
+
+Adapter dipilih di `createAuthAdapter` (`src/lib/auth/index.ts`):
+
+| Kondisi | Hasil |
+| --- | --- |
+| `VITE_AUTH_MODE=preview` | Mode demo/pratinjau lokal tanpa kata sandi, berlabel "Mode pratinjau lokal (demo) aktif secara eksplisit". Berlaku juga untuk build demo khusus. |
+| `VITE_AUTH_MODE=firebase` | Wajib konfigurasi `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` lengkap; jika tidak, configuration error. |
+| Pengembangan, tanpa konfigurasi Firebase sama sekali | Mode pratinjau lokal berlabel. |
+| Pengembangan, konfigurasi Firebase lengkap | Firebase Authentication; `VITE_AUTH_EMULATOR=1` mengarah ke Auth Emulator di `127.0.0.1:9099`. |
+| Build produksi, `VITE_AUTH_EMULATOR=1` | **Configuration error** (tidak memakai emulator, tidak beralih ke pratinjau). |
+| Build produksi, project ID `demo-*` | **Configuration error** (project demo hanya untuk emulator). |
+| Build produksi, konfigurasi tidak lengkap/parsial | **Configuration error** (tidak pernah beralih ke login tanpa verifikasi). |
+| Build produksi, konfigurasi lengkap non-demo | Firebase Authentication. |
+
+- Configuration error ditampilkan di layar masuk sebagai panel "Konfigurasi autentikasi tidak valid" dan adapter menolak semua operasi masuk (`auth/config-invalid`).
+- `createFirebaseAuth` (`src/lib/auth/firebase.ts`) juga menolak menyambung ke emulator bila halaman tidak dibuka dari `localhost`, `127.0.0.1`, atau `[::1]` (`auth/emulator-only`).
+- Semua perilaku di atas diuji di `tests/auth.emulator.test.ts` dan di browser (enam variasi build produksi).
+
+## Menjalankan tes dan pemeriksaan
+
+```bash
+npm test          # 37 tes unit (9 core + 28 Phase 4)
+npx tsc -b       # pemeriksaan tipe (tidak ada konfigurasi lint terpisah)
+npm run build   # build produksi
+npm audit       # pemeriksaan dependensi
+```
+
+Tes integrasi Firebase Auth Emulator (emulator harus sedang berjalan):
+
+```bash
+npm run test:auth
+```
+
+Atau satu perintah yang menyalakan emulator, menjalankan tes, lalu mematikannya:
+
+```bash
+npm run test:auth:emulator
+```
+
+Tidak ada konfigurasi lint terpisah pada proyek ini; `tsc -b` dipakai sebagai pemeriksaan statis.
+
+## Production build
+
+```bash
+npm run build      # tsc -b && vite build -> dist/
+npm run preview    # menyajikan hasil build secara lokal
+```
+
+- Hasil build ada di `dist/` dan diabaikan `.gitignore`.
+- Build produksi **tidak** memakai Auth Emulator walau `VITE_AUTH_EMULATOR=1` terbawa; hasilnya configuration error yang terlihat di layar masuk.
+- Build produksi dengan konfigurasi Firebase tidak lengkap, project ID `demo-*`, atau `VITE_AUTH_MODE` tidak dikenal juga menghasilkan configuration error, bukan login tanpa verifikasi.
+- Build demo khusus dapat memakai `VITE_AUTH_MODE=preview` dan akan diberi label mode pratinjau.
+
+## Perbedaan mode pratinjau dan mode Firebase
+
+| | Mode pratinjau lokal (demo) | Mode Firebase (Auth Emulator / proyek Firebase) |
+| --- | --- | --- |
+| Login | Pilih akun perangkat yang ada atau buat nama akun | Email + kata sandi (atau Google bila diaktifkan) |
+| Verifikasi kata sandi | Tidak ada (bukan autentikasi) | Diserahkan ke Firebase Authentication SDK |
+| Sesi | `localStorage` `manxtask.preview-session` (uid, displayName) | Persistensi Firebase Authentication (localStorage/IndexedDB browser) |
+| Jaringan | Tidak dibutuhkan | Dibutuhkan untuk daftar/login/pemulihan; sesi dapat dipulihkan |
+| Label | "Mode pratinjau lokal tidak memeriksa kata sandi..." | Label "Auth Emulator" saat memakai emulator |
+| Kegunaan | Pengembangan UI, demo lokal | Verifikasi alur autentikasi email/kata sandi |
+
+Catatan: pada kedua mode, pemisahan data akun di prototipe ini tetap memakai `ownerUid` di `localStorage` dan bukan batas keamanan backend.
+
+## Penyimpanan lokal dan migrasi
+
+| Kunci `localStorage` | Isi |
+| --- | --- |
+| `manxtask.v2` | Data aplikasi terbaru (`AppState` versi 2) |
+| `manxtask.v1` | Data lama sebelum migrasi dompet per akun |
+| `manxtask.v1.backup` | Salinan mentah data v1 yang dibuat otomatis sebelum migrasi |
+| `manxtask.v2.backup` | Salinan mentah data rusak yang dipindahkan sebelum mulai dari data kosong |
+| `manxtask.preview-session` | Sesi mode pratinjau lokal (hanya `uid` dan `displayName`) |
+
+Aturan yang berlaku:
+
+- Semua mutasi lewat `applyCommit` (`src/lib/commit.ts`): kandidat dihitung dari state committed, kepemilikan diperiksa, operasi pending ditambahkan, lalu ditulis. State committed hanya berubah bila penulisan persisten berhasil.
+- Kegagalan penulisan (misalnya `QuotaExceededError`) mempertahankan state lama, isi formulir, dan menampilkan bar "Belum tersimpan" dengan tombol "Coba lagi".
+- Migrasi v1 ke v2 idempoten. Saldo awal global lama hanya dikaitkan otomatis bila pemiliknya tunggal dan jelas; selain itu disimpan sebagai `legacy` untuk pemulihan manual.
+- Data yang rusak tidak ditimpa diam-diam: aplikasi menahan penulisan, menampilkan panel "Data lama belum bisa dipakai", dan menyediakan unduhan data mentah serta tombol "Mulai dari data kosong" yang lebih dulu memindahkan data mentah ke cadangan.
+
+## Isolasi akun
+
+- `scopeState` (`src/lib/access.ts`) memproyeksikan seluruh koleksi bisnis, saldo awal (`walletSetupsByOwner`), pengguna, dan antrean pending ke `ownerUid` akun aktif. Semua layar membaca state terproyeksi ini.
+- `guardOwnership` (`src/lib/commit.ts`) menolak perubahan/penghapusan data akun lain pada jalur commit, termasuk saldo awal.
+- `walletBalances` (`src/lib/finance.ts`) memfilter transaksi dan transfer berdasarkan `ownerUid` akun aktif.
+- **Batas keamanan:** isolasi `localStorage` ini adalah pemisahan data di perangkat, bukan batas keamanan terhadap pengguna yang memiliki akses langsung ke penyimpanan browser perangkat tersebut. Aturan keamanan server (Firestore Security Rules) belum dibuat dan belum diuji.
+
+## Batasan yang diketahui
+
+- Belum ada sinkronisasi cloud. Operasi pending berstatus "Tersimpan lokal" dan tidak pernah ditandai tersinkron tanpa pengakuan backend.
+- Firebase Authentication produksi, Google Sign-In, verifikasi email, dan kebijakan kata sandi (OQ-04) belum dikerjakan.
+- Pengingat (REM-01 sampai REM-08) belum menjadwalkan notifikasi; layar Pengingat baru meminta izin dan menyimpan preferensi.
+- Belum ada aplikasi Android/Expo, APK, atau uji perangkat fisik.
+- Pengujian browser otomatis memakai Chrome desktop dengan emulasi viewport 320, 390, 430, dan 1280 piksel; TalkBack dan keyboard perangkat keras Android belum diuji.
