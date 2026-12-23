@@ -1,12 +1,9 @@
 import type { Auth } from 'firebase/auth';
+import type { FirebaseRuntimeConfig } from '../../core/auth/config';
 import { AuthError, mapAuthError, type AuthAdapter, type AuthUser } from '../../core/auth/types';
 
-export interface FirebaseWebConfig {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  appId: string;
-}
+/** Nama lama dipertahankan sebagai alias tipe bersama di core. */
+export type FirebaseWebConfig = FirebaseRuntimeConfig;
 
 export interface FirebaseAuthOptions {
   emulator: boolean;
