@@ -1,5 +1,5 @@
 import { SESSION_KEY } from '../storage';
-import { AuthError, type AuthAdapter, type AuthUser } from './types';
+import { AuthError, type AuthAdapter, type AuthUser } from '../../core/auth/types';
 
 /**
  * Mode pratinjau lokal untuk prototipe tanpa konfigurasi Firebase. Ini BUKAN

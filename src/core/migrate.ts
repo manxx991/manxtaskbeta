@@ -1,5 +1,5 @@
-import type { AppState, LegacyResidue, SyncOperation, User, WalletSetup } from '../types';
-import { emptySettings, emptyState, emptyWalletSetup } from '../types';
+import type { AppState, LegacyResidue, SyncOperation, User, WalletSetup } from './types';
+import { emptySettings, emptyState, emptyWalletSetup } from './types';
 
 /**
  * Migrasi data lokal ke schema v2 (dompet per pemilik). Fungsi murni dan idempoten:

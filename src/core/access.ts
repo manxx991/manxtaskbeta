@@ -1,4 +1,4 @@
-import type { AppState, BaseEntity, User } from '../types';
+import type { AppState, BaseEntity, User } from './types';
 
 /**
  * Satu batas akses data: seluruh tampilan memakai state yang sudah diproyeksikan ke

@@ -1,5 +1,5 @@
 import type { Auth } from 'firebase/auth';
-import { AuthError, mapAuthError, type AuthAdapter, type AuthUser } from './types';
+import { AuthError, mapAuthError, type AuthAdapter, type AuthUser } from '../../core/auth/types';
 
 export interface FirebaseWebConfig {
   apiKey: string;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/store';
-import { subjectName } from '../lib/finance';
-import { formatDateShort, formatTime, isOverdue } from '../lib/format';
+import { subjectName } from '../core/finance';
+import { formatDateShort, formatTime, isOverdue } from '../core/format';
 import { Button, Card, Dialog, IconButton, Panel, HeroHeader, Tag } from '../components/ui';
 import type { Route } from '../lib/router';
 

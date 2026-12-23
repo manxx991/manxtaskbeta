@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store/store';
-import { activeCategories, alive, balanceOf, budgetFor, budgetUsage, categoryName, expenseByCategory, sumByType, transactionsOfMonth, walletBalances, walletLabel } from '../lib/finance';
-import { parseAmount, validateTransfer } from '../lib/money';
-import { walletSetupFor } from '../lib/migrate';
-import { withWalletSetup } from '../lib/demo';
-import { upsertById } from '../lib/upsert';
-import { formatDateShort, formatRupiah, formatSigned, formatTime, monthKey, monthLabel, monthShortLabel } from '../lib/format';
-import { localDateKey } from '../lib/id';
+import { activeCategories, alive, balanceOf, budgetFor, budgetUsage, categoryName, expenseByCategory, sumByType, transactionsOfMonth, walletBalances, walletLabel } from '../core/finance';
+import { parseAmount, validateTransfer } from '../core/money';
+import { walletSetupFor } from '../core/migrate';
+import { withWalletSetup } from '../core/demo';
+import { upsertById } from '../core/upsert';
+import { formatDateShort, formatRupiah, formatSigned, formatTime, monthKey, monthLabel, monthShortLabel } from '../core/format';
+import { localDateKey } from '../core/id';
 import { Button, Card, Chip, Dialog, EmptyState, Field, HeroHeader, IconButton, Panel, ProgressBar, SectionTitle, SelectInput, Sheet, Tag, TextArea, TextInput } from '../components/ui';
 import { Icon, categoryIcon } from '../components/Icon';
 import type { Route } from '../lib/router';
-import type { PaymentType, TransactionType } from '../types';
+import type { PaymentType, TransactionType } from '../core/types';
 
 /* ---------------- Beranda Keuangan (P19, varian label) ---------------- */
 

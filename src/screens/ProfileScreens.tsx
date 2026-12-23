@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useStore } from '../store/store';
-import { alive } from '../lib/finance';
-import { formatDateTime } from '../lib/format';
-import { pendingCount } from '../lib/commit';
-import { upsertById } from '../lib/upsert';
+import { alive } from '../core/finance';
+import { formatDateTime } from '../core/format';
+import { pendingCount } from '../core/commit';
+import { upsertById } from '../core/upsert';
 import { Button, Card, Dialog, Field, HeroHeader, Panel, Tag, TextInput } from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { Route } from '../lib/router';
-import type { StudentType, ThemePreference } from '../types';
+import type { StudentType, ThemePreference } from '../core/types';
 
 export function ProfileScreen({ navigate }: { navigate: (r: Route) => void }) {
   const { state, user, signOut, seedDemo, removeDemo, hasDemoData } = useStore();

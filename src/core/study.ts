@@ -1,4 +1,4 @@
-import type { AppState, Subject, Task, WeeklyClass } from '../types';
+import type { AppState, Subject, Task, WeeklyClass } from './types';
 import { alive } from './finance';
 
 export function activeTasks(state: AppState): Task[] {

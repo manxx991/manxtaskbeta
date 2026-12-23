@@ -1,8 +1,25 @@
 # PHASE5_CHECKPOINT.md
 
 Tanggal: 23 Desember 2026
-Tahap: Phase 5A - Architecture Audit & Preparation
-Status: SELESAI (menunggu architectural review untuk Phase 5B)
+Tahap: Phase 5A (selesai) + Phase 5B - Core Extraction & Application Ports
+Status: IN PROGRESS
+
+## Phase 5B progress
+
+Baseline Phase 5B: branch `phase-5/architecture-preparation`, commit awal `46fb8c7` (dokumen Phase 5A), baseline Phase 4 `9c6d0f0` tag `phase-4-complete`.
+
+| Langkah | Status | Bukti |
+| --- | --- | --- |
+| 1. Pindahkan domain murni ke `src/core/` | SELESAI | 14 file dipindah via `git mv`; import diperbarui di 25 file; `npx tsc -b` exit 0; `npm test` 37/37 lulus; `npm run build` exit 0 (821ms). |
+| 2. Pisahkan `planCommit` dari persistensi | BELUM | - |
+| 3. Port konfigurasi auth (`AuthRuntimeConfig`) | BELUM | - |
+| 4. Ekstrak command builder per modul | BELUM | - |
+| 5. `StorageRepository` async + concurrency | BELUM | - |
+| 6. Token tema universal + tes sinkronisasi | BELUM | - |
+| 7. Preview auth memakai `KeyValueStore` | BELUM | - |
+| 8. Boundary check + laporan + dokumentasi | BELUM | - |
+
+## Phase 5A (selesai sebelumnya)
 
 ## Baseline Git
 

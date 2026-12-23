@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { ThemeName } from '../types';
+import type { ThemeName } from '../core/types';
 
 /** Mengikuti sistem, dengan pilihan manual lokal di atasnya (design.md bagian 5). */
 export function useResolvedTheme(preference: 'system' | ThemeName): ThemeName {

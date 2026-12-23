@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../store/store';
-import { pendingCount } from '../lib/commit';
+import { pendingCount } from '../core/commit';
 import { Icon } from '../components/Icon';
 
 export function useOnline(): [boolean, (v: boolean) => void] {

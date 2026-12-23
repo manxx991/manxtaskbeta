@@ -1,4 +1,4 @@
-import { BUSINESS_COLLECTIONS, type AppState, type BaseEntity, type SyncOperation } from '../types';
+import { BUSINESS_COLLECTIONS, type AppState, type BaseEntity, type SyncOperation } from './types';
 import { nowIso, uid as newId } from './id';
 
 /**

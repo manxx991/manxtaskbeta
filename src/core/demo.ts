@@ -1,5 +1,5 @@
-import type { AppState, WalletSetup } from '../types';
-import { BUSINESS_COLLECTIONS } from '../types';
+import type { AppState, WalletSetup } from './types';
+import { BUSINESS_COLLECTIONS } from './types';
 import { nowIso, localDateKey } from './id';
 
 /**

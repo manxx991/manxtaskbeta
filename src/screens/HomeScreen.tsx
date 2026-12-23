@@ -1,7 +1,7 @@
 import { useStore, useNow } from '../store/store';
-import { formatDateLong, formatRupiah, formatTime, greeting, isOverdue, monthKey, monthLabel, formatDateShort, timeKey } from '../lib/format';
-import { activeTasks, classesForDay, nextClass, sortTasks } from '../lib/study';
-import { balanceOf, budgetUsage, subjectName, sumByType, transactionsOfMonth } from '../lib/finance';
+import { formatDateLong, formatRupiah, formatTime, greeting, isOverdue, monthKey, monthLabel, formatDateShort, timeKey } from '../core/format';
+import { activeTasks, classesForDay, nextClass, sortTasks } from '../core/study';
+import { balanceOf, budgetUsage, subjectName, sumByType, transactionsOfMonth } from '../core/finance';
 import { Card, ProgressBar, Tag } from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { Route } from '../lib/router';

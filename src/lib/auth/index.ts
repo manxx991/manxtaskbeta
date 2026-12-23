@@ -1,4 +1,4 @@
-import { AuthError, type AuthAdapter } from './types';
+import { AuthError, type AuthAdapter } from '../../core/auth/types';
 import { createFirebaseAuth, type FirebaseWebConfig } from './firebase';
 import { createPreviewAuth } from './preview';
 

@@ -1,6 +1,6 @@
-import type { AppState } from '../types';
-import { emptyState } from '../types';
-import { migrateState } from './migrate';
+import type { AppState } from '../core/types';
+import { emptyState } from '../core/types';
+import { migrateState } from '../core/migrate';
 
 export const STORAGE_KEY = 'manxtask.v2';
 export const LEGACY_KEY = 'manxtask.v1';

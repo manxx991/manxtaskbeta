@@ -1,4 +1,4 @@
-import type { PaymentType } from '../types';
+import type { PaymentType } from './types';
 
 /** Batas nominal yang masih aman sebagai integer JavaScript (2^53-1 jauh di atas batas ini). */
 export const MAX_AMOUNT_MINOR = 1_000_000_000_000;

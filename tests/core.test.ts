@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { balanceOf, budgetUsage, expenseByCategory, walletBalances } from '../src/lib/finance.ts';
-import { collisions, nextClass } from '../src/lib/study.ts';
-import { emptyState, type AppState } from '../src/types.ts';
-import { parseAmount, validateTransfer } from '../src/lib/money.ts';
-import { migrateState } from '../src/lib/migrate.ts';
-import { applyCommit, STORAGE_ERROR } from '../src/lib/commit.ts';
-import { scopeState } from '../src/lib/access.ts';
-import { DEMO_BATCH_ID, hasDemo, removeDemo, seedDemo } from '../src/lib/demo.ts';
+import { balanceOf, budgetUsage, expenseByCategory, walletBalances } from '../src/core/finance.ts';
+import { collisions, nextClass } from '../src/core/study.ts';
+import { emptyState, type AppState } from '../src/core/types.ts';
+import { parseAmount, validateTransfer } from '../src/core/money.ts';
+import { migrateState } from '../src/core/migrate.ts';
+import { applyCommit, STORAGE_ERROR } from '../src/core/commit.ts';
+import { scopeState } from '../src/core/access.ts';
+import { DEMO_BATCH_ID, hasDemo, removeDemo, seedDemo } from '../src/core/demo.ts';
 
 const UID = 'u';
 

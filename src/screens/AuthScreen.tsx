@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store/store';
-import { mapAuthError } from '../lib/auth/types';
+import { mapAuthError } from '../core/auth/types';
 import type { PreviewAuthAdapter } from '../lib/auth/preview';
 import { Button, Card, Field, PasswordInput, TextInput } from '../components/ui';
 import { StorageIssuePanel } from '../components/StorageNotice';

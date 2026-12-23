@@ -9,14 +9,14 @@ import {
   sumByType,
   transactionsOfMonth,
   walletBalances,
-} from '../src/lib/finance.ts';
-import { activeSubjects } from '../src/lib/study.ts';
-import { emptyState, type AppState, type User } from '../src/types.ts';
-import { MAX_AMOUNT_MINOR, parseAmount, validateTransfer } from '../src/lib/money.ts';
-import { applyCommit, guardOwnership, STORAGE_ERROR } from '../src/lib/commit.ts';
-import { activeUser, findOwned, resolveSingleOwner, scopeState } from '../src/lib/access.ts';
-import { migrateState } from '../src/lib/migrate.ts';
-import { DEMO_BATCH_ID, hasDemo, removeDemo, seedDemo, withWalletSetup } from '../src/lib/demo.ts';
+} from '../src/core/finance.ts';
+import { activeSubjects } from '../src/core/study.ts';
+import { emptyState, type AppState, type User } from '../src/core/types.ts';
+import { MAX_AMOUNT_MINOR, parseAmount, validateTransfer } from '../src/core/money.ts';
+import { applyCommit, guardOwnership, STORAGE_ERROR } from '../src/core/commit.ts';
+import { activeUser, findOwned, resolveSingleOwner, scopeState } from '../src/core/access.ts';
+import { migrateState } from '../src/core/migrate.ts';
+import { DEMO_BATCH_ID, hasDemo, removeDemo, seedDemo, withWalletSetup } from '../src/core/demo.ts';
 import {
   backupText,
   CORRUPT_BACKUP_KEY,
@@ -29,8 +29,8 @@ import {
   STORAGE_KEY,
 } from '../src/lib/storage.ts';
 import { createPreviewAuth } from '../src/lib/auth/preview.ts';
-import { createMemoryAuth } from '../src/lib/auth/memory.ts';
-import { upsertById } from '../src/lib/upsert.ts';
+import { createMemoryAuth } from '../src/core/auth/memory.ts';
+import { upsertById } from '../src/core/upsert.ts';
 
 /* ---------------- Data uji ---------------- */
 

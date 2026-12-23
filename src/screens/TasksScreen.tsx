@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useStore } from '../store/store';
-import { activeTasks, activeSubjects, sortTasks } from '../lib/study';
-import { subjectName } from '../lib/finance';
-import { formatDateShort, formatTime, isOverdue } from '../lib/format';
+import { activeTasks, activeSubjects, sortTasks } from '../core/study';
+import { subjectName } from '../core/finance';
+import { formatDateShort, formatTime, isOverdue } from '../core/format';
 import { Card, Chip, EmptyState, Sheet, Tag } from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { Route } from '../lib/router';
-import type { TaskStatus } from '../types';
+import type { TaskStatus } from '../core/types';
 
 export function TasksScreen({ navigate }: { navigate: (r: Route) => void }) {
   const { state, update } = useStore();

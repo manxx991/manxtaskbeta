@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { emptyState, type AppState, type User } from '../types';
+import { emptyState, type AppState, type User } from '../core/types';
 import { loadState, saveState, moveCorruptAside, type LoadResult } from '../lib/storage';
-import { activeUser, scopeState } from '../lib/access';
-import { applyCommit, persistCandidate, STORAGE_ERROR, type CommitResult } from '../lib/commit';
+import { activeUser, scopeState } from '../core/access';
+import { applyCommit, persistCandidate, STORAGE_ERROR, type CommitResult } from '../core/commit';
 import { createAuthAdapter } from '../lib/auth';
-import { friendlyAuthMessage, type AuthAdapter, type AuthUser } from '../lib/auth/types';
-import { seedDemo, removeDemo, hasDemo } from '../lib/demo';
-import { nowIso } from '../lib/id';
+import { friendlyAuthMessage, type AuthAdapter, type AuthUser } from '../core/auth/types';
+import { seedDemo, removeDemo, hasDemo } from '../core/demo';
+import { nowIso } from '../core/id';
 
 export type SaveOutcome = 'saved' | 'failed';
 

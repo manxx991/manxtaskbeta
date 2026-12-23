@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store/store';
-import { activeSubjects } from '../lib/study';
-import { localDateKey } from '../lib/id';
-import { upsertById } from '../lib/upsert';
+import { activeSubjects } from '../core/study';
+import { localDateKey } from '../core/id';
+import { upsertById } from '../core/upsert';
 import { Button, Card, Chip, Dialog, Field, HeroHeader, Panel, SelectInput, TextArea, TextInput } from '../components/ui';
 import type { Route } from '../lib/router';
-import type { Priority } from '../types';
+import type { Priority } from '../core/types';
 
 export function TaskFormScreen({ id, navigate }: { id?: string; navigate: (r: Route) => void }) {
   const { state, update } = useStore();

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store/store';
-import { alive, subjectName } from '../lib/finance';
-import { activeSubjects, classesForDay, collisions } from '../lib/study';
-import { dayName } from '../lib/format';
-import { upsertById } from '../lib/upsert';
+import { alive, subjectName } from '../core/finance';
+import { activeSubjects, classesForDay, collisions } from '../core/study';
+import { dayName } from '../core/format';
+import { upsertById } from '../core/upsert';
 import { Button, Card, Dialog, EmptyState, Field, HeroHeader, Panel, SelectInput, Tag, TextInput } from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { Route } from '../lib/router';
-import type { Weekday } from '../types';
+import type { Weekday } from '../core/types';
 
 const weekdays: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
 

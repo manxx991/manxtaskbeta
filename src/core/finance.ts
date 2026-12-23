@@ -1,5 +1,5 @@
-import type { AppState, Budget, Category, MoneyTransaction, PaymentType } from '../types';
-import { emptyWalletSetup } from '../types';
+import type { AppState, Budget, Category, MoneyTransaction, PaymentType } from './types';
+import { emptyWalletSetup } from './types';
 
 function inMonth(iso: string, yearMonth: string): boolean {
   const d = new Date(iso);
