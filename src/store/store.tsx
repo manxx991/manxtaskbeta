@@ -2,10 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { emptyState, type AppState, type User } from '../core/types';
 import { activeUser, scopeState } from '../core/access';
 import { STORAGE_ERROR, type CommitResult, type Mutate } from '../core/commit';
+import type { AuthSetup } from '../core/auth/config';
 import { seedDemo, removeDemo, hasDemo } from '../core/demo';
 import { nowIso } from '../core/id';
 import { friendlyAuthMessage, type AuthAdapter, type AuthUser } from '../core/auth/types';
 import { CommitQueue } from '../application/commitQueue';
+import type { StorageRepository } from '../application/ports';
 import { webStorageRepository } from '../infrastructure/web/storageRepository';
 import { createAuthAdapter } from '../infrastructure/web/auth';
 
@@ -65,8 +67,20 @@ function makeAccount(uid: string, user: AuthUser | null): User {
   };
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [authSetup] = useState(() => createAuthAdapter());
+export function StoreProvider({
+  children,
+  authSetup: providedAuthSetup,
+  repository: providedRepository,
+}: {
+  children: ReactNode;
+  /** Opsional untuk tes/dekstop: adapter auth yang sudah dibuat; default composition root web. */
+  authSetup?: AuthSetup;
+  /** Opsional untuk tes/dekstop: implementasi StorageRepository; default adapter localStorage web. */
+  repository?: StorageRepository;
+}) {
+  const repositoryRef = useRef<StorageRepository>(providedRepository ?? webStorageRepository);
+  const repository = repositoryRef.current;
+  const [authSetup] = useState(() => providedAuthSetup ?? createAuthAdapter());
   const auth = authSetup.adapter;
 
   const [raw, setRaw] = useState<AppState>(() => structuredClone(emptyState));
@@ -92,14 +106,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // 1) Muat penyimpanan lokal satu kali melalui port StorageRepository (async).
   useEffect(() => {
     let active = true;
-    webStorageRepository
+    repository
       .load()
       .then((load) => {
         if (!active) return;
         const queue = new CommitQueue({
           raw: load.state,
           blocked: load.corrupt,
-          save: (next) => webStorageRepository.save(next),
+          save: (next) => repository.save(next),
         });
         queue.setSession(uidRef.current);
         queueRef.current = queue;
@@ -267,7 +281,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [commit]);
 
   const startFreshAfterCorrupt = useCallback(async (): Promise<boolean> => {
-    if (!(await webStorageRepository.moveCorruptAside())) {
+    if (!(await repository.moveCorruptAside())) {
       setStorageIssue({ kind: 'corrupt', message: 'Cadangan data lama gagal dibuat. Muat ulang halaman dan coba unduh cadangan dulu.' });
       return false;
     }
@@ -277,7 +291,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       currentUserId: uidRef.current,
       users: uidRef.current ? [makeAccount(uidRef.current, auth.currentUser())] : [],
     };
-    if (!(await webStorageRepository.save(next))) {
+    if (!(await repository.save(next))) {
       setStorageIssue({ kind: 'write', message: 'Data baru belum berhasil disimpan ke perangkat. Cadangan data lama tetap tersedia.' });
       return false;
     }

@@ -1,5 +1,13 @@
 import { AuthError, type AuthAdapter } from './types';
 
+/** Hasil pemilihan adapter auth: adapter siap pakai, label mode, atau configuration error. */
+export interface AuthSetup {
+  adapter: AuthAdapter;
+  notice?: string;
+  /** Diisi bila konfigurasi autentikasi tidak valid; adapter menolak semua operasi masuk. */
+  configError?: string;
+}
+
 /** Konfigurasi Firebase web yang dibutuhkan adapter auth. */
 export interface FirebaseRuntimeConfig {
   apiKey: string;
