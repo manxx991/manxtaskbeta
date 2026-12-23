@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../store/store';
 import { activeSubjects } from '../core/study';
-import { localDateKey } from '../core/id';
-import { upsertById } from '../core/upsert';
+import { localDateKey, uid } from '../core/id';
+import { createTask, updateTask, type TaskInput } from '../core/commands/taskCommands';
 import { Button, Card, Chip, Dialog, Field, HeroHeader, Panel, SelectInput, TextArea, TextInput } from '../components/ui';
 import type { Route } from '../lib/router';
 import type { Priority } from '../core/types';
@@ -10,7 +10,8 @@ import type { Priority } from '../core/types';
 export function TaskFormScreen({ id, navigate }: { id?: string; navigate: (r: Route) => void }) {
   const { state, update } = useStore();
   const editing = useMemo(() => state.tasks.find((t) => t.id === id && !t.deletedAt), [state.tasks, id]);
-  const [draftId] = useState(() => crypto.randomUUID());
+  const [draftId] = useState(() => uid());
+  const ownerUid = state.currentUserId ?? '';
 
   const [title, setTitle] = useState(editing?.title ?? '');
   const [subjectId, setSubjectId] = useState(editing?.subjectId ?? '');
@@ -31,7 +32,7 @@ export function TaskFormScreen({ id, navigate }: { id?: string; navigate: (r: Ro
     else navigate({ name: 'tasks' });
   }
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     const e: Record<string, string> = {};
     if (!title.trim()) e.title = 'Judul tugas perlu diisi';
@@ -41,44 +42,15 @@ export function TaskFormScreen({ id, navigate }: { id?: string; navigate: (r: Ro
     if (Object.keys(e).length > 0) return;
 
     const ts = new Date().toISOString();
-    const dueAt = due.toISOString();
-    const status = update((s) => {
-      if (editing) {
-        return {
-          ...s,
-          tasks: s.tasks.map((t) =>
-            t.id === editing.id
-              ? {
-                  ...t,
-                  title: title.trim(),
-                  subjectId: subjectId || undefined,
-                  dueAt,
-                  priority,
-                  notes: notes.trim() || undefined,
-                  reminderLeadMinutes: Number(reminder) || undefined,
-                  updatedAt: ts,
-                }
-              : t,
-          ),
-        };
-      }
-      return {
-        ...s,
-        tasks: upsertById(s.tasks, {
-          id: draftId,
-          ownerUid: s.currentUserId ?? '',
-          createdAt: ts,
-          updatedAt: ts,
-          title: title.trim(),
-          subjectId: subjectId || undefined,
-          dueAt,
-          priority,
-          status: 'belum',
-          notes: notes.trim() || undefined,
-          reminderLeadMinutes: Number(reminder) || undefined,
-        }),
-      };
-    });
+    const input: TaskInput = {
+      title,
+      subjectId,
+      dueAt: due.toISOString(),
+      priority,
+      notes,
+      reminderLeadMinutes: Number(reminder) || undefined,
+    };
+    const status = await update((s) => (editing ? updateTask(s, editing.id, input, ts) : createTask(s, ownerUid, draftId, input, ts)));
     if (status === 'failed') {
       setSaved('failed');
       return;

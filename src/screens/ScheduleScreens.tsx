@@ -3,7 +3,8 @@ import { useStore } from '../store/store';
 import { alive, subjectName } from '../core/finance';
 import { activeSubjects, classesForDay, collisions } from '../core/study';
 import { dayName } from '../core/format';
-import { upsertById } from '../core/upsert';
+import { uid } from '../core/id';
+import { createClass, deleteClass, updateClass, type ClassInput } from '../core/commands/scheduleCommands';
 import { Button, Card, Dialog, EmptyState, Field, HeroHeader, Panel, SelectInput, Tag, TextInput } from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { Route } from '../lib/router';
@@ -219,8 +220,8 @@ export function ClassDetailScreen({ id, navigate }: { id: string; navigate: (r: 
             </Button>
             <Button
               variant="destructive"
-              onClick={() => {
-                const result = update((s) => ({ ...s, classes: s.classes.map((x) => (x.id === c.id ? { ...x, deletedAt: new Date().toISOString() } : x)) }));
+              onClick={async () => {
+                const result = await update((s) => deleteClass(s, c.id, new Date().toISOString()));
                 if (result === 'saved') navigate({ name: 'schedule' });
               }}
             >
@@ -238,7 +239,8 @@ export function ClassDetailScreen({ id, navigate }: { id: string; navigate: (r: 
 export function ClassFormScreen({ id, navigate }: { id?: string; navigate: (r: Route) => void }) {
   const { state, update } = useStore();
   const editing = useMemo(() => state.classes.find((c) => c.id === id && !c.deletedAt), [state.classes, id]);
-  const [draftId] = useState(() => crypto.randomUUID());
+  const [draftId] = useState(() => uid());
+  const ownerUid = state.currentUserId ?? '';
   const [subjectId, setSubjectId] = useState(editing?.subjectId ?? '');
   const [weekday, setWeekday] = useState<Weekday>(editing?.weekday ?? 1);
   const [start, setStart] = useState(editing?.startLocalTime ?? '08:00');
@@ -255,7 +257,7 @@ export function ClassFormScreen({ id, navigate }: { id?: string; navigate: (r: R
   const clash = collisions(state, { id: editing?.id ?? 'baru', weekday, startLocalTime: start, endLocalTime: end });
   const validRange = end > start;
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     const e: Record<string, string> = {};
     if (!subjectId) e.subject = 'Mata pelajaran/kuliah perlu dipilih';
@@ -264,33 +266,16 @@ export function ClassFormScreen({ id, navigate }: { id?: string; navigate: (r: R
     if (Object.keys(e).length > 0) return;
 
     const ts = new Date().toISOString();
-    const result = update((s) =>
-      editing
-        ? {
-            ...s,
-            classes: s.classes.map((c) =>
-              c.id === editing.id
-                ? { ...c, subjectId, weekday, startLocalTime: start, endLocalTime: end, room: room || undefined, instructorOverride: instructor || undefined, reminderLeadMinutes: Number(reminder) || undefined, updatedAt: ts }
-                : c,
-            ),
-          }
-        : {
-            ...s,
-            classes: upsertById(s.classes, {
-              id: draftId,
-              ownerUid: s.currentUserId ?? '',
-              createdAt: ts,
-              updatedAt: ts,
-              subjectId,
-              weekday,
-              startLocalTime: start,
-              endLocalTime: end,
-              room: room || undefined,
-              instructorOverride: instructor || undefined,
-              reminderLeadMinutes: Number(reminder) || undefined,
-            }),
-          },
-    );
+    const input: ClassInput = {
+      subjectId,
+      weekday,
+      startLocalTime: start,
+      endLocalTime: end,
+      room,
+      instructorOverride: instructor,
+      reminderLeadMinutes: Number(reminder) || undefined,
+    };
+    const result = await update((s) => (editing ? updateClass(s, editing.id, input, ts) : createClass(s, ownerUid, draftId, input, ts)));
     if (result !== 'saved') {
       setSaveError('Belum tersimpan: penyimpanan perangkat gagal. Isian tetap dipertahankan.');
       return;

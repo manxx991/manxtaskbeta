@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store/store';
 import { activeTasks, activeSubjects, sortTasks } from '../core/study';
 import { subjectName } from '../core/finance';
+import { toggleTaskDone } from '../core/commands/taskCommands';
 import { formatDateShort, formatTime, isOverdue } from '../core/format';
 import { Card, Chip, EmptyState, Sheet, Tag } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -21,19 +22,7 @@ export function TasksScreen({ navigate }: { navigate: (r: Route) => void }) {
   const hasAny = activeTasks(state).length > 0;
 
   function toggleDone(id: string) {
-    update((s) => ({
-      ...s,
-      tasks: s.tasks.map((t) =>
-        t.id === id
-          ? {
-              ...t,
-              status: t.status === 'selesai' ? 'belum' : 'selesai',
-              completedAt: t.status === 'selesai' ? undefined : new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            }
-          : t,
-      ),
-    }));
+    void update((s) => toggleTaskDone(s, id, new Date().toISOString()));
   }
 
   return (

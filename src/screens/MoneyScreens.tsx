@@ -3,10 +3,19 @@ import { useStore } from '../store/store';
 import { activeCategories, alive, balanceOf, budgetFor, budgetUsage, categoryName, expenseByCategory, sumByType, transactionsOfMonth, walletBalances, walletLabel } from '../core/finance';
 import { parseAmount, validateTransfer } from '../core/money';
 import { walletSetupFor } from '../core/migrate';
-import { withWalletSetup } from '../core/demo';
-import { upsertById } from '../core/upsert';
 import { formatDateShort, formatRupiah, formatSigned, formatTime, monthKey, monthLabel, monthShortLabel } from '../core/format';
-import { localDateKey } from '../core/id';
+import { localDateKey, uid } from '../core/id';
+import {
+  createCategory,
+  createTransaction,
+  deleteTransaction,
+  removeOrArchiveCategory,
+  updateCategory,
+  updateTransaction,
+  type TransactionInput,
+} from '../core/commands/transactionCommands';
+import { saveOpeningBalance, transferWallet } from '../core/commands/walletCommands';
+import { saveBudget } from '../core/commands/budgetCommands';
 import { Button, Card, Chip, Dialog, EmptyState, Field, HeroHeader, IconButton, Panel, ProgressBar, SectionTitle, SelectInput, Sheet, Tag, TextArea, TextInput } from '../components/ui';
 import { Icon, categoryIcon } from '../components/Icon';
 import type { Route } from '../lib/router';
@@ -260,7 +269,8 @@ export function TransactionsScreen({ navigate }: { navigate: (r: Route) => void 
 export function TransactionFormScreen({ id, type: initialType, navigate }: { id?: string; type?: string; navigate: (r: Route) => void }) {
   const { state, update } = useStore();
   const editing = useMemo(() => state.transactions.find((t) => t.id === id && !t.deletedAt), [state.transactions, id]);
-  const [draftId] = useState(() => crypto.randomUUID());
+  const [draftId] = useState(() => uid());
+  const ownerUid = state.currentUserId ?? '';
   const [type, setType] = useState<TransactionType>(editing?.type ?? (initialType === 'income' ? 'income' : 'expense'));
   const [amount, setAmount] = useState(editing ? String(editing.amountMinor) : '');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? '');
@@ -276,7 +286,7 @@ export function TransactionFormScreen({ id, type: initialType, navigate }: { id?
   const amountNumber = parsedAmount.ok ? parsedAmount.value : 0;
   const wallets = walletBalances(state);
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     const e: Record<string, string> = {};
     if (!parsedAmount.ok) e.amount = parsedAmount.error;
@@ -292,31 +302,8 @@ export function TransactionFormScreen({ id, type: initialType, navigate }: { id?
     const base = editing ? new Date(editing.occurredAt) : new Date();
     const [y, m, d] = date.split('-').map(Number);
     const occurredAt = new Date(y, m - 1, d, base.getHours(), base.getMinutes()).toISOString();
-    const result = update((s) =>
-      editing
-        ? {
-            ...s,
-            transactions: s.transactions.map((t) =>
-              t.id === editing.id ? { ...t, type, amountMinor: amountValue, categoryId, occurredAt, paymentType, note: note.trim() || undefined, updatedAt: ts } : t,
-            ),
-          }
-        : {
-            ...s,
-            transactions: upsertById(s.transactions, {
-              id: draftId,
-              ownerUid: s.currentUserId ?? '',
-              createdAt: ts,
-              updatedAt: ts,
-              type,
-              amountMinor: amountValue,
-              currencyCode: 'IDR',
-              occurredAt,
-              categoryId,
-              paymentType,
-              note: note.trim() || undefined,
-            }),
-          },
-    );
+    const input: TransactionInput = { type, amountMinor: amountValue, categoryId, occurredAt, paymentType, note };
+    const result = await update((s) => (editing ? updateTransaction(s, editing.id, input, ts) : createTransaction(s, ownerUid, draftId, input, ts)));
     if (result === 'saved') navigate({ name: 'money' });
   }
 
@@ -486,8 +473,8 @@ export function TransactionDetailScreen({ id, navigate }: { id: string; navigate
             </Button>
             <Button
               variant="destructive"
-              onClick={() => {
-                update((s) => ({ ...s, transactions: s.transactions.map((x) => (x.id === t.id ? { ...x, deletedAt: new Date().toISOString() } : x)) }));
+              onClick={async () => {
+                await update((s) => deleteTransaction(s, t.id, new Date().toISOString()));
                 navigate({ name: 'money' });
               }}
             >
@@ -536,17 +523,7 @@ export function CategoriesScreen({ navigate }: { navigate: (r: Route) => void })
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          update((s) => ({
-                            ...s,
-                            categories: s.categories.map((x) => {
-                              if (x.id !== c.id) return x;
-                              if (c.archivedAt) return { ...x, archivedAt: undefined };
-                              if (used(c.id)) return { ...x, archivedAt: new Date().toISOString() };
-                              return { ...x, deletedAt: new Date().toISOString() };
-                            }),
-                          }))
-                        }
+                        onClick={() => void update((s) => removeOrArchiveCategory(s, c.id, new Date().toISOString()))}
                         aria-label={`${c.archivedAt ? 'Pulihkan' : used(c.id) ? 'Arsipkan' : 'Hapus'} kategori ${c.name}`}
                         className="min-h-[48px] px-3 text-label-md text-text-secondary"
                       >
@@ -569,26 +546,21 @@ export function CategoriesScreen({ navigate }: { navigate: (r: Route) => void })
 export function CategoryFormScreen({ id, navigate }: { id?: string; navigate: (r: Route) => void }) {
   const { state, update } = useStore();
   const editing = state.categories.find((c) => c.id === id);
-  const [draftId] = useState(() => crypto.randomUUID());
+  const [draftId] = useState(() => uid());
+  const ownerUid = state.currentUserId ?? '';
   const [name, setName] = useState(editing?.name ?? '');
   const [type, setType] = useState<TransactionType>(editing?.transactionType ?? 'expense');
   const [error, setError] = useState('');
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     if (!name.trim()) {
       setError('Nama kategori perlu diisi');
       return;
     }
     const ts = new Date().toISOString();
-    const result = update((s) =>
-      editing
-        ? { ...s, categories: s.categories.map((c) => (c.id === editing.id ? { ...c, name: name.trim(), transactionType: type, updatedAt: ts } : c)) }
-        : {
-            ...s,
-            categories: upsertById(s.categories, { id: draftId, ownerUid: s.currentUserId ?? '', createdAt: ts, updatedAt: ts, name: name.trim(), transactionType: type }),
-          },
-    );
+    const input = { name, transactionType: type };
+    const result = await update((s) => (editing ? updateCategory(s, editing.id, input, ts) : createCategory(s, ownerUid, draftId, input, ts)));
     if (result === 'saved') navigate({ name: 'categories' });
   }
 
@@ -698,28 +670,21 @@ export function BudgetFormScreen({ navigate }: { navigate: (r: Route) => void })
   const { state, update } = useStore();
   const ym = monthKey(new Date());
   const existing = state.budgets.find((b) => b.periodYearMonth === ym && !b.deletedAt);
+  const [draftId] = useState(() => uid());
   const [amount, setAmount] = useState(existing ? String(existing.limitMinor) : '');
   const [error, setError] = useState('');
   const parsed = parseAmount(amount);
   const value = parsed.ok ? parsed.value : 0;
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     if (!parsed.ok) {
       setError(parsed.error);
       return;
     }
     setError('');
-    const limitMinor = parsed.value;
     const ts = new Date().toISOString();
-    const result = update((s) =>
-      existing
-        ? { ...s, budgets: s.budgets.map((b) => (b.id === existing.id ? { ...b, limitMinor, updatedAt: ts } : b)) }
-        : {
-            ...s,
-            budgets: [...s.budgets, { id: crypto.randomUUID(), ownerUid: s.currentUserId ?? '', createdAt: ts, updatedAt: ts, periodYearMonth: ym, limitMinor, currencyCode: 'IDR' }],
-          },
-    );
+    const result = await update((s) => saveBudget(s, state.currentUserId ?? '', draftId, { periodYearMonth: ym, limitMinor: parsed.value }, ts));
     if (result === 'saved') navigate({ name: 'budget' });
   }
 
@@ -817,9 +782,10 @@ export function ReportScreen({ navigate }: { navigate: (r: Route) => void }) {
 /* ---------------- Transfer antar-dompet (P30) ---------------- */
 
 export function TransferScreen({ navigate }: { navigate: (r: Route) => void }) {
-  const { state, update, notify } = useStore();
+  const { state, commit, notify } = useStore();
   const wallets = walletBalances(state);
-  const [draftId] = useState(() => crypto.randomUUID());
+  const ownerUid = state.currentUserId ?? '';
+  const [draftId] = useState(() => uid());
   const [from, setFrom] = useState<PaymentType>('cash');
   const to: PaymentType = from === 'cash' ? 'cashless' : 'cash';
   const [amount, setAmount] = useState('');
@@ -829,7 +795,7 @@ export function TransferScreen({ navigate }: { navigate: (r: Route) => void }) {
   const value = parsed.ok ? parsed.value : 0;
   const after = { ...wallets, [from]: wallets[from] - value, [to]: wallets[to] + value };
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     const problem = validateTransfer(wallets, from, to, amount);
     if (problem) return setError(problem);
@@ -839,11 +805,13 @@ export function TransferScreen({ navigate }: { navigate: (r: Route) => void }) {
     const ts = new Date().toISOString();
     const [y, m, d] = date.split('-').map(Number);
     const occurredAt = new Date(y, m - 1, d, new Date().getHours(), new Date().getMinutes()).toISOString();
-    const result = update((s) => ({
-      ...s,
-      transfers: upsertById(s.transfers, { id: draftId, ownerUid: s.currentUserId ?? '', createdAt: ts, updatedAt: ts, fromWallet: from, toWallet: to, amountMinor: transferAmount, occurredAt }),
-    }));
-    if (result !== 'saved') return;
+    const result = await commit((s) =>
+      transferWallet(s, ownerUid, draftId, { fromWallet: from, toWallet: to, amountMinor: transferAmount, occurredAt }, ts),
+    );
+    if (!result.ok) {
+      setError(result.error ?? 'Transfer belum tersimpan.');
+      return;
+    }
     notify(`Transfer ${formatRupiah(transferAmount)} dari ${walletLabel[from]} ke ${walletLabel[to]} tersimpan di perangkat ini`);
     navigate({ name: 'money' });
   }
@@ -906,7 +874,7 @@ export function OpeningBalanceScreen({ navigate }: { navigate: (r: Route) => voi
   const cashlessParsed = parseAmount(cashless, { allowZero: true });
   const preview = (cashParsed.ok ? cashParsed.value : 0) + (cashlessParsed.ok ? cashlessParsed.value : 0);
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     const e: Record<string, string> = {};
     if (!cashParsed.ok) e.cash = cashParsed.error;
@@ -916,8 +884,8 @@ export function OpeningBalanceScreen({ navigate }: { navigate: (r: Route) => voi
     if (!cashParsed.ok || !cashlessParsed.ok) return;
     const owner = state.currentUserId;
     if (!owner) return;
-    const result = update((s) =>
-      withWalletSetup(s, owner, { openingCash: cashParsed.value, openingCashless: cashlessParsed.value, startDate }),
+    const result = await update((s) =>
+      saveOpeningBalance(s, owner, { openingCash: cashParsed.value, openingCashless: cashlessParsed.value, startDate }),
     );
     if (result !== 'saved') return;
     notify('Saldo awal dompet tersimpan di perangkat ini');

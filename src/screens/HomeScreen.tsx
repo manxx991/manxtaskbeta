@@ -2,6 +2,7 @@ import { useStore, useNow } from '../store/store';
 import { formatDateLong, formatRupiah, formatTime, greeting, isOverdue, monthKey, monthLabel, formatDateShort, timeKey } from '../core/format';
 import { activeTasks, classesForDay, nextClass, sortTasks } from '../core/study';
 import { balanceOf, budgetUsage, subjectName, sumByType, transactionsOfMonth } from '../core/finance';
+import { toggleTaskDone } from '../core/commands/taskCommands';
 import { Card, ProgressBar, Tag } from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { Route } from '../lib/router';
@@ -18,12 +19,8 @@ export function HomeScreen({ navigate }: { navigate: (r: Route) => void }) {
   const upcoming = sortTasks(activeTasks(state)).filter((t) => t.status === 'belum').slice(0, 3);
   const name = user?.displayName ?? 'Pengguna';
 
-  function completeTask(id: string, title: string) {
-    const ts = new Date().toISOString();
-    const result = update((s) => ({
-      ...s,
-      tasks: s.tasks.map((t) => (t.id === id ? { ...t, status: 'selesai', completedAt: ts, updatedAt: ts } : t)),
-    }));
+  async function completeTask(id: string, title: string) {
+    const result = await update((s) => toggleTaskDone(s, id, new Date().toISOString()));
     if (result === 'saved') notify(`"${title}" ditandai selesai`);
   }
 

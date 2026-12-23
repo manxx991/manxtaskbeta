@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/store';
 import { subjectName } from '../core/finance';
+import { deleteTask, toggleTaskDone } from '../core/commands/taskCommands';
 import { formatDateShort, formatTime, isOverdue } from '../core/format';
 import { Button, Card, Dialog, IconButton, Panel, HeroHeader, Tag } from '../components/ui';
 import type { Route } from '../lib/router';
@@ -25,27 +26,12 @@ export function TaskDetailScreen({ id, navigate }: { id: string; navigate: (r: R
 
   function toggleDone() {
     if (!task) return;
-    update((s) => ({
-      ...s,
-      tasks: s.tasks.map((t) =>
-        t.id === task.id
-          ? {
-              ...t,
-              status: t.status === 'selesai' ? 'belum' : 'selesai',
-              completedAt: t.status === 'selesai' ? undefined : new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            }
-          : t,
-      ),
-    }));
+    void update((s) => toggleTaskDone(s, task.id, new Date().toISOString()));
   }
 
-  function remove() {
+  async function remove() {
     if (!task) return;
-    update((s) => ({
-      ...s,
-      tasks: s.tasks.map((t) => (t.id === task.id ? { ...t, deletedAt: new Date().toISOString() } : t)),
-    }));
+    await update((s) => deleteTask(s, task.id, new Date().toISOString()));
     setConfirmDelete(false);
     navigate({ name: 'tasks' });
   }

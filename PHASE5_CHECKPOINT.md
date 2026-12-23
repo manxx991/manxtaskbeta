@@ -13,7 +13,7 @@ Baseline Phase 5B: branch `phase-5/architecture-preparation`, commit awal `46fb8
 | 1. Pindahkan domain murni ke `src/core/` | SELESAI | 14 file dipindah via `git mv`; import diperbarui di 25 file; `npx tsc -b` exit 0; `npm test` 37/37 lulus; `npm run build` exit 0 (821ms). |
 | 2. Pisahkan `planCommit` dari persistensi | SELESAI | `src/core/commit.ts` (`planCommit` + `applyCommit` wrapper), `src/core/errors.ts` (`DomainRuleError`), 6 tes baru di `tests/phase5b.test.ts`; `npx tsc -b` exit 0; `npm test` 43/43 lulus. |
 | 3. Port konfigurasi auth (`AuthRuntimeConfig`) | SELESAI | `src/core/auth/config.ts` (`AuthRuntimeConfig`, `resolveAuthConfig`, `createConfigErrorAuth`, konstanta pesan), `src/lib/auth/index.ts` menjadi composition root web (`authRuntimeConfigFromEnv`), `src/lib/auth/firebase.ts` memakai `FirebaseRuntimeConfig`; 4 tes baru di `tests/phase5b.test.ts`; `npm test` 47/47; `npm run test:auth:emulator` 15/15 exit 0. |
-| 4. Ekstrak command builder per modul | BELUM | - |
+| 4. Ekstrak command builder per modul | SELESAI | `src/core/commands/{task,subject,schedule,transaction,wallet,budget,profile}Commands.ts`; layar memakai command (tanpa logika mutasi inline); `src/store/store.tsx` belum diubah ke async; 8 tes command baru di `tests/phase5b.test.ts`; `npm test` 55/55; `npx tsc -b` exit 0. |
 | 5. `StorageRepository` async + concurrency | BELUM | - |
 | 6. Token tema universal + tes sinkronisasi | BELUM | - |
 | 7. Preview auth memakai `KeyValueStore` | BELUM | - |

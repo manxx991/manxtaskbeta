@@ -3,7 +3,9 @@ import { useStore } from '../store/store';
 import { alive } from '../core/finance';
 import { formatDateTime } from '../core/format';
 import { pendingCount } from '../core/commit';
-import { upsertById } from '../core/upsert';
+import { uid } from '../core/id';
+import { saveProfile } from '../core/commands/profileCommands';
+import { createSubject, deleteSubject, toggleSubjectArchive, updateSubject } from '../core/commands/subjectCommands';
 import { Button, Card, Dialog, Field, HeroHeader, Panel, Tag, TextInput } from '../components/ui';
 import { Icon } from '../components/Icon';
 import type { Route } from '../lib/router';
@@ -103,8 +105,8 @@ export function ProfileScreen({ navigate }: { navigate: (r: Route) => void }) {
               Batal
             </Button>
             <Button
-              onClick={() => {
-                const result = seedDemo();
+              onClick={async () => {
+                const result = await seedDemo();
                 if (!result.ok) {
                   setDemoMessage(result.message);
                   return;
@@ -139,8 +141,8 @@ export function ProfileScreen({ navigate }: { navigate: (r: Route) => void }) {
             </Button>
             <Button
               variant="destructive"
-              onClick={() => {
-                const result = removeDemo();
+              onClick={async () => {
+                const result = await removeDemo();
                 if (!result.ok) {
                   setDemoMessage(result.message);
                   return;
@@ -201,7 +203,7 @@ export function ThemeScreen({ navigate }: { navigate: (r: Route) => void }) {
                 name="theme"
                 value={o.key}
                 checked={state.settings.themePreference === o.key}
-                onChange={() => update((s) => ({ ...s, settings: { ...s.settings, themePreference: o.key } }))}
+                onChange={() => void update((s) => ({ ...s, settings: { ...s.settings, themePreference: o.key } }))}
                 className="w-5 h-5 accent-[var(--c-primary)]"
               />
               <span className="flex flex-col flex-1">
@@ -238,7 +240,7 @@ export function ReminderScreen({ navigate }: { navigate: (r: Route) => void }) {
       return;
     }
     const result = await Notification.requestPermission();
-    update((s) => ({ ...s, settings: { ...s.settings, notificationPermission: result === 'granted' ? 'granted' : 'denied', remindersEnabled: result === 'granted' } }));
+    await update((s) => ({ ...s, settings: { ...s.settings, notificationPermission: result === 'granted' ? 'granted' : 'denied', remindersEnabled: result === 'granted' } }));
     if (result !== 'granted') setMessage('Izin ditolak. Pengingat belum aktif, tapi pengelolaan data tetap berjalan.');
   }
 
@@ -264,7 +266,7 @@ export function ReminderScreen({ navigate }: { navigate: (r: Route) => void }) {
               <input
                 type="checkbox"
                 checked={state.settings.remindersEnabled}
-                onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, remindersEnabled: e.target.checked } }))}
+                onChange={(e) => void update((s) => ({ ...s, settings: { ...s.settings, remindersEnabled: e.target.checked } }))}
                 className="w-5 h-5 accent-[var(--c-primary)]"
               />
               <span className="text-body-md text-text">Pengingat tugas dan kelas</span>
@@ -351,10 +353,7 @@ export function ProfileSetupScreen({ navigate }: { navigate: (r: Route) => void 
       return;
     }
     const ts = new Date().toISOString();
-    const result = update((s) => ({
-      ...s,
-      users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, displayName: name.trim(), studentType, updatedAt: ts } : u)),
-    }));
+    const result = update((s) => saveProfile(s, user?.id ?? '', { displayName: name, studentType }, ts));
     if (result !== 'saved') {
       setSaveError('Belum tersimpan: penyimpanan perangkat gagal. Isian tetap dipertahankan.');
       return;
@@ -437,28 +436,23 @@ export function SubjectsScreen({ navigate }: { navigate: (r: Route) => void }) {
 export function SubjectFormScreen({ id, navigate }: { id?: string; navigate: (r: Route) => void }) {
   const { state, user, update } = useStore();
   const editing = state.subjects.find((s) => s.id === id && !s.deletedAt);
-  const [draftId] = useState(() => crypto.randomUUID());
+  const [draftId] = useState(() => uid());
+  const ownerUid = state.currentUserId ?? '';
   const [name, setName] = useState(editing?.name ?? '');
   const [instructor, setInstructor] = useState(editing?.instructorName ?? '');
   const [error, setError] = useState('');
   const siswa = user?.studentType === 'siswa';
   const usedBy = alive(state.tasks).some((t) => t.subjectId === editing?.id) || alive(state.classes).some((c) => c.subjectId === editing?.id);
 
-  function submit(ev: React.FormEvent) {
+  async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     if (!name.trim()) {
       setError(siswa ? 'Nama pelajaran perlu diisi' : 'Nama mata kuliah perlu diisi');
       return;
     }
     const ts = new Date().toISOString();
-    const result = update((s) =>
-      editing
-        ? { ...s, subjects: s.subjects.map((x) => (x.id === editing.id ? { ...x, name: name.trim(), instructorName: instructor.trim() || undefined, updatedAt: ts } : x)) }
-        : {
-            ...s,
-            subjects: upsertById(s.subjects, { id: draftId, ownerUid: s.currentUserId ?? '', createdAt: ts, updatedAt: ts, name: name.trim(), instructorName: instructor.trim() || undefined }),
-          },
-    );
+    const input = { name, instructorName: instructor };
+    const result = await update((s) => (editing ? updateSubject(s, editing.id, input, ts) : createSubject(s, ownerUid, draftId, input, ts)));
     if (result === 'saved') navigate({ name: 'subjects' });
   }
 
@@ -484,12 +478,7 @@ export function SubjectFormScreen({ id, navigate }: { id?: string; navigate: (r:
           {editing && usedBy && (
             <Button
               variant="secondary"
-              onClick={() =>
-                update((s) => ({
-                  ...s,
-                  subjects: s.subjects.map((x) => (x.id === editing.id ? { ...x, archivedAt: x.archivedAt ? undefined : new Date().toISOString() } : x)),
-                }))
-              }
+              onClick={() => void update((s) => toggleSubjectArchive(s, editing.id, new Date().toISOString()))}
             >
               {editing.archivedAt ? 'Pulihkan dari arsip' : 'Arsipkan'}
             </Button>
@@ -497,8 +486,8 @@ export function SubjectFormScreen({ id, navigate }: { id?: string; navigate: (r:
           {editing && !usedBy && (
             <Button
               variant="destructive"
-              onClick={() => {
-                update((s) => ({ ...s, subjects: s.subjects.map((x) => (x.id === editing.id ? { ...x, deletedAt: new Date().toISOString() } : x)) }));
+              onClick={async () => {
+                await update((s) => deleteSubject(s, editing.id, new Date().toISOString()));
                 navigate({ name: 'subjects' });
               }}
             >

@@ -14,6 +14,21 @@ import {
 } from '../src/core/auth/config.ts';
 import { mapAuthError } from '../src/core/auth/types.ts';
 import { emptyState, type AppState, type User } from '../src/core/types.ts';
+import { balanceOf, walletBalances } from '../src/core/finance.ts';
+import { createTask, deleteTask, toggleTaskDone, updateTask } from '../src/core/commands/taskCommands.ts';
+import { createSubject, deleteSubject, toggleSubjectArchive, updateSubject } from '../src/core/commands/subjectCommands.ts';
+import { createClass, deleteClass, updateClass } from '../src/core/commands/scheduleCommands.ts';
+import {
+  createCategory,
+  createTransaction,
+  deleteTransaction,
+  removeOrArchiveCategory,
+  updateCategory,
+  updateTransaction,
+} from '../src/core/commands/transactionCommands.ts';
+import { saveOpeningBalance, transferWallet } from '../src/core/commands/walletCommands.ts';
+import { saveBudget } from '../src/core/commands/budgetCommands.ts';
+import { saveProfile } from '../src/core/commands/profileCommands.ts';
 
 /* ---------------- Helper data uji ---------------- */
 
@@ -244,4 +259,226 @@ test('createConfigErrorAuth menolak semua operasi masuk dengan auth/config-inval
     assert.equal(mapped.code, 'auth/config-invalid');
     assert.equal(mapped.message, 'Konfigurasi uji tidak valid');
   }
+});
+
+/* ---------------- Application command builders ---------------- */
+
+test('taskCommands: buat, ubah, selesai/buka, hapus, dan ID draf tetap', () => {
+  let state = accountState(A, 'Akun A');
+  state = createTask(
+    state,
+    A,
+    'draft-1',
+    { title: ' Belajar ', dueAt: '2026-12-24T10:00:00.000Z', priority: 'tinggi', notes: ' catatan ' },
+    '2026-12-23T10:00:00.000Z',
+  );
+  assert.equal(state.tasks.length, 1);
+  assert.equal(state.tasks[0].title, 'Belajar');
+  assert.equal(state.tasks[0].notes, 'catatan');
+  assert.equal(state.tasks[0].ownerUid, A);
+  assert.equal(state.tasks[0].status, 'belum');
+
+  state = toggleTaskDone(state, 'draft-1', '2026-12-23T11:00:00.000Z');
+  assert.equal(state.tasks[0].status, 'selesai');
+  assert.equal(state.tasks[0].completedAt, '2026-12-23T11:00:00.000Z');
+
+  state = toggleTaskDone(state, 'draft-1', '2026-12-23T12:00:00.000Z');
+  assert.equal(state.tasks[0].status, 'belum');
+  assert.equal(state.tasks[0].completedAt, undefined);
+
+  // Simpan ulang dengan draft ID sama: tidak menduplikasi, createdAt tetap.
+  state = createTask(state, A, 'draft-1', { title: 'Belajar lagi', dueAt: '2026-12-25T10:00:00.000Z', priority: 'sedang' }, '2026-12-23T13:00:00.000Z');
+  assert.equal(state.tasks.length, 1);
+  assert.equal(state.tasks[0].title, 'Belajar lagi');
+  assert.equal(state.tasks[0].createdAt, '2026-12-23T10:00:00.000Z');
+  assert.equal(state.tasks[0].updatedAt, '2026-12-23T13:00:00.000Z');
+
+  state = updateTask(state, 'draft-1', { title: 'Edit', dueAt: '2026-12-26T10:00:00.000Z', priority: 'rendah' }, '2026-12-23T14:00:00.000Z');
+  assert.equal(state.tasks[0].title, 'Edit');
+  assert.equal(state.tasks[0].updatedAt, '2026-12-23T14:00:00.000Z');
+
+  state = deleteTask(state, 'draft-1', '2026-12-23T15:00:00.000Z');
+  assert.equal(state.tasks[0].deletedAt, '2026-12-23T15:00:00.000Z');
+});
+
+test('subjectCommands: buat, ubah, arsip/pulihkan, hapus', () => {
+  let state = accountState(A, 'Akun A');
+  state = createSubject(state, A, 'sub-1', { name: ' Algoritma ', instructorName: ' Bu Dina ' }, TS);
+  assert.equal(state.subjects[0].name, 'Algoritma');
+  assert.equal(state.subjects[0].instructorName, 'Bu Dina');
+
+  state = updateSubject(state, 'sub-1', { name: 'Algoritma 2', instructorName: '   ' }, '2026-12-23T00:00:00.000Z');
+  assert.equal(state.subjects[0].name, 'Algoritma 2');
+  assert.equal(state.subjects[0].instructorName, undefined);
+
+  state = toggleSubjectArchive(state, 'sub-1', '2026-12-23T00:01:00.000Z');
+  assert.equal(state.subjects[0].archivedAt, '2026-12-23T00:01:00.000Z');
+  state = toggleSubjectArchive(state, 'sub-1', '2026-12-23T00:02:00.000Z');
+  assert.equal(state.subjects[0].archivedAt, undefined);
+
+  state = deleteSubject(state, 'sub-1', '2026-12-23T00:03:00.000Z');
+  assert.equal(state.subjects[0].deletedAt, '2026-12-23T00:03:00.000Z');
+});
+
+test('scheduleCommands: buat, ubah, hapus', () => {
+  let state = accountState(A, 'Akun A');
+  state = createClass(
+    state,
+    A,
+    'cls-1',
+    { subjectId: 'sub-1', weekday: 1, startLocalTime: '08:00', endLocalTime: '09:40', room: ' Lab 02 ', instructorOverride: ' ', reminderLeadMinutes: 15 },
+    TS,
+  );
+  assert.equal(state.classes.length, 1);
+  assert.equal(state.classes[0].room, 'Lab 02');
+  assert.equal(state.classes[0].instructorOverride, undefined);
+  assert.equal(state.classes[0].reminderLeadMinutes, 15);
+
+  state = updateClass(state, 'cls-1', { subjectId: 'sub-1', weekday: 2, startLocalTime: '10:00', endLocalTime: '11:40' }, '2026-12-23T00:00:00.000Z');
+  assert.equal(state.classes[0].weekday, 2);
+  assert.equal(state.classes[0].room, undefined);
+
+  state = deleteClass(state, 'cls-1', '2026-12-23T00:01:00.000Z');
+  assert.equal(state.classes[0].deletedAt, '2026-12-23T00:01:00.000Z');
+});
+
+test('transactionCommands: buat, ubah, hapus transaksi memperbarui saldo', () => {
+  let state = accountState(A, 'Akun A');
+  state.walletSetupsByOwner = { [A]: { openingCash: 100_000, openingCashless: 500_000 } };
+
+  state = createTransaction(
+    state,
+    A,
+    'tx-1',
+    { type: 'income', amountMinor: 50_000, categoryId: 'cat-1', occurredAt: '2026-12-10T10:00:00.000Z', paymentType: 'cash', note: ' gaji ' },
+    TS,
+  );
+  assert.equal(state.transactions[0].note, 'gaji');
+  assert.equal(state.transactions[0].currencyCode, 'IDR');
+  assert.equal(balanceOf(state, A), 650_000);
+
+  state = updateTransaction(
+    state,
+    'tx-1',
+    { type: 'expense', amountMinor: 20_000, categoryId: 'cat-1', occurredAt: '2026-12-10T10:00:00.000Z', paymentType: 'cashless' },
+    '2026-12-23T00:00:00.000Z',
+  );
+  assert.equal(balanceOf(state, A), 580_000);
+
+  state = deleteTransaction(state, 'tx-1', '2026-12-23T00:01:00.000Z');
+  assert.equal(balanceOf(state, A), 600_000);
+});
+
+test('transactionCommands: kategori dipakai diarsipkan, tidak dipakai dihapus, arsip dipulihkan', () => {
+  let state = accountState(A, 'Akun A');
+  state = createCategory(state, A, 'cat-1', { name: ' Makan ', transactionType: 'expense' }, TS);
+  assert.equal(state.categories[0].name, 'Makan');
+  state = updateCategory(state, 'cat-1', { name: 'Makan siang', transactionType: 'expense' }, '2026-12-23T00:00:00.000Z');
+  assert.equal(state.categories[0].name, 'Makan siang');
+
+  state = createTransaction(
+    state,
+    A,
+    'tx-1',
+    { type: 'expense', amountMinor: 25_000, categoryId: 'cat-1', occurredAt: '2026-12-10T10:00:00.000Z', paymentType: 'cash' },
+    TS,
+  );
+
+  // Dipakai transaksi -> arsip.
+  let next = removeOrArchiveCategory(state, 'cat-1', '2026-12-23T00:01:00.000Z');
+  assert.equal(next.categories[0].archivedAt, '2026-12-23T00:01:00.000Z');
+  assert.equal(next.categories[0].deletedAt, undefined);
+
+  // Arsip -> pulihkan.
+  next = removeOrArchiveCategory(next, 'cat-1', '2026-12-23T00:02:00.000Z');
+  assert.equal(next.categories[0].archivedAt, undefined);
+
+  // Transaksi dihapus -> kategori tidak dipakai -> dihapus.
+  next = deleteTransaction(next, 'tx-1', '2026-12-23T00:03:00.000Z');
+  next = removeOrArchiveCategory(next, 'cat-1', '2026-12-23T00:04:00.000Z');
+  assert.equal(next.categories[0].deletedAt, '2026-12-23T00:04:00.000Z');
+});
+
+test('walletCommands: transfer memvalidasi saldo terbaru dan menolak dengan pesan domain', () => {
+  let state = accountState(A, 'Akun A');
+  state = saveOpeningBalance(state, A, { openingCash: 100_000, openingCashless: 50_000, startDate: '2026-12-23' });
+  assert.deepEqual(walletBalances(state, A), { cash: 100_000, cashless: 50_000 });
+  state.walletSetupsByOwner = { [A]: { openingCash: 100_000, openingCashless: 50_000 } };
+
+  state = transferWallet(
+    state,
+    A,
+    'tr-1',
+    { fromWallet: 'cash', toWallet: 'cashless', amountMinor: 60_000, occurredAt: '2026-12-10T10:00:00.000Z' },
+    TS,
+  );
+  assert.deepEqual(walletBalances(state, A), { cash: 40_000, cashless: 110_000 });
+
+  // Saldo terbaru setelah transfer pertama: Cash hanya 40.000.
+  assert.throws(
+    () =>
+      transferWallet(
+        state,
+        A,
+        'tr-2',
+        { fromWallet: 'cash', toWallet: 'cashless', amountMinor: 50_000, occurredAt: '2026-12-10T10:00:00.000Z' },
+        TS,
+      ),
+    (error: unknown) => error instanceof DomainRuleError && error.message === 'Saldo Cash tidak cukup (Rp40.000)',
+  );
+  assert.throws(
+    () =>
+      transferWallet(
+        state,
+        A,
+        'tr-3',
+        { fromWallet: 'cash', toWallet: 'cash', amountMinor: 10_000, occurredAt: '2026-12-10T10:00:00.000Z' },
+        TS,
+      ),
+    /Dompet asal dan tujuan harus berbeda/,
+  );
+
+  // planCommit mengubah penolakan command menjadi hasil error yang dapat ditampilkan.
+  const plan = planCommit(
+    state,
+    (s) =>
+      transferWallet(
+        s,
+        A,
+        'tr-2',
+        { fromWallet: 'cash', toWallet: 'cashless', amountMinor: 50_000, occurredAt: '2026-12-10T10:00:00.000Z' },
+        '2026-12-23T00:00:00.000Z',
+      ),
+    { uid: A },
+  );
+  assert.equal(plan.ok, false);
+  assert.equal(plan.error, 'Saldo Cash tidak cukup (Rp40.000)');
+  assert.equal(plan.state, state);
+  assert.equal(plan.candidate, undefined);
+  assert.equal(state.transfers.length, 1);
+});
+
+test('budgetCommands: satu anggaran per bulan per akun', () => {
+  let state = accountState(A, 'Akun A');
+  state = saveBudget(state, A, 'draft-b', { periodYearMonth: '2026-12', limitMinor: 500_000 }, TS);
+  assert.equal(state.budgets.length, 1);
+  assert.equal(state.budgets[0].limitMinor, 500_000);
+
+  state = saveBudget(state, A, 'draft-lain', { periodYearMonth: '2026-12', limitMinor: 600_000 }, '2026-12-23T00:00:00.000Z');
+  assert.equal(state.budgets.length, 1);
+  assert.equal(state.budgets[0].id, 'draft-b');
+  assert.equal(state.budgets[0].limitMinor, 600_000);
+
+  state = saveBudget(state, A, 'draft-b2', { periodYearMonth: '2026-11', limitMinor: 400_000 }, '2026-12-23T00:01:00.000Z');
+  assert.equal(state.budgets.length, 2);
+});
+
+test('profileCommands: hanya mengubah profil uid yang diminta', () => {
+  let state = accountState(A, 'Akun A');
+  state.users.push(account(B, 'Akun B'));
+  state = saveProfile(state, A, { displayName: 'Nama Baru', studentType: 'siswa' }, TS);
+  assert.equal(state.users[0].displayName, 'Nama Baru');
+  assert.equal(state.users[0].studentType, 'siswa');
+  assert.equal(state.users[1].displayName, 'Akun B');
+  assert.equal(state.users[1].studentType, 'mahasiswa');
 });
