@@ -1,5 +1,6 @@
 import { BUSINESS_COLLECTIONS, type AppState, type BaseEntity, type SyncOperation } from './types';
 import { nowIso, uid as newId } from './id';
+import { DomainRuleError } from './errors';
 
 /**
  * Commit lokal tunggal: hitung candidate dari state committed, validasi kepemilikan,
@@ -7,11 +8,16 @@ import { nowIso, uid as newId } from './id';
  * persisten berhasil.
  */
 
-export interface CommitDeps {
+export type Mutate = (state: AppState) => AppState;
+
+export interface PlanDeps {
   uid: string;
-  save: (state: AppState) => boolean;
   now?: () => string;
   nextId?: () => string;
+}
+
+export interface CommitDeps extends PlanDeps {
+  save: (state: AppState) => boolean;
 }
 
 export interface CommitResult {
@@ -23,6 +29,9 @@ export interface CommitResult {
   /** Candidate tervalidasi yang gagal ditulis; dipakai tombol coba lagi. */
   candidate?: AppState;
 }
+
+/** Hasil perencanaan commit murni: belum ada penulisan ke penyimpanan. */
+export type CommitPlan = CommitResult;
 
 export const STORAGE_ERROR = 'Belum tersimpan: penyimpanan perangkat gagal. Data lama dan isian formulir tidak diubah.';
 export const NO_ACCOUNT_ERROR = 'Tidak ada akun aktif. Masuk dulu sebelum menyimpan.';
@@ -84,7 +93,7 @@ export function nextSequence(queue: SyncOperation[]): number {
   return queue.reduce((max, op) => Math.max(max, op.localSequence), 0) + 1;
 }
 
-function diffOperations(base: AppState, next: AppState, deps: CommitDeps): SyncOperation[] {
+function diffOperations(base: AppState, next: AppState, deps: PlanDeps): SyncOperation[] {
   const createId = deps.nextId ?? newId;
   const timestamp = (deps.now ?? nowIso)();
   let sequence = nextSequence(next.syncQueue);
@@ -131,13 +140,14 @@ function diffOperations(base: AppState, next: AppState, deps: CommitDeps): SyncO
   return ops;
 }
 
-export function applyCommit(base: AppState, mutate: (state: AppState) => AppState, deps: CommitDeps): CommitResult {
+export function planCommit(base: AppState, mutate: Mutate, deps: PlanDeps): CommitPlan {
   if (!deps.uid) return failure(base, NO_ACCOUNT_ERROR);
 
   let next: AppState;
   try {
     next = mutate(base);
-  } catch {
+  } catch (error) {
+    if (error instanceof DomainRuleError) return failure(base, error.message);
     return failure(base, 'Perubahan dibatalkan: data tidak dapat dihitung.');
   }
   if (!next) return failure(base, 'Perubahan dibatalkan: tidak ada data baru.');
@@ -148,9 +158,14 @@ export function applyCommit(base: AppState, mutate: (state: AppState) => AppStat
 
   const ops = diffOperations(base, next, deps);
   const candidate: AppState = ops.length ? { ...next, syncQueue: [...next.syncQueue, ...ops] } : next;
+  return { ok: true, state: candidate, candidate, appended: ops.length };
+}
 
-  if (!deps.save(candidate)) return failure(base, STORAGE_ERROR, candidate);
-  return { ok: true, state: candidate, appended: ops.length };
+export function applyCommit(base: AppState, mutate: Mutate, deps: CommitDeps): CommitResult {
+  const plan = planCommit(base, mutate, deps);
+  if (!plan.ok || !plan.candidate) return plan;
+  if (!deps.save(plan.candidate)) return failure(base, STORAGE_ERROR, plan.candidate);
+  return { ok: true, state: plan.candidate, appended: plan.appended };
 }
 
 /** Menulis ulang candidate yang sudah divalidasi (dipakai tombol coba lagi). */

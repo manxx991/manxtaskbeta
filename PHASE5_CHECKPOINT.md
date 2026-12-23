@@ -11,7 +11,7 @@ Baseline Phase 5B: branch `phase-5/architecture-preparation`, commit awal `46fb8
 | Langkah | Status | Bukti |
 | --- | --- | --- |
 | 1. Pindahkan domain murni ke `src/core/` | SELESAI | 14 file dipindah via `git mv`; import diperbarui di 25 file; `npx tsc -b` exit 0; `npm test` 37/37 lulus; `npm run build` exit 0 (821ms). |
-| 2. Pisahkan `planCommit` dari persistensi | BELUM | - |
+| 2. Pisahkan `planCommit` dari persistensi | SELESAI | `src/core/commit.ts` (`planCommit` + `applyCommit` wrapper), `src/core/errors.ts` (`DomainRuleError`), 6 tes baru di `tests/phase5b.test.ts`; `npx tsc -b` exit 0; `npm test` 43/43 lulus. |
 | 3. Port konfigurasi auth (`AuthRuntimeConfig`) | BELUM | - |
 | 4. Ekstrak command builder per modul | BELUM | - |
 | 5. `StorageRepository` async + concurrency | BELUM | - |
