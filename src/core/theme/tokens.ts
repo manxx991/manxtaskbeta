@@ -92,3 +92,29 @@ export const componentSize = {
   bottomBarMinHeight: 72,
   quickAddDiameter: 56,
 } as const;
+
+/**
+ * Skala tipografi universal. Nilai harus sama dengan variabel `--text-*` di
+ * `src/index.css`; `tests/tokens.test.ts` menjaga keduanya tetap sinkron.
+ */
+export const typography = {
+  displayLg: { fontSize: 36, lineHeight: 44, fontWeight: 700 },
+  headlineLg: { fontSize: 24, lineHeight: 32, fontWeight: 700 },
+  titleMd: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  bodyMd: { fontSize: 16, lineHeight: 24, fontWeight: 400 },
+  labelLg: { fontSize: 16, lineHeight: 24, fontWeight: 500 },
+  labelMd: { fontSize: 14, lineHeight: 20, fontWeight: 500 },
+  bodySm: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
+  labelSm: { fontSize: 12, lineHeight: 16, fontWeight: 500 },
+} as const;
+
+/**
+ * Elevation universal (nilai box-shadow). Di web dipetakan ke utility Tailwind
+ * `shadow-sm/md/lg/xl` lewat variabel `--shadow-elevation-*` di `src/index.css`.
+ */
+export const elevation = {
+  sm: '0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a',
+  md: '0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a',
+  lg: '0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a',
+  xl: '0 20px 25px -5px #0000001a, 0 8px 10px -6px #0000001a',
+} as const;

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "rolldown tests/core.test.ts --format esm --platform node -o tests/.core.test.mjs && rolldown tests/phase4.test.ts --format esm --platform node -o tests/.phase4.test.mjs && rolldown tests/phase5b.test.ts --format esm --platform node -o tests/.phase5b.test.mjs && node --test tests/.core.test.mjs tests/.phase4.test.mjs tests/.phase5b.test.mjs",
+    "test": "rolldown tests/core.test.ts --format esm --platform node -o tests/.core.test.mjs && rolldown tests/phase4.test.ts --format esm --platform node -o tests/.phase4.test.mjs && rolldown tests/phase5b.test.ts --format esm --platform node -o tests/.phase5b.test.mjs && rolldown tests/tokens.test.ts --format esm --platform node -o tests/.tokens.test.mjs && node --test tests/.core.test.mjs tests/.phase4.test.mjs tests/.phase5b.test.mjs tests/.tokens.test.mjs && node scripts/check-boundaries.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
     "emulator:auth": "npx --yes firebase-tools emulators:start --only auth --project demo-manxtask",
     "test:auth": "rolldown tests/auth.emulator.test.ts --format esm --platform node --no-codeSplitting --external firebase/app,firebase/auth -o tests/.auth.emulator.test.mjs && node --test --test-force-exit tests/.auth.emulator.test.mjs",
     "test:auth:emulator": "npx --yes firebase-tools emulators:exec --only auth --project demo-manxtask \"npm run test:auth\""

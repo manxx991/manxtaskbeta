@@ -4,6 +4,7 @@ dist
 tests/.core.test.mjs
 tests/.phase4.test.mjs
 tests/.phase5b.test.mjs
+tests/.tokens.test.mjs
 tests/.auth.emulator.test.mjs
 
 # Konfigurasi lokal sensitif: hanya .env.example yang boleh ikut repository.
