@@ -2,7 +2,7 @@
 
 Proyek: `D:\ManxTask`
 Tanggal: 23 Desember 2026
-Tahap: Phase 5A - usulan arsitektur (belum diimplementasikan ke source)
+Tahap: Phase 5A - usulan arsitektur; Phase 5B - Langkah 1-7 sudah diimplementasikan (23-24 Desember 2026). Ringkasan implementasi dan bukti ada di `PHASE5B_REPORT.md`.
 
 Dokumen ini menjawab: bagaimana logika bisnis yang sudah teruji dipakai ulang pada React Native + Expo + TypeScript + Firebase, tanpa merombak web prototype yang sudah divalidasi. Bukti kondisi saat ini ada di `ARCHITECTURE_AUDIT.md`; rencana langkah ada di `PHASE5_IMPLEMENTATION_PLAN.md`.
 
@@ -51,23 +51,23 @@ Aturan arah:
 
 ## 3. Domain boundaries
 
-Target lokasi usulan: `src/core/` (belum dipindahkan pada Phase 5A).
+Lokasi aktual: `src/core/` (dipindahkan pada Phase 5B).
 
 | Boundary | Entitas | Tanggung jawab dan invariant | Lokasi saat ini |
 | --- | --- | --- | --- |
-| Identity & ownership | `User`, `ownerUid` | Semua data bisnis milik satu `ownerUid`; profil hanya untuk uid aktif; `scopeState` memproyeksikan semua koleksi; `guardOwnership` menolak ubah/hapus data akun lain; `walletBalances` memfilter owner | `src/types.ts`, `src/lib/access.ts`, `src/lib/commit.ts`, `src/lib/finance.ts` |
-| Tasks | `Task` | Status `belum`/`selesai`, `deletedAt`, tenggat, prioritas, `isDemo`/`demoBatchId`; hanya non-deleted untuk tampilan | `src/types.ts`, `src/lib/study.ts` |
-| Subjects | `Subject` | Nama wajib, `archivedAt`; pelajaran arsip tidak masuk pilihan baru tetapi tetap terbaca di riwayat | `src/types.ts`, `src/lib/study.ts` |
-| Schedule | `WeeklyClass` | Hari 0-6, jam HH:MM, `end > start` divalidasi di form, deteksi tabrakan | `src/types.ts`, `src/lib/study.ts` |
-| Categories | `Category` | Jenis transaksi, `archivedAt`; kategori dirujuk transaksi diarsipkan, tidak dihapus | `src/types.ts`, `src/lib/finance.ts` |
-| Transactions | `MoneyTransaction` | `amountMinor` integer > 0, `type income/expense`, `paymentType cash/cashless`, `occurredAt`; deleted tidak dihitung | `src/types.ts`, `src/lib/finance.ts` |
-| Budget | `Budget` | Satu anggaran per `periodYearMonth`; `used` dari pengeluaran bulan itu; `percent` minimal 100; `over` boolean | `src/types.ts`, `src/lib/finance.ts` |
-| Wallets | `WalletSetup`, `WalletTransfer` | Saldo awal per dompet per pemilik; transfer antar dua dompet akun yang sama; transfer tidak mengubah total dan tidak masuk laporan/anggaran | `src/types.ts`, `src/lib/finance.ts`, `src/lib/migrate.ts` |
-| Pending operations | `SyncOperation` | `operationId`, `ownerUid`, `entityType`, `entityId`, `operationKind`, `payload`, `localSequence`, `state`, `retryCount`; dibuat oleh `diffOperations` untuk 7 koleksi + `walletSetup`; tidak pernah `synced` tanpa ack backend | `src/types.ts`, `src/lib/commit.ts` |
-| Validation | - | `parseAmount`: regex `^\d+$`, `Number.isSafeInteger`, `<= 1_000_000_000_000`, nol ditolak kecuali `allowZero`; `validateTransfer`: dompet beda, saldo cukup, pesan menyebut saldo | `src/lib/money.ts` |
-| Persistence & migration | `AppState` versi 2 | `loadState` tidak menimpa data rusak; migrasi v1->v2 idempoten; backup `manxtask.v1.backup`; residue `legacy` untuk kepemilikan ambigu | `src/lib/storage.ts`, `src/lib/migrate.ts` |
-| Demo data | `DEMO_BATCH_ID = 'demo-v1'` | Guard akun kosong & tanpa saldo awal; ID stabil `demo-v1:<uid>:<suffix>`; semua entitas dan saldo awal bertanda `isDemo`/`demoBatchId`; hapus hanya batch akun | `src/lib/demo.ts` |
-| Formatting | - | IDR, tanggal/waktu lokal (`localDateKey` bukan UTC), status terlambat | `src/lib/format.ts`, `src/lib/id.ts` |
+| Identity & ownership | `User`, `ownerUid` | Semua data bisnis milik satu `ownerUid`; profil hanya untuk uid aktif; `scopeState` memproyeksikan semua koleksi; `guardOwnership` menolak ubah/hapus data akun lain; `walletBalances` memfilter owner | `src/core/types.ts`, `src/core/access.ts`, `src/core/commit.ts`, `src/core/finance.ts` |
+| Tasks | `Task` | Status `belum`/`selesai`, `deletedAt`, tenggat, prioritas, `isDemo`/`demoBatchId`; hanya non-deleted untuk tampilan | `src/core/types.ts`, `src/core/study.ts` |
+| Subjects | `Subject` | Nama wajib, `archivedAt`; pelajaran arsip tidak masuk pilihan baru tetapi tetap terbaca di riwayat | `src/core/types.ts`, `src/core/study.ts` |
+| Schedule | `WeeklyClass` | Hari 0-6, jam HH:MM, `end > start` divalidasi di form, deteksi tabrakan | `src/core/types.ts`, `src/core/study.ts` |
+| Categories | `Category` | Jenis transaksi, `archivedAt`; kategori dirujuk transaksi diarsipkan, tidak dihapus | `src/core/types.ts`, `src/core/finance.ts` |
+| Transactions | `MoneyTransaction` | `amountMinor` integer > 0, `type income/expense`, `paymentType cash/cashless`, `occurredAt`; deleted tidak dihitung | `src/core/types.ts`, `src/core/finance.ts` |
+| Budget | `Budget` | Satu anggaran per `periodYearMonth`; `used` dari pengeluaran bulan itu; `percent` minimal 100; `over` boolean | `src/core/types.ts`, `src/core/finance.ts` |
+| Wallets | `WalletSetup`, `WalletTransfer` | Saldo awal per dompet per pemilik; transfer antar dua dompet akun yang sama; transfer tidak mengubah total dan tidak masuk laporan/anggaran | `src/core/types.ts`, `src/core/finance.ts`, `src/core/migrate.ts` |
+| Pending operations | `SyncOperation` | `operationId`, `ownerUid`, `entityType`, `entityId`, `operationKind`, `payload`, `localSequence`, `state`, `retryCount`; dibuat oleh `diffOperations` untuk 7 koleksi + `walletSetup`; tidak pernah `synced` tanpa ack backend | `src/core/types.ts`, `src/core/commit.ts` |
+| Validation | - | `parseAmount`: regex `^\d+$`, `Number.isSafeInteger`, `<= 1_000_000_000_000`, nol ditolak kecuali `allowZero`; `validateTransfer`: dompet beda, saldo cukup, pesan menyebut saldo | `src/core/money.ts` |
+| Persistence & migration | `AppState` versi 2 | `loadState` tidak menimpa data rusak; migrasi v1->v2 idempoten; backup `manxtask.v1.backup`; residue `legacy` untuk kepemilikan ambigu | `src/infrastructure/web/storageRepository.ts`, `src/core/migrate.ts` |
+| Demo data | `DEMO_BATCH_ID = 'demo-v1'` | Guard akun kosong & tanpa saldo awal; ID stabil `demo-v1:<uid>:<suffix>`; semua entitas dan saldo awal bertanda `isDemo`/`demoBatchId`; hapus hanya batch akun | `src/core/demo.ts` |
+| Formatting | - | IDR, tanggal/waktu lokal (`localDateKey` bukan UTC), status terlambat | `src/core/format.ts`, `src/core/id.ts` |
 
 Invariant yang wajib tetap lulus tes:
 - Saldo dompet = saldo awal + pemasukan - pengeluaran + transfer masuk - transfer keluar, hanya baris non-deleted milik akun.
@@ -82,7 +82,7 @@ Invariant yang wajib tetap lulus tes:
 
 Prinsip: jangan membuat class per operasi. Buat **command builder murni per modul** yang menerima `AppState` dan input, lalu mengembalikan `AppState` baru. Store tetap menjadi satu-satunya yang memanggil `applyCommit` sehingga guard kepemilikan, diff operasi pending, dan persistensi selalu konsisten.
 
-Usulan `src/core/commands/` (dibuat pada Phase 5B, belum ada sekarang):
+Modul `src/core/commands/` (dibuat pada Phase 5B):
 
 | File usulan | Command | Input | Perilaku yang sama dengan sekarang |
 | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ Usulan `src/core/commands/` (dibuat pada Phase 5B, belum ada sekarang):
 | `walletCommands.ts` | `saveOpeningBalance`, `transfer` | uid, nominal, dompet | `MoneyScreens.tsx:819-896`, `898-936` |
 | `budgetCommands.ts` | `saveBudget` | `yearMonth`, `limitMinor` | `MoneyScreens.tsx:625-749` |
 | `profileCommands.ts` | `saveProfile` | nama, `studentType` | `ProfileScreens.tsx:340-397` |
-| `demoCommands.ts` | `seedDemo`, `removeDemo`, `withWalletSetup` | `uid`, `now` | sudah murni di `src/lib/demo.ts` |
+| `demoCommands.ts` | `seedDemo`, `removeDemo`, `withWalletSetup` | `uid`, `now` | sudah murni di `src/core/demo.ts` |
 
 Aturan yang dipertahankan:
 - **Stable draft ID**: UI membuat ID draf sekali per mount (`useState(() => uid())`); command memakai `upsertById` sehingga retry lalu simpan ulang tidak menduplikasi.
@@ -123,7 +123,7 @@ export interface KeyValueStore {
   removeItem(key: string): Promise<void>;
 }
 
-// Autentikasi: kontrak yang sudah ada di src/lib/auth/types.ts
+// Autentikasi: kontrak yang sudah ada di src/core/auth/types.ts
 // AuthAdapter { kind, google, currentUser(), init(), onChange(cb), signIn, signUp, signOut, resetPassword }
 
 // Konfigurasi auth tanpa import.meta.env
@@ -166,8 +166,8 @@ export interface IdGenerator {
 ```
 
 Pemisahan `planCommit` dan persistensi:
-- Saat ini `applyCommit(base, mutate, { uid, save })` (sinkron) menggabungkan perhitungan dan penulisan (`src/lib/commit.ts:134`).
-- Usulan Phase 5B: pecah menjadi `planCommit(base, mutate, uid): CommitResult` (murni) dan penulisan di Application/Infrastructure:
+- Saat ini `applyCommit(base, mutate, { uid, save })` (sinkron) menggabungkan perhitungan dan penulisan (`src/core/commit.ts:134`).
+- Sudah diimplementasikan di Phase 5B: `applyCommit` tetap sinkron untuk web dan sekarang dibangun di atas `planCommit(base, mutate, deps): CommitPlan` (murni). `CommitQueue` (`src/application/commitQueue.ts`) memanggil `planCommit` lalu `await repository.save(candidate)`; bila berhasil, barulah state committed diganti. Pada native, cukup mengimplementasikan `StorageRepository.save` dengan transaksi SQLite/AsyncStorage.
   - Web: `const saved = repository.save(plan.state)` (dibungkus `Promise.resolve` untuk antarmuka async).
   - Native: `const saved = await sqliteRepository.save(plan.state)` di dalam transaksi.
 - `applyCommit` sinkron tetap dipertahankan sebagai kompatibilitas web (membungkus `planCommit` + `save`).
@@ -204,7 +204,7 @@ Perbandingan operasi sinkron vs asinkron:
 | Dependency overhead | 0 | +1 paket | +2 paket + boilerplate |
 | Biaya migrasi | 0 | Sedang | Besar |
 
-**Rekomendasi:** pertahankan React Context + hooks untuk Phase 5B. Alasan: aplikasi kecil, belum ada keluhan performa, tidak perlu dependency baru, dan seluruh logika domain sudah terpisah di `src/lib/*`. Revisit Zustand hanya jika store bertambah besar atau masalah re-render terbukti lewat pengukuran.
+**Rekomendasi:** pertahankan React Context + hooks untuk Phase 5B. Alasan: aplikasi kecil, belum ada keluhan performa, tidak perlu dependency baru, dan seluruh logika domain sudah terpisah di `src/core/*`. Revisit Zustand hanya jika store bertambah besar atau masalah re-render terbukti lewat pengukuran.
 
 ## 7. Web dan native adapter strategy
 
@@ -216,9 +216,9 @@ Perbandingan operasi sinkron vs asinkron:
 
 Rencana adapter:
 
-- **Web (sekarang):** `src/lib/storage.ts` (localStorage), `src/lib/auth/firebase.ts` + `preview.ts`, `src/lib/router.ts` (hash), `src/theme/useTheme.tsx` (DOM class + matchMedia), komponen/Tailwind di `src/components` dan `src/screens`.
+- **Web (sekarang):** `src/infrastructure/web/storageRepository.ts` (localStorage), `src/infrastructure/web/auth/firebase.ts` + `preview.ts`, `src/infrastructure/web/router.ts` (hash), `src/theme/useTheme.tsx` (DOM class + matchMedia), komponen/Tailwind di `src/components` dan `src/screens`.
 - **Native (Phase 5B/C):** `src/core` dipakai apa adanya; tambahkan `src/infrastructure/native/` yang mengimplementasikan `StorageRepository`, `AuthAdapter` (Firebase JS SDK + AsyncStorage persistence, atau React Native Firebase bila dipilih setelah spike), navigasi Expo Router/React Navigation, dan tema React Native. Jangan mengunci versi SDK sebelum diperiksa.
-- **Navigasi:** web tetap hash router (`src/lib/router.ts`); native menggunakan router native, bukan hash.
+- **Navigasi:** web tetap hash router (`src/infrastructure/web/router.ts`); native menggunakan router native, bukan hash.
 - **Design tokens:** `src/core/theme/tokens.ts` sebagai sumber nilai universal; tipografi dipindahkan dari `@theme` CSS ke TS saat Phase 5B; `index.css` web dapat memakai nilai TS atau dibiarkan sinkron dengan tes.
 - **Firebase di native:** Firebase JS SDK mendukung React Native untuk Auth dengan persistensi AsyncStorage, sedangkan React Native Firebase butuh native build dan tidak jalan di Expo Go. Keputusan dibuat setelah spike Phase 5B/C, bukan dikunci di sini.
 
@@ -268,7 +268,7 @@ D:\ManxTask
 └─ (mobile/ atau apps/mobile/ ditambahkan di Phase 5B/C setelah persetujuan)
 ```
 
-Struktur di atas adalah target; Phase 5A tidak memindahkan file apa pun.
+Struktur di atas adalah target. Implementasi aktual Phase 5B mempertahankan `src/store/store.tsx`, `src/theme/useTheme.tsx`, `src/components/`, dan `src/screens/` pada lokasi semula; yang dipindahkan adalah domain murni ke `src/core/` dan adapter web ke `src/infrastructure/web/` (`storageRepository.ts`, `keyValueStore.ts`, `router.ts`, `auth/{index,firebase,preview}.ts`). Pemisahan UI web ke `src/ui/web/` dan pembuatan folder `src/infrastructure/native/` tetap menjadi pekerjaan Phase 5C.
 
 ## 9. Data flow diagrams
 
@@ -337,15 +337,15 @@ syncQueue (pending, ownerUid) -> SyncTransport.push(ownerUid, ops)
 | Lapisan | Strategi | Bukti/kontrak |
 | --- | --- | --- |
 | Domain validasi | Mengembalikan hasil eksplisit (`{ok:false,error}`), tidak melempar untuk input pengguna | `parseAmount`, `validateTransfer`, `migrateState` |
-| Commit | `applyCommit` mengembalikan `{ok, state, error?, candidate?}`; state committed tidak berubah saat gagal | `src/lib/commit.ts:134` |
-| Storage | `LoadResult` membedakan `empty/stored/migrated/corrupt`, `persisted`, `raw`; panel data rusak; tidak pernah menimpa raw | `src/lib/storage.ts:54` |
+| Commit | `applyCommit` mengembalikan `{ok, state, error?, candidate?}`; state committed tidak berubah saat gagal | `src/core/commit.ts:134` |
+| Storage | `LoadResult` membedakan `empty/stored/migrated/corrupt`, `persisted`, `raw`; panel data rusak; tidak pernah menimpa raw | `src/infrastructure/web/storageRepository.ts:54` |
 | UI | Error validasi dekat field; error global `SaveErrorBar` + Coba lagi/Tutup; snackbar hanya setelah `saved` | `StorageNotice.tsx:81-95` |
-| Auth | `AuthError` + `mapAuthError` pesan Indonesia; `configError` untuk konfigurasi tidak valid; emulator ditolak di produksi | `src/lib/auth/types.ts`, `src/lib/auth/index.ts` |
+| Auth | `AuthError` + `mapAuthError` pesan Indonesia; `configError` untuk konfigurasi tidak valid; emulator ditolak di produksi | `src/core/auth/types.ts`, `src/infrastructure/web/auth/index.ts` |
 | Async native (nanti) | `try/catch` di sekitar `await repository.save`; state tetap sampai sukses; disable tombol saat menyimpan | rencana Phase 5B |
 
 ## 11. Testing strategy
 
-- Domain: tes Node (`node:test`) dengan rolldown bundling, tanpa DOM/localStorage/React/Firebase (37 tes saat ini).
+- Domain: tes Node (`node:test`) dengan rolldown bundling, tanpa DOM/localStorage/React/Firebase (69 tes saat ini).
 - Commands (Phase 5B): tes murni untuk setiap command.
 - Infrastructure web: tes `storage.ts` dengan fake `localStorage`; integrasi `test:auth` dengan Auth Emulator (15 tes).
 - UI web: browser QA (240 sapuan rute + keyboard + kontras + axe) tetap dipakai sebagai regression gate; pada native nanti diganti pengujian perangkat/emulator Android.

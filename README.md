@@ -66,7 +66,7 @@ Mode pratinjau ini **bukan autentikasi produksi** dan diberi label jelas di laya
 
 ### Mode autentikasi dan guard produksi
 
-Adapter dipilih di `createAuthAdapter` (`src/lib/auth/index.ts`):
+Adapter dipilih di `createAuthAdapter` (`src/infrastructure/web/auth/index.ts`):
 
 | Kondisi | Hasil |
 | --- | --- |
@@ -80,17 +80,33 @@ Adapter dipilih di `createAuthAdapter` (`src/lib/auth/index.ts`):
 | Build produksi, konfigurasi lengkap non-demo | Firebase Authentication. |
 
 - Configuration error ditampilkan di layar masuk sebagai panel "Konfigurasi autentikasi tidak valid" dan adapter menolak semua operasi masuk (`auth/config-invalid`).
-- `createFirebaseAuth` (`src/lib/auth/firebase.ts`) juga menolak menyambung ke emulator bila halaman tidak dibuka dari `localhost`, `127.0.0.1`, atau `[::1]` (`auth/emulator-only`).
+- `createFirebaseAuth` (`src/infrastructure/web/auth/firebase.ts`) juga menolak menyambung ke emulator bila halaman tidak dibuka dari `localhost`, `127.0.0.1`, atau `[::1]` (`auth/emulator-only`).
 - Semua perilaku di atas diuji di `tests/auth.emulator.test.ts` dan di browser (enam variasi build produksi).
 
 ## Menjalankan tes dan pemeriksaan
 
 ```bash
-npm test          # 37 tes unit (9 core + 28 Phase 4)
+npm test          # 69 tes unit (9 core + 26 phase4 + 32 phase5b + 2 tokens) + cek batas arsitektur
 npx tsc -b       # pemeriksaan tipe (tidak ada konfigurasi lint terpisah)
 npm run build   # build produksi
 npm audit       # pemeriksaan dependensi
 ```
+
+Pemeriksaan batas arsitektur juga dapat dijalankan terpisah:
+
+```bash
+npm run check:boundaries   # node scripts/check-boundaries.mjs
+```
+
+Struktur kode saat ini:
+
+- `src/core/` - domain murni: tipe, aturan keuangan, validasi, migrasi, data contoh, commit planning, ownership, command builder (`src/core/commands/`), kontrak + konfigurasi auth, token tema. Tidak boleh mengimpor React, DOM, Firebase, atau storage.
+- `src/application/` - port (`src/application/ports.ts`) dan antrean commit serial (`src/application/commitQueue.ts`).
+- `src/infrastructure/web/` - adapter web: `localStorage` repository, hash router, Firebase web auth, preview auth (`KeyValueStore`), `keyValueStore.ts`.
+- `src/store/` - React Context yang memakai `CommitQueue` dan port.
+- `src/components/`, `src/screens/` - UI web React + Tailwind.
+- `tests/` - tes Node murni + integrasi Auth Emulator.
+
 
 Tes integrasi Firebase Auth Emulator (emulator harus sedang berjalan):
 
@@ -143,16 +159,16 @@ Catatan: pada kedua mode, pemisahan data akun di prototipe ini tetap memakai `ow
 
 Aturan yang berlaku:
 
-- Semua mutasi lewat `applyCommit` (`src/lib/commit.ts`): kandidat dihitung dari state committed, kepemilikan diperiksa, operasi pending ditambahkan, lalu ditulis. State committed hanya berubah bila penulisan persisten berhasil.
+- Semua mutasi lewat `applyCommit` (`src/core/commit.ts`): kandidat dihitung dari state committed, kepemilikan diperiksa, operasi pending ditambahkan, lalu ditulis. State committed hanya berubah bila penulisan persisten berhasil.
 - Kegagalan penulisan (misalnya `QuotaExceededError`) mempertahankan state lama, isi formulir, dan menampilkan bar "Belum tersimpan" dengan tombol "Coba lagi".
 - Migrasi v1 ke v2 idempoten. Saldo awal global lama hanya dikaitkan otomatis bila pemiliknya tunggal dan jelas; selain itu disimpan sebagai `legacy` untuk pemulihan manual.
 - Data yang rusak tidak ditimpa diam-diam: aplikasi menahan penulisan, menampilkan panel "Data lama belum bisa dipakai", dan menyediakan unduhan data mentah serta tombol "Mulai dari data kosong" yang lebih dulu memindahkan data mentah ke cadangan.
 
 ## Isolasi akun
 
-- `scopeState` (`src/lib/access.ts`) memproyeksikan seluruh koleksi bisnis, saldo awal (`walletSetupsByOwner`), pengguna, dan antrean pending ke `ownerUid` akun aktif. Semua layar membaca state terproyeksi ini.
-- `guardOwnership` (`src/lib/commit.ts`) menolak perubahan/penghapusan data akun lain pada jalur commit, termasuk saldo awal.
-- `walletBalances` (`src/lib/finance.ts`) memfilter transaksi dan transfer berdasarkan `ownerUid` akun aktif.
+- `scopeState` (`src/core/access.ts`) memproyeksikan seluruh koleksi bisnis, saldo awal (`walletSetupsByOwner`), pengguna, dan antrean pending ke `ownerUid` akun aktif. Semua layar membaca state terproyeksi ini.
+- `guardOwnership` (`src/core/commit.ts`) menolak perubahan/penghapusan data akun lain pada jalur commit, termasuk saldo awal.
+- `walletBalances` (`src/core/finance.ts`) memfilter transaksi dan transfer berdasarkan `ownerUid` akun aktif.
 - **Batas keamanan:** isolasi `localStorage` ini adalah pemisahan data di perangkat, bukan batas keamanan terhadap pengguna yang memiliki akses langsung ke penyimpanan browser perangkat tersebut. Aturan keamanan server (Firestore Security Rules) belum dibuat dan belum diuji.
 
 ## Batasan yang diketahui

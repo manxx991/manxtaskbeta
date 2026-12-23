@@ -17,7 +17,7 @@ Baseline Phase 5B: branch `phase-5/architecture-preparation`, commit awal `46fb8
 | 5. `StorageRepository` async + concurrency | SELESAI | `src/application/ports.ts` (LoadResult, StorageRepository, KeyValueStore, SyncTransport, Clock, IdGenerator), `src/application/commitQueue.ts` (`CommitQueue` serial, generation sesi, retry intent, blocked guard), `src/infrastructure/web/storageRepository.ts` (`webStorageRepository`), `src/store/store.tsx` (store async + `saving`/`authConfigError`), `src/components/StorageNotice.tsx`; 12 tes concurrency/queue baru di `tests/phase5b.test.ts`; `npm test` 67/67; `npx tsc -b` exit 0; uji asap browser (akun baru, data contoh, gagal simpan, retry) lulus. |
 | 6. Token tema universal + tes sinkronisasi | SELESAI | `src/core/theme/tokens.ts` menambah `typography` (8 skala) dan `elevation` (4 tingkat); `src/index.css` menambah `--shadow-elevation-*`; `tests/tokens.test.ts` membandingkan warna, tipografi, spacing, radius, elevation TS vs CSS (lulus; terbukti gagal saat `--c-primary` diubah sementara); `npm test` 69/69. |
 | 7. Preview auth memakai `KeyValueStore` | SELESAI | `src/infrastructure/web/auth/preview.ts` menerima `KeyValueStore`; `src/infrastructure/web/keyValueStore.ts`; `src/infrastructure/web/auth/{index,firebase}.ts` dan `src/infrastructure/web/router.ts` dipindah ke `src/infrastructure/web/`; `tests/phase4.test.ts` disesuaikan; `npm test` 67/67; `npm run test:auth` 15/15. |
-| 8. Boundary check + laporan + dokumentasi | BELUM | - |
+| 8. Boundary check + laporan + dokumentasi | SELESAI | `scripts/check-boundaries.mjs` (npm run check:boundaries, termasuk `npm test`): 49 file TS/TSX, 0 siklus, PASS; `PHASE5B_REPORT.md`, `ARCHITECTURE.md`, `ARCHITECTURE_AUDIT.md`, `PHASE5_IMPLEMENTATION_PLAN.md`, `README.md`, `QA_REPORT.md`, PRD 6.14, design.md 17.1 diperbarui. |
 
 ## Phase 5A (selesai sebelumnya)
 
@@ -81,7 +81,18 @@ Baseline Phase 5B: branch `phase-5/architecture-preparation`, commit awal `46fb8
 
 ## Pekerjaan berikutnya
 
-Phase 5B (setelah persetujuan): Langkah 1-7 pada `PHASE5_IMPLEMENTATION_PLAN.md` (pindah `src/core`, `planCommit`, config auth port, command builder, `StorageRepository` async, token tema, preview auth port).
+Phase 5B selesai. Berikutnya menunggu architectural review untuk Phase 5C: Native Adapter Implementation (Expo/React Native, SQLite/AsyncStorage repository, Firebase RN auth, UI native).
+
+## Final verification (24 Desember 2026)
+
+- `npm test` -> 69 tes, 69 lulus, 0 gagal, exit 0; boundary check PASS (49 file, 0 siklus).
+- `npx tsc -b` -> exit 0.
+- `npm run build` -> exit 0, 59 modules, built in 844ms.
+- `npm audit` -> 0 vulnerabilities, exit 0.
+- `npm run lint` -> NOT CONFIGURED (missing script).
+- `npm run test:auth:emulator` -> 15 tes, 15 lulus, exit 0 (runs `+ Script exited successfully (code 0)`).
+- Browser: 240 sapuan rute x viewport x tema, 0 overflow, 0 error konsol; axe-core 60 rute+tema 0 violation; alur isolasi akun, storage failure, migrasi/backup, transfer/opening, demo, stable draft ID, keyboard/focus, guard produksi lulus.
+- Dokumentasi final: `PHASE5B_REPORT.md`, `ARCHITECTURE.md`, `ARCHITECTURE_AUDIT.md`, `PHASE5_IMPLEMENTATION_PLAN.md`, `README.md`, `QA_REPORT.md`, PRD 6.14, `design.md` 17.1.
 
 ## Blocker
 

@@ -620,6 +620,7 @@ Status per 23 Desember 2026 (Phase 4). Detail bukti ada di `QA_REPORT.md`.
 - Pemisahan data dan saldo per akun: sudah melalui `scopeState`, `walletSetupsByOwner`, `guardOwnership`, dan filter `ownerUid` di `walletBalances`.
 - Data contoh: hanya dimuat pada akun kosong, ID stabil, metadata `isDemo`/`demoBatchId` pada semua entitas dan saldo awal, label Contoh pada layar terkait, dan penghapusan hanya menghapus batch contoh milik akun.
 - Kontras dan aksesibilitas: 30 rute x 2 tema pada 390px, sheet/dialog, layar auth, save error bar, panel data rusak, dan configuration error lulus pemeriksaan kontras otomatis WCAG AA; axe-core 4.14.1 (WCAG 2.0/2.1/2.2 A+AA) melaporkan 0 violation. Skip link memindahkan fokus ke `#main` tanpa mengubah rute. Audit manual dengan TalkBack dan perangkat Android fisik belum dilakukan.
+- Phase 5B: domain murni berada di `src/core/`, port di `src/application/ports.ts`, antrean commit serial di `src/application/commitQueue.ts`, adapter web di `src/infrastructure/web/`. Token tema universal di `src/core/theme/tokens.ts` sinkron dengan `src/index.css` lewat `tests/tokens.test.ts`. Detail dan rollback ada di `PHASE5B_REPORT.md`.
 - Perbaikan tema: header datar Detail tugas tidak lagi memakai warna teks "on-hero" (sebelumnya judul tugas putih di atas latar putih pada tema terang).
 - Belum dikerjakan: migrasi React Native/Expo, APK Android, sinkronisasi Firestore, dan penjadwalan notifikasi pengingat.
 - Isolasi `localStorage` bukan batas keamanan terhadap pengguna dengan akses langsung ke penyimpanan browser perangkat.

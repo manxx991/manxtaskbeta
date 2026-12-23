@@ -1,4 +1,5 @@
-# ARCHITECTURE_AUDIT.md
+# ManxTask - Phase 5A/5B: Architecture Audit & Preparation
+# (Phase 5B sudah menyelesaikan Langkah 1-7; lihat PHASE5B_REPORT.md)
 
 Proyek: `D:\ManxTask`
 Tanggal: 23 Desember 2026
@@ -390,3 +391,19 @@ Prioritas: P0 = risiko kehilangan data, kebocoran akun, salah saldo; P1 = mengha
 
 - Klasifikasi portabilitas berdasarkan pembacaan source dan simulasi browser; belum ada runtime React Native/Expo yang tersedia, sehingga perilaku `Intl`, `crypto.randomUUID`, dan persistensi Firebase di Hermes belum diuji.
 - Hasil pengujian sebelumnya tetap berlaku untuk commit baseline ini; baseline verification dijalankan ulang pada bagian 12. Hasil lama tidak dipakai otomatis untuk perubahan setelah commit ini.
+
+## 8. Pembaruan setelah Phase 5B
+
+Audit di atas adalah kondisi baseline `9c6d0f0`. Phase 5B mengimplementasikan Langkah 1-7 pada `PHASE5_IMPLEMENTATION_PLAN.md`; bukti lengkap ada di `PHASE5B_REPORT.md`.
+
+Perubahan yang menjawab temuan audit:
+- Domain murni sudah berada di `src/core/` (23 file) dan bebas dari React/DOM/Firebase/localStorage/`import.meta.env`; `src/application/` (2 file) hanya bergantung pada `src/core/`.
+- Adapter web dipindah ke `src/infrastructure/web/`: `storageRepository.ts` (load/save/migrasi/backup + `webStorageRepository`), `keyValueStore.ts`, `router.ts`, `auth/{index,firebase,preview}.ts`.
+- `planCommit` murni dipisahkan dari persistensi (`src/core/commit.ts`); `CommitQueue` (`src/application/commitQueue.ts`) menyediakan serialisasi commit, generation sesi, retry berbasis intent, dan guard data rusak. 13 skenario concurrency wajib lulus di `tests/phase5b.test.ts`.
+- `StorageRepository` + `KeyValueStore` port ada di `src/application/ports.ts`; web memakai `localStorage`, preview auth memakai `KeyValueStore`, sehingga shared core tidak menyentuh storage browser.
+- Workflow aplikasi diekstrak ke 7 file command builder di `src/core/commands/`.
+- Token universal: `typography` dan `elevation` ditambahkan ke `src/core/theme/tokens.ts`; `tests/tokens.test.ts` memastikan `tokens.ts` dan `src/index.css` tidak drift.
+- Pemeriksaan batas otomatis: `scripts/check-boundaries.mjs` (49 file TS/TSX, 0 siklus; terdaftar di `npm test`).
+- Matrix portabilitas terbaru: 25 REUSABLE, 4 ADAPTABLE, 6 WEB_ONLY, 14 REWRITE_REQUIRED (+1 CSS web-only) dari 49 file TS/TSX. Rincian per file ada di `PHASE5B_REPORT.md` bagian 6.
+- TD-01, TD-02, TD-03, TD-05, TD-06, TD-09, TD-17 selesai; TD-04 (persistensi Firebase native), TD-07, TD-08 (sisa), TD-10, TD-11, TD-12, TD-13, TD-14, TD-15, TD-16, TD-18, TD-19 (sisa), TD-20, TD-21 masih terbuka. Daftar lengkap di `PHASE5B_REPORT.md` bagian 12.
+- Seluruh NOT TESTED Phase 4 (Firebase produksi, Google Sign-In, Firestore Rules/sync, notifikasi Android, TalkBack, perangkat fisik, lint) tetap NOT TESTED.
