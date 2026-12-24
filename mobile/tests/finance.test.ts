@@ -279,7 +279,7 @@ test('batas bulan dan tahun: Desember vs Januari, shiftMonth', () => {
     type: 'expense',
     amountMinor: 40_000,
     occurredAt: jan1,
-    paymentType: 'cashless',
+    paymentType: 'cash',
   });
 
   assert.equal(transactionsOfMonth(state, '2026-12').length, 1);
@@ -296,7 +296,13 @@ test('batas bulan dan tahun: Desember vs Januari, shiftMonth', () => {
 });
 
 test('sorting, grouping, filter transfer/income/expense konsisten', () => {
-  let state = emptyState;
+  let state = commit(emptyState, (current) =>
+    saveOpeningBalance(current, UID_A, {
+      openingCash: 100_000,
+      openingCashless: 0,
+      startDate: '2026-12-23',
+    }),
+  );
   state = addTx(state, 'tx-morning', {
     type: 'expense',
     amountMinor: 10_000,
@@ -315,13 +321,6 @@ test('sorting, grouping, filter transfer/income/expense konsisten', () => {
     occurredAt: '2026-12-24T09:00:00.000Z',
     paymentType: 'cash',
   });
-  state = commit(state, (current) =>
-    saveOpeningBalance(current, UID_A, {
-      openingCash: 100_000,
-      openingCashless: 0,
-      startDate: '2026-12-24',
-    }),
-  );
   state = commit(state, (current) =>
     transferWallet(
       current,
@@ -431,7 +430,7 @@ test('ownership isolation: riwayat, detail, dan saldo hanya milik akun aktif', (
 });
 
 test('invalid transaction detail: id tidak dikenal, kosong, atau terhapus', () => {
-  const state = addTx(emptyState, 'tx-1', { amountMinor: 10_000 });
+  const state = addTx(emptyState, 'tx-1', { type: 'income', amountMinor: 10_000 });
   assert.equal(findFinanceDetail(state, undefined, UID_A), null);
   assert.equal(findFinanceDetail(state, 'tidak-ada', UID_A), null);
   assert.equal(findFinanceDetail(state, 'tx-1', null), null);

@@ -1,7 +1,7 @@
 import type { AppState, PaymentType } from '../types';
 import { withWalletSetup } from '../demo';
-import { walletBalances } from '../finance';
-import { validateTransfer } from '../money';
+import { assertWalletProjection, walletBalances } from '../finance';
+import { MAX_AMOUNT_MINOR, validateTransfer } from '../money';
 import { upsertById } from '../upsert';
 import { DomainRuleError } from '../errors';
 
@@ -20,11 +20,24 @@ export interface TransferInput {
 
 /** Saldo awal disimpan per pemilik; identitas batch contoh dipertahankan oleh withWalletSetup. */
 export function saveOpeningBalance(state: AppState, ownerUid: string, input: OpeningBalanceInput): AppState {
-  return withWalletSetup(state, ownerUid, {
+  for (const [label, value] of [
+    ['Cash', input.openingCash],
+    ['Cashless', input.openingCashless],
+  ] as const) {
+    if (!Number.isFinite(value) || !Number.isSafeInteger(value) || value < 0) {
+      throw new DomainRuleError(`Saldo awal ${label} harus angka bulat 0 atau lebih`);
+    }
+    if (value > MAX_AMOUNT_MINOR) {
+      throw new DomainRuleError('Nominal melebihi batas 1.000.000.000.000');
+    }
+  }
+  const next = withWalletSetup(state, ownerUid, {
     openingCash: input.openingCash,
     openingCashless: input.openingCashless,
     startDate: input.startDate,
   });
+  assertWalletProjection(state, next, ownerUid);
+  return next;
 }
 
 /**

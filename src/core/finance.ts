@@ -1,5 +1,7 @@
 import type { AppState, Budget, Category, MoneyTransaction, PaymentType } from './types';
 import { emptyWalletSetup } from './types';
+import { formatIdr } from './money';
+import { DomainRuleError } from './errors';
 
 function inMonth(iso: string, yearMonth: string): boolean {
   const d = new Date(iso);
@@ -49,6 +51,24 @@ export function balanceOf(state: AppState, uid: string | null = state.currentUse
 }
 
 export const walletLabel: Record<PaymentType, string> = { cash: 'Cash', cashless: 'Cashless' };
+
+/**
+ * Validates that a projected state keeps both wallets in the active owner's account
+ * valid (non-negative and safe integer). Used by transaction commands before writing.
+ * Throws DomainRuleError with a user-facing Indonesian message on violation.
+ */
+export function assertWalletProjection(base: AppState, next: AppState, uid: string): void {
+  const before = walletBalances(base, uid);
+  const after = walletBalances(next, uid);
+  for (const key of ['cash', 'cashless'] as const) {
+    if (!Number.isSafeInteger(after[key])) {
+      throw new DomainRuleError(`Saldo ${walletLabel[key]} melebihi batas angka yang didukung`);
+    }
+    if (after[key] < 0) {
+      throw new DomainRuleError(`Saldo ${walletLabel[key]} tidak cukup (${formatIdr(before[key])})`);
+    }
+  }
+}
 
 export function budgetFor(state: AppState, yearMonth: string): Budget | undefined {
   return alive(state.budgets).find((b) => b.periodYearMonth === yearMonth);

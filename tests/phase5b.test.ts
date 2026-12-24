@@ -374,6 +374,7 @@ test('transactionCommands: buat, ubah, hapus transaksi memperbarui saldo', () =>
 
 test('transactionCommands: kategori dipakai diarsipkan, tidak dipakai dihapus, arsip dipulihkan', () => {
   let state = accountState(A, 'Akun A');
+  state.walletSetupsByOwner = { [A]: { openingCash: 100_000, openingCashless: 0 } };
   state = createCategory(state, A, 'cat-1', { name: ' Makan ', transactionType: 'expense' }, TS);
   assert.equal(state.categories[0].name, 'Makan');
   state = updateCategory(state, 'cat-1', { name: 'Makan siang', transactionType: 'expense' }, '2026-12-23T00:00:00.000Z');
@@ -562,7 +563,9 @@ function addTransfer(draftId: string, amountMinor: number) {
 
 test('concurrency 1-2: dua commit bersamaan diserialkan dan dua transaksi ber-ID beda tidak saling menimpa', async () => {
   const storage = createControlledStorage();
-  const queue = makeQueue(accountState(A, 'Akun A'), storage.save);
+  const initial = accountState(A, 'Akun A');
+  initial.walletSetupsByOwner = { [A]: { openingCash: 100_000, openingCashless: 0 } };
+  const queue = makeQueue(initial, storage.save);
 
   const p1 = queue.commit(addTransaction('tx-1', 10_000, 'expense'));
   const p2 = queue.commit(addTransaction('tx-2', 5_000, 'income'));
