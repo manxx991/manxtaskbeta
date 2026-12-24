@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { formatDateShort, formatTime, isOverdue } from '@manxtask/core/format';
 import type { Priority, TaskStatus } from '@manxtask/core/types';
 import { useTheme } from '@/theme';
+import { taskPriorityLabel, taskPriorityTone } from '@/features/tasks/taskState';
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
 import { StatusTag } from './StatusTag';
@@ -17,16 +18,6 @@ export interface TaskRowProps {
   disabled?: boolean;
   onToggle: () => void;
   onOpen?: () => void;
-}
-
-function priorityLabel(priority: Priority): string {
-  return priority.charAt(0).toUpperCase() + priority.slice(1);
-}
-
-function priorityTone(priority: Priority): 'neutral' | 'primary' | 'warning' {
-  if (priority === 'tinggi') return 'warning';
-  if (priority === 'sedang') return 'primary';
-  return 'neutral';
 }
 
 /**
@@ -86,7 +77,7 @@ export function TaskRow({
 
       <Pressable
         accessibilityRole={onOpen ? 'button' : undefined}
-        accessibilityLabel={onOpen ? `${title}, buka daftar tugas` : undefined}
+        accessibilityLabel={onOpen ? `${title}, buka detail tugas` : undefined}
         disabled={!onOpen}
         onPress={onOpen}
         style={({ pressed }) => [
@@ -110,7 +101,7 @@ export function TaskRow({
             {title}
           </AppText>
           {overdue ? <StatusTag label="Terlambat" tone="danger" /> : null}
-          <StatusTag label={priorityLabel(priority)} tone={priorityTone(priority)} />
+          <StatusTag label={taskPriorityLabel(priority)} tone={taskPriorityTone(priority)} />
           {isDemo ? <StatusTag label="Contoh" /> : null}
         </View>
         <AppText variant="bodySm" color="secondary">

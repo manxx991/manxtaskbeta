@@ -1,17 +1,8 @@
-import { useRouter } from 'expo-router';
-import { AppCard, AppText, ScreenContainer } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
+import { TaskForm } from '@/features/tasks/TaskForm';
 
 export default function NewTaskScreen() {
-  const router = useRouter();
-  return (
-    <ScreenContainer title="Tambah tugas" onBack={() => router.back()}>
-      <AppCard>
-        <AppText variant="titleMd">Formulir tambah tugas</AppText>
-        <AppText variant="bodySm" color="secondary">
-          Belum diimplementasikan. Formulir tugas dijadwalkan pada milestone M3 (menunggu
-          persetujuan).
-        </AppText>
-      </AppCard>
-    </ScreenContainer>
-  );
+  const params = useLocalSearchParams<{ id?: string }>();
+  const id = typeof params.id === 'string' && params.id.length > 0 ? params.id : undefined;
+  return <TaskForm taskId={id} />;
 }

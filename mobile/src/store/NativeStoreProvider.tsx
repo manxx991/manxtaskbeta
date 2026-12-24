@@ -18,7 +18,10 @@ import { CommitQueue } from '@manxtask/application/commitQueue';
 import type { IdGenerator, StorageRepository } from '@manxtask/application/ports';
 import { nativeIdGenerator } from '@/platform/idGenerator';
 import { createDevelopmentAuth } from '@/platform/memoryAuth';
-import { createMemoryStorageRepository } from '@/platform/memoryStorageRepository';
+import {
+  createMemoryStorageRepository,
+  type MemoryStorageRepository,
+} from '@/platform/memoryStorageRepository';
 
 export type SaveOutcome = 'saved' | 'failed';
 
@@ -42,6 +45,8 @@ export interface NativeStoreValue {
   dismissError: () => void;
   seedDemo: () => Promise<{ ok: boolean; message: string }>;
   removeDemo: () => Promise<{ ok: boolean; message: string }>;
+  /** Development fixture: next repository.save call fails once (memory adapter only). */
+  simulateNextSaveFailure: () => void;
 }
 
 const NativeStoreContext = createContext<NativeStoreValue | null>(null);
@@ -255,6 +260,11 @@ export function NativeStoreProvider({
     globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
   }, []);
 
+  const simulateNextSaveFailure = useCallback(() => {
+    const memoryRepository = repository as Partial<MemoryStorageRepository>;
+    memoryRepository.failNextSave?.(1);
+  }, [repository]);
+
   const state = useMemo(() => scopeState(raw, uid), [raw, uid]);
   const user = useMemo(() => activeUser(raw, uid), [raw, uid]);
   const hasDemoData = useMemo(() => (uid ? hasDemo(raw, uid) : false), [raw, uid]);
@@ -282,8 +292,9 @@ export function NativeStoreProvider({
       },
       seedDemo: loadDemo,
       removeDemo: dropDemo,
+      simulateNextSaveFailure,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, commitInternal, update, retrySave, notify, loadDemo, dropDemo],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, commitInternal, update, retrySave, notify, loadDemo, dropDemo, simulateNextSaveFailure],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;

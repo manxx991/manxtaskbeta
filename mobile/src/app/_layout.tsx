@@ -47,6 +47,7 @@ function RootNavigator() {
       >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="taskDetail" />
         <Stack.Screen name="new/task" />
         <Stack.Screen name="new/class" />
         <Stack.Screen name="new/transaction" />

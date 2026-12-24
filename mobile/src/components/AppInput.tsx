@@ -5,6 +5,7 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '@/theme';
@@ -19,6 +20,7 @@ export interface AppInputProps extends Omit<TextInputProps, 'style'> {
   disabled?: boolean;
   rightAccessory?: ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
+  inputStyle?: StyleProp<TextStyle>;
 }
 
 export function AppInput({
@@ -30,6 +32,7 @@ export function AppInput({
   disabled = false,
   rightAccessory,
   containerStyle,
+  inputStyle,
   onFocus,
   onBlur,
   ...rest
@@ -82,6 +85,7 @@ export function AppInput({
               fontSize: typography.bodyMd.fontSize,
               lineHeight: typography.bodyMd.lineHeight,
             },
+            inputStyle,
           ]}
         />
         {rightAccessory ? <View style={styles.accessory}>{rightAccessory}</View> : null}

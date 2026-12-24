@@ -31,7 +31,8 @@ import {
   monthLabel,
   timeKey,
 } from '@manxtask/core/format';
-import { activeTasks, classesForDay, nextClass, sortTasks } from '@manxtask/core/study';
+import { activeTasks, classesForDay, nextClass } from '@manxtask/core/study';
+import { homeUpcomingTasks } from '@/features/tasks/taskState';
 import type { Task } from '@manxtask/core/types';
 
 function Metric({ label, value }: { label: string; value: string }) {
@@ -76,9 +77,7 @@ export default function HomeScreen() {
   const usage = budgetUsage(state, ym);
   const following = nextClass(state, now);
   const allActiveTasks = activeTasks(state);
-  const upcoming = sortTasks(allActiveTasks)
-    .filter((task) => task.status === 'belum')
-    .slice(0, 3);
+  const upcoming = homeUpcomingTasks(state);
   const todayClasses = classesForDay(state, now.getDay()).filter(
     (item) => item.startLocalTime >= timeKey(now),
   );
@@ -250,7 +249,7 @@ export default function HomeScreen() {
                       subject={task.subjectId ? subjectName(state, task.subjectId) : undefined}
                       isDemo={task.isDemo}
                       onToggle={() => void completeTask(task)}
-                      onOpen={() => router.navigate('/tasks')}
+                      onOpen={() => router.push(`/taskDetail?id=${encodeURIComponent(task.id)}`)}
                     />
                   ))}
                 </View>

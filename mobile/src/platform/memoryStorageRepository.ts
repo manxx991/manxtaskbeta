@@ -4,6 +4,8 @@ import { emptyState, type AppState } from '@manxtask/core/types';
 export interface MemoryStorageRepository extends StorageRepository {
   peek(): AppState | null;
   saveCalls(): number;
+  /** Development fixture: make the next N save calls return false. */
+  failNextSave(count?: number): void;
 }
 
 /**
@@ -13,6 +15,7 @@ export interface MemoryStorageRepository extends StorageRepository {
 export function createMemoryStorageRepository(initial?: AppState): MemoryStorageRepository {
   let current: AppState | null = initial ? structuredClone(initial) : null;
   let saves = 0;
+  let pendingFailures = 0;
 
   return {
     async load(): Promise<LoadResult> {
@@ -34,6 +37,10 @@ export function createMemoryStorageRepository(initial?: AppState): MemoryStorage
       };
     },
     async save(state: AppState): Promise<boolean> {
+      if (pendingFailures > 0) {
+        pendingFailures -= 1;
+        return false;
+      }
       current = structuredClone(state);
       saves += 1;
       return true;
@@ -50,5 +57,8 @@ export function createMemoryStorageRepository(initial?: AppState): MemoryStorage
     },
     peek: () => (current ? structuredClone(current) : null),
     saveCalls: () => saves,
+    failNextSave: (count = 1) => {
+      pendingFailures += count;
+    },
   };
 }

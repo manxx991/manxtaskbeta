@@ -30,6 +30,7 @@ export default function SettingsScreen() {
     removeDemo,
     notify,
     saving,
+    simulateNextSaveFailure,
   } = useNativeStore();
   const { resolvedTheme, preference, colors, spacing } = useTheme();
   const [demoError, setDemoError] = useState<string | null>(null);
@@ -187,8 +188,25 @@ export default function SettingsScreen() {
         <AppCard>
           <AppText variant="titleMd">Diagnostik pengembangan</AppText>
           <AppText variant="bodySm" color="secondary">
-            Smoke test shared core dan komponen dasar hanya tersedia di development build.
+            Fixture dan smoke test hanya tersedia di development build.
           </AppText>
+          {isDevelopmentMemory ? (
+            <AppButton
+              label="Simulasikan gagal simpan berikutnya"
+              variant="secondary"
+              fullWidth
+              onPress={() => {
+                simulateNextSaveFailure();
+                notify('Fixture dev: simpan berikutnya akan gagal sekali');
+              }}
+            />
+          ) : null}
+          <AppButton
+            label="Buka detail tugas tidak ditemukan"
+            variant="secondary"
+            fullWidth
+            onPress={() => router.push('/taskDetail?id=tidak-ada')}
+          />
           <AppButton
             label="Buka smoke test core"
             variant="secondary"
