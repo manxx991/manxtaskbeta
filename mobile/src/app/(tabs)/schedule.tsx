@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import {
   AppButton,
   AppCard,
@@ -119,7 +119,12 @@ export default function ScheduleScreen() {
         />
       </View>
 
-      <View style={{ flexDirection: 'row', gap: spacing[1] }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityLabel="Pilih tanggal"
+        contentContainerStyle={{ gap: spacing[1], paddingHorizontal: 2 }}
+      >
         {week.map((date) => {
           const selected = isSameLocalDate(date, selectedDate);
           const today = isSameLocalDate(date, now);
@@ -133,7 +138,7 @@ export default function ScheduleScreen() {
               onPress={() => setSelectedDate(date)}
               style={({ pressed }) => [
                 {
-                  flex: 1,
+                  width: 56,
                   minHeight: 60,
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -157,7 +162,7 @@ export default function ScheduleScreen() {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
       <View
         style={{
