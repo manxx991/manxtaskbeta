@@ -93,7 +93,7 @@ export function AppButton({
       ) : icon ? (
         <View style={styles.icon}>{icon}</View>
       ) : null}
-      <AppText variant="labelLg" color={labelColor} numberOfLines={1} adjustsFontSizeToFit={false}>
+      <AppText variant="labelLg" color={labelColor}>
         {label}
       </AppText>
     </Pressable>

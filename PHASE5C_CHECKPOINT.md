@@ -67,7 +67,7 @@ Konsekuensi: build/run Android (emulator atau perangkat fisik) belum dapat dilak
 - Mobile `npx tsc --noEmit`: exit 0.
 - Mobile `npx expo-doctor`: 20/20 checks passed, exit 0.
 - Mobile `npx expo install --check`: Dependencies are up to date, exit 0.
-- Mobile `npx expo export --platform android`: exit 0, 1212 modules, `_expo/static/js/android/entry-49dd58d124ee86a0eeb82b9956e3c2fd.hbc` (2.7 MB).
+- Mobile `npx expo export --platform android`: exit 0, 1212 modules, `_expo/static/js/android/entry-ed5e68d6dd741e65a30f6e07ada52684.hbc` (2.7 MB).
 - Mobile Node harness (`scripts/smoke-node.ts`): 14/14 PASS, exit 0 (bukan bukti runtime Hermes).
 - Mobile `npm audit`: 3 moderate severity vulnerabilities (transitive `minimatch` via `@expo/fingerprint`/`expo`; fix requires breaking downgrade ke Expo 52), exit 1.
 - Android runtime (emulator/perangkat fisik): **BLOCKED / NOT TESTED**; tidak ada klaim PASS.
