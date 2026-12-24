@@ -6,12 +6,13 @@ export default function TasksScreen() {
       <AppCard>
         <AppText variant="titleMd">Daftar tugas</AppText>
         <AppText variant="bodySm" color="secondary">
-          Belum diimplementasikan pada Phase 5C. Layar ini hanya kerangka navigasi native.
+          Belum diimplementasikan. Daftar, filter, detail, dan formulir tugas dijadwalkan pada
+          milestone M3 (menunggu persetujuan).
         </AppText>
       </AppCard>
       <EmptyState
         title="Fitur tugas belum tersedia"
-        message="Daftar, detail, dan formulir tugas dikerjakan pada tahap berikutnya."
+        message="Fitur ini akan diimplementasikan pada M3 Phase 6A."
       />
     </ScreenContainer>
   );

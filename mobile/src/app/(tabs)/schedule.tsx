@@ -6,12 +6,13 @@ export default function ScheduleScreen() {
       <AppCard>
         <AppText variant="titleMd">Jadwal belajar</AppText>
         <AppText variant="bodySm" color="secondary">
-          Belum diimplementasikan pada Phase 5C. Layar ini hanya kerangka navigasi native.
+          Belum diimplementasikan. Agenda harian/mingguan, detail, dan formulir jadwal dijadwalkan
+          pada milestone M3 (menunggu persetujuan).
         </AppText>
       </AppCard>
       <EmptyState
         title="Fitur jadwal belum tersedia"
-        message="Agenda mingguan dan formulir jadwal dikerjakan pada tahap berikutnya."
+        message="Fitur ini akan diimplementasikan pada M3 Phase 6A."
       />
     </ScreenContainer>
   );

@@ -1,32 +1,106 @@
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppButton,
   AppCard,
   AppText,
+  ErrorState,
   ScreenContainer,
+  StatusTag,
   ThemeSwitcher,
 } from '@/components';
 import { useNativeStore } from '@/store/NativeStoreProvider';
 import { useTheme } from '@/theme';
 
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'M';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
 export default function SettingsScreen() {
   const router = useRouter();
-  const { user, isDevelopmentMemory } = useNativeStore();
-  const { resolvedTheme, preference } = useTheme();
+  const {
+    user,
+    isDevelopmentMemory,
+    hasDemoData,
+    seedDemo,
+    removeDemo,
+    notify,
+    saving,
+  } = useNativeStore();
+  const { resolvedTheme, preference, colors, spacing } = useTheme();
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const [demoBusy, setDemoBusy] = useState(false);
+
+  const name = user?.displayName ?? 'Pengguna';
+
+  const runDemoAction = async (mode: 'seed' | 'remove') => {
+    setDemoError(null);
+    setDemoBusy(true);
+    try {
+      const result = mode === 'seed' ? await seedDemo() : await removeDemo();
+      if (!result.ok) setDemoError(result.message);
+      else notify(result.message);
+    } finally {
+      setDemoBusy(false);
+    }
+  };
+
+  const confirmSeed = () => {
+    Alert.alert(
+      'Muat data contoh?',
+      'Data contoh hanya dimuat pada akun kosong: 2 pelajaran, 2 jadwal, 2 tugas, 3 kategori, 3 transaksi, 1 anggaran, serta saldo awal Cash Rp250.000 dan Cashless Rp600.000. Saldo awal yang sudah terisi tidak ditimpa.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Muat data contoh', onPress: () => void runDemoAction('seed') },
+      ],
+    );
+  };
+
+  const confirmRemove = () => {
+    Alert.alert(
+      'Hapus data contoh?',
+      'Semua entri bertanda Contoh milik akun ini akan dihapus, termasuk saldo awal contoh. Data pribadi tidak dihapus.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus data contoh',
+          style: 'destructive',
+          onPress: () => void runDemoAction('remove'),
+        },
+      ],
+    );
+  };
 
   return (
     <ScreenContainer title="Profil dan pengaturan" onBack={() => router.back()}>
       <AppCard>
-        <AppText variant="titleMd">Akun pengembangan</AppText>
-        <AppText variant="bodySm" color="secondary">
-          Nama: {user?.displayName ?? '-'}
-        </AppText>
-        <AppText variant="bodySm" color="secondary">
-          Email: {user?.email || '-'}
-        </AppText>
-        <AppText variant="bodySm" color="muted">
-          Autentikasi: memory adapter (development), belum memeriksa kata sandi.
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: 28,
+              backgroundColor: colors.primary,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <AppText variant="titleMd" color="onPrimary">
+              {initials(name)}
+            </AppText>
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+            <AppText variant="titleMd">{name}</AppText>
+            <AppText variant="bodySm" color="secondary">
+              {user?.email || 'Belum masuk'}
+            </AppText>
+            <StatusTag label="Akun pengembangan" tone="warning" />
+          </View>
+        </View>
       </AppCard>
 
       <AppCard>
@@ -37,11 +111,83 @@ export default function SettingsScreen() {
         <ThemeSwitcher />
       </AppCard>
 
+      <AppCard>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing[2],
+            flexWrap: 'wrap',
+          }}
+        >
+          <AppText variant="titleMd" style={{ flexGrow: 1 }}>
+            Data contoh
+          </AppText>
+          <StatusTag
+            label={hasDemoData ? 'Aktif' : 'Kosong'}
+            tone={hasDemoData ? 'success' : 'neutral'}
+          />
+        </View>
+        <AppText variant="bodySm" color="secondary">
+          Memakai generator data contoh shared core. Setiap entri diberi tanda Contoh dan hanya
+          dimuat pada akun kosong.
+        </AppText>
+        {demoError ? (
+          <ErrorState
+            title="Data contoh gagal diproses"
+            message={demoError}
+            dismissLabel="Tutup"
+            onDismiss={() => setDemoError(null)}
+          />
+        ) : null}
+        {hasDemoData ? (
+          <AppButton
+            label="Hapus data contoh"
+            variant="destructive"
+            fullWidth
+            loading={demoBusy}
+            disabled={saving}
+            onPress={confirmRemove}
+          />
+        ) : (
+          <AppButton
+            label="Muat data contoh"
+            variant="primary"
+            fullWidth
+            loading={demoBusy}
+            disabled={saving}
+            onPress={confirmSeed}
+          />
+        )}
+        <AppText variant="bodySm" color="muted">
+          Data contoh berisi 13 entri + saldo awal dan tersimpan di memori development sampai
+          aplikasi ditutup.
+        </AppText>
+      </AppCard>
+
+      {isDevelopmentMemory ? (
+        <AppCard>
+          <AppText variant="labelMd" color="warning">
+            Penyimpanan: memory adapter (development)
+          </AppText>
+          <AppText variant="bodySm" color="secondary">
+            Data tidak persisten dan hilang saat aplikasi ditutup. Bukan mode offline persisten.
+            SQLite belum diimplementasikan.
+          </AppText>
+          {saving ? (
+            <AppText variant="bodySm" color="muted">
+              Menyimpan perubahan…
+            </AppText>
+          ) : null}
+        </AppCard>
+      ) : null}
+
       {__DEV__ ? (
         <AppCard>
           <AppText variant="titleMd">Diagnostik pengembangan</AppText>
           <AppText variant="bodySm" color="secondary">
-            Smoke test shared core hanya tersedia di development build.
+            Smoke test shared core dan komponen dasar hanya tersedia di development build.
           </AppText>
           <AppButton
             label="Buka smoke test core"
@@ -52,16 +198,9 @@ export default function SettingsScreen() {
         </AppCard>
       ) : null}
 
-      {isDevelopmentMemory ? (
-        <AppCard>
-          <AppText variant="labelMd" color="warning">
-            Penyimpanan: memory adapter
-          </AppText>
-          <AppText variant="bodySm" color="secondary">
-            Data tidak persisten dan hilang saat aplikasi ditutup. Bukan mode offline.
-          </AppText>
-        </AppCard>
-      ) : null}
+      <AppText variant="labelSm" color="muted" align="center">
+        ManxTask 0.1.0 • Mode pengembangan lokal (memory)
+      </AppText>
     </ScreenContainer>
   );
 }

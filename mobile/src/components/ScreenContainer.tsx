@@ -12,6 +12,7 @@ import { useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { DevModeBanner } from './DevModeBanner';
 import { IconButton } from './IconButton';
+import { StoreStatusBanner } from './StoreStatusBanner';
 
 export interface ScreenContainerProps {
   title?: string;
@@ -19,6 +20,8 @@ export interface ScreenContainerProps {
   headerRight?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
+  /** Set false only when rendered outside NativeStoreProvider (production guard). */
+  storeStatus?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
 }
 
@@ -32,6 +35,7 @@ export function ScreenContainer({
   headerRight,
   children,
   scroll = true,
+  storeStatus = true,
   contentStyle,
 }: ScreenContainerProps) {
   const { colors, spacing } = useTheme();
@@ -78,10 +82,14 @@ export function ScreenContainer({
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[contentPadding, styles.content, contentStyle]}
         >
+          {storeStatus ? <StoreStatusBanner /> : null}
           {children}
         </ScrollView>
       ) : (
-        <View style={[contentPadding, styles.flex, contentStyle]}>{children}</View>
+        <View style={[contentPadding, styles.flex, contentStyle]}>
+          {storeStatus ? <StoreStatusBanner /> : null}
+          {children}
+        </View>
       )}
     </SafeAreaView>
   );

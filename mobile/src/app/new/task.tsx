@@ -8,7 +8,8 @@ export default function NewTaskScreen() {
       <AppCard>
         <AppText variant="titleMd">Formulir tambah tugas</AppText>
         <AppText variant="bodySm" color="secondary">
-          Belum diimplementasikan pada Phase 5C. Formulir tugas dikerjakan pada tahap berikutnya.
+          Belum diimplementasikan. Formulir tugas dijadwalkan pada milestone M3 (menunggu
+          persetujuan).
         </AppText>
       </AppCard>
     </ScreenContainer>

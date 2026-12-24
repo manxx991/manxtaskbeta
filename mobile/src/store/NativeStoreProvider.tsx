@@ -11,6 +11,7 @@ import {
 import { activeUser, scopeState } from '@manxtask/core/access';
 import { nowIso } from '@manxtask/core/id';
 import { STORAGE_ERROR, type CommitResult, type Mutate } from '@manxtask/core/commit';
+import { hasDemo, removeDemo as removeDemoPlan, seedDemo as seedDemoPlan } from '@manxtask/core/demo';
 import type { AuthAdapter, AuthUser } from '@manxtask/core/auth/types';
 import { emptyState, type AppState, type User } from '@manxtask/core/types';
 import { CommitQueue } from '@manxtask/application/commitQueue';
@@ -33,10 +34,14 @@ export interface NativeStoreValue {
   snackbar: string | null;
   /** true when the default in-memory development repository is active. */
   isDevelopmentMemory: boolean;
+  hasDemoData: boolean;
   commit: (mutate: Mutate) => Promise<CommitResult>;
   update: (mutate: Mutate) => Promise<SaveOutcome>;
+  retrySave: () => Promise<SaveOutcome>;
   notify: (message: string) => void;
   dismissError: () => void;
+  seedDemo: () => Promise<{ ok: boolean; message: string }>;
+  removeDemo: () => Promise<{ ok: boolean; message: string }>;
 }
 
 const NativeStoreContext = createContext<NativeStoreValue | null>(null);
@@ -198,6 +203,53 @@ export function NativeStoreProvider({
     [commitInternal],
   );
 
+  const retrySave = useCallback(async (): Promise<SaveOutcome> => {
+    const queue = queueRef.current;
+    if (!queue) return 'failed';
+    savingCount.current += 1;
+    setSaving(true);
+    try {
+      const { outcome, result } = await queue.retry();
+      if (outcome === 'saved') {
+        publishRaw(queue.getRaw());
+        setLastError(null);
+      } else {
+        setLastError(result.error ?? queue.getLastError() ?? STORAGE_ERROR);
+      }
+      return outcome;
+    } finally {
+      savingCount.current -= 1;
+      if (savingCount.current === 0) setSaving(false);
+    }
+  }, [publishRaw]);
+
+  const loadDemo = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    const queue = queueRef.current;
+    const owner = uidRef.current;
+    if (!queue) return { ok: false, message: 'Data belum selesai dimuat. Coba lagi sebentar.' };
+    if (!owner) return { ok: false, message: 'Masuk dulu sebelum memuat data contoh.' };
+    const plan = seedDemoPlan(queue.getRaw(), owner, new Date());
+    if (!plan.ok) return { ok: false, message: plan.reason };
+    const result = await commitInternal(() => plan.state);
+    if (!result.ok) return { ok: false, message: result.error ?? 'Data contoh gagal disimpan.' };
+    return {
+      ok: true,
+      message: 'Data contoh dimuat ke akun ini. Semua entri bertanda Contoh dan bisa dihapus lagi.',
+    };
+  }, [commitInternal]);
+
+  const dropDemo = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    const queue = queueRef.current;
+    const owner = uidRef.current;
+    if (!queue) return { ok: false, message: 'Data belum selesai dimuat. Coba lagi sebentar.' };
+    if (!owner) return { ok: false, message: 'Masuk dulu untuk menghapus data contoh.' };
+    const plan = removeDemoPlan(queue.getRaw(), owner);
+    if (plan.removed === 0) return { ok: false, message: 'Tidak ada data contoh di akun ini.' };
+    const result = await commitInternal(() => plan.state);
+    if (!result.ok) return { ok: false, message: result.error ?? 'Data contoh gagal dihapus.' };
+    return { ok: true, message: `${plan.removed} entri contoh dihapus dari akun ini.` };
+  }, [commitInternal]);
+
   const notify = useCallback((message: string) => {
     setSnackbar(message);
     globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
@@ -205,6 +257,7 @@ export function NativeStoreProvider({
 
   const state = useMemo(() => scopeState(raw, uid), [raw, uid]);
   const user = useMemo(() => activeUser(raw, uid), [raw, uid]);
+  const hasDemoData = useMemo(() => (uid ? hasDemo(raw, uid) : false), [raw, uid]);
 
   const value = useMemo<NativeStoreValue>(
     () => ({
@@ -218,15 +271,19 @@ export function NativeStoreProvider({
       lastError,
       snackbar,
       isDevelopmentMemory,
+      hasDemoData,
       commit: commitInternal,
       update,
+      retrySave,
       notify,
       dismissError: () => {
         setLastError(null);
         queueRef.current?.clearError();
       },
+      seedDemo: loadDemo,
+      removeDemo: dropDemo,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, commitInternal, update, notify],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, commitInternal, update, retrySave, notify, loadDemo, dropDemo],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;
@@ -236,4 +293,13 @@ export function useNativeStore(): NativeStoreValue {
   const value = useContext(NativeStoreContext);
   if (!value) throw new Error('useNativeStore dipakai di luar NativeStoreProvider');
   return value;
+}
+
+export function useNow(intervalMs = 30_000): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = globalThis.setInterval(() => setNow(new Date()), intervalMs);
+    return () => globalThis.clearInterval(id);
+  }, [intervalMs]);
+  return now;
 }

@@ -6,13 +6,17 @@ import { NativeStoreProvider, useNativeStore } from '@/store/NativeStoreProvider
 import { ThemeProvider, useTheme } from '@/theme';
 
 function ProductionGuard() {
+  const { resolvedTheme } = useTheme();
   return (
-    <ScreenContainer title="ManxTask">
-      <ErrorState
-        title="Mode pengembangan tidak tersedia"
-        message="Build produksi ini belum memiliki adapter autentikasi dan penyimpanan produksi. Adapter memory hanya untuk development dan tidak memeriksa kata sandi."
-      />
-    </ScreenContainer>
+    <>
+      <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
+      <ScreenContainer title="ManxTask" storeStatus={false}>
+        <ErrorState
+          title="Mode pengembangan tidak tersedia"
+          message="Build produksi ini belum memiliki adapter autentikasi dan penyimpanan produksi. Adapter memory hanya untuk development dan tidak memeriksa kata sandi."
+        />
+      </ScreenContainer>
+    </>
   );
 }
 

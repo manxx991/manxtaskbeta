@@ -8,7 +8,8 @@ export default function NewClassScreen() {
       <AppCard>
         <AppText variant="titleMd">Formulir tambah jadwal</AppText>
         <AppText variant="bodySm" color="secondary">
-          Belum diimplementasikan pada Phase 5C. Formulir jadwal dikerjakan pada tahap berikutnya.
+          Belum diimplementasikan. Formulir jadwal dijadwalkan pada milestone M3 (menunggu
+          persetujuan).
         </AppText>
       </AppCard>
     </ScreenContainer>

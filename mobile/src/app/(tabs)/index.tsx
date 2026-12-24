@@ -1,65 +1,405 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { AppButton, AppCard, AppText, IconButton, ScreenContainer } from '@/components';
-import { useNativeStore } from '@/store/NativeStoreProvider';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  AppCard,
+  AppText,
+  DevModeBanner,
+  ProgressBar,
+  SectionHeader,
+  StatusTag,
+  StoreStatusBanner,
+  TaskRow,
+} from '@/components';
+import { useNativeStore, useNow } from '@/store/NativeStoreProvider';
 import { useTheme } from '@/theme';
+import { toggleTaskDone } from '@manxtask/core/commands/taskCommands';
+import {
+  balanceOf,
+  budgetUsage,
+  subjectName,
+  sumByType,
+  transactionsOfMonth,
+  walletBalances,
+} from '@manxtask/core/finance';
+import {
+  formatDateLong,
+  formatRupiah,
+  greeting,
+  monthKey,
+  monthLabel,
+  timeKey,
+} from '@manxtask/core/format';
+import { activeTasks, classesForDay, nextClass, sortTasks } from '@manxtask/core/study';
+import type { Task } from '@manxtask/core/types';
+
+function Metric({ label, value }: { label: string; value: string }) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ minWidth: 130, flexGrow: 1, gap: spacing[1] }}>
+      <AppText variant="bodySm" color="secondary">
+        {label}
+      </AppText>
+      <AppText variant="titleMd">{value}</AppText>
+    </View>
+  );
+}
+
+function WalletLine({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <AppText variant="bodySm" color="secondary">
+        {label}
+      </AppText>
+      <AppText variant="labelLg">{value}</AppText>
+    </View>
+  );
+}
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { user, isDevelopmentMemory } = useNativeStore();
-  const { resolvedTheme, preference } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const now = useNow(30_000);
+  const { state, user, update, notify, hasDemoData } = useNativeStore();
+  const { colors, spacing, radius } = useTheme();
+  const horizontal = width < 360 ? spacing[4] : spacing[5];
+
+  const name = user?.displayName ?? 'Pengguna';
+  const ym = monthKey(now);
+  const txs = transactionsOfMonth(state, ym);
+  const wallets = walletBalances(state);
+  const totalBalance = balanceOf(state);
+  const income = sumByType(txs, 'income');
+  const expense = sumByType(txs, 'expense');
+  const usage = budgetUsage(state, ym);
+  const following = nextClass(state, now);
+  const allActiveTasks = activeTasks(state);
+  const upcoming = sortTasks(allActiveTasks)
+    .filter((task) => task.status === 'belum')
+    .slice(0, 3);
+  const todayClasses = classesForDay(state, now.getDay()).filter(
+    (item) => item.startLocalTime >= timeKey(now),
+  );
+  const followingName = following ? subjectName(state, following.subjectId) ?? 'Kelas' : '';
+  const hasFinanceActivity =
+    state.transactions.length > 0 ||
+    state.transfers.length > 0 ||
+    state.budgets.length > 0 ||
+    Object.keys(state.walletSetupsByOwner).length > 0;
+
+  async function completeTask(task: Task) {
+    const result = await update((current) =>
+      toggleTaskDone(current, task.id, new Date().toISOString()),
+    );
+    if (result === 'saved') notify(`"${task.title}" ditandai selesai`);
+  }
 
   return (
-    <ScreenContainer
-      title="Beranda"
-      headerRight={
-        <IconButton
-          iconName="settings-outline"
-          accessibilityLabel="Profil dan pengaturan"
-          onPress={() => router.push('/settings')}
-        />
-      }
-    >
-      <AppCard>
-        <AppText variant="titleMd">Halo, {user?.displayName ?? 'Pengguna'}</AppText>
-        <AppText variant="bodySm" color="secondary">
-          Fondasi native Phase 5C sudah berjalan. Fitur produk belum diimplementasikan pada tahap ini.
-        </AppText>
-      </AppCard>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: spacing[12] }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View
+          style={{
+            backgroundColor: colors.heroStart,
+            backgroundImage: `linear-gradient(180deg, ${colors.heroStart} 0%, ${colors.heroEnd} 100%)`,
+            paddingTop: insets.top + spacing[8],
+            paddingBottom: spacing[12],
+            paddingHorizontal: horizontal,
+          }}
+        >
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 390,
+              alignSelf: 'center',
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              gap: spacing[3],
+            }}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <AppText variant="bodySm" color="onHeroMuted">
+                {formatDateLong(now)}
+              </AppText>
+              <AppText variant="headlineLg" color="onHero" style={{ marginTop: 2 }}>
+                {greeting(now)}, {name}
+              </AppText>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Profil dan pengaturan"
+              onPress={() => router.push('/settings')}
+              style={({ pressed }) => [
+                {
+                  width: 48,
+                  height: 48,
+                  borderRadius: 24,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: pressed ? colors.heroEnd : colors.heroControl,
+                  borderWidth: 1,
+                  borderColor: colors.onHeroMuted,
+                },
+              ]}
+            >
+              <Ionicons name="settings-outline" size={22} color={colors.onHero} />
+            </Pressable>
+          </View>
+        </View>
 
-      <AppCard>
-        <AppText variant="labelLg">Status fondasi</AppText>
-        <AppText variant="bodySm" color="secondary">
-          Tema aktif: {resolvedTheme} (preferensi: {preference})
-        </AppText>
-        <AppText variant="bodySm" color="secondary">
-          Penyimpanan: {isDevelopmentMemory ? 'memory adapter (development)' : 'adapter eksternal'}
-        </AppText>
-        <AppText variant="bodySm" color="secondary">
-          Akun pengembangan: {user?.email || '-'}
-        </AppText>
-      </AppCard>
+        <View
+          style={{
+            marginTop: -spacing[6],
+            backgroundColor: colors.background,
+            borderTopLeftRadius: radius.panel,
+            borderTopRightRadius: radius.panel,
+            paddingHorizontal: horizontal,
+            paddingTop: spacing[6],
+            paddingBottom: spacing[6],
+          }}
+        >
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 390,
+              alignSelf: 'center',
+              gap: spacing[5],
+            }}
+          >
+            <DevModeBanner />
+            <StoreStatusBanner />
 
-      <AppCard>
-        <AppText variant="titleMd">Navigasi</AppText>
-        <AppButton
-          label="Profil dan pengaturan"
-          variant="secondary"
-          fullWidth
-          onPress={() => router.push('/settings')}
-        />
-        {__DEV__ ? (
-          <AppButton
-            label="Smoke test core (dev)"
-            variant="secondary"
-            fullWidth
-            onPress={() => router.push('/smoke')}
-          />
-        ) : null}
-      </AppCard>
+            <AppCard
+              accessibilityLabel={
+                following
+                  ? `Kelas berikutnya ${followingName}, ${following.startLocalTime} sampai ${following.endLocalTime}. Buka jadwal.`
+                  : 'Tidak ada kelas berikutnya. Buka jadwal.'
+              }
+              onPress={() => router.navigate('/schedule')}
+            >
+              <View style={{ gap: spacing[1] }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: spacing[2],
+                  }}
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: spacing[2],
+                      flexWrap: 'wrap',
+                      flex: 1,
+                    }}
+                  >
+                    <AppText variant="labelSm" color="primary">
+                      Kelas berikutnya
+                    </AppText>
+                    {following?.isDemo ? <StatusTag label="Contoh" /> : null}
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </View>
+                {following ? (
+                  <>
+                    <AppText variant="titleMd">{followingName}</AppText>
+                    <AppText variant="bodySm" color="secondary">
+                      {following.startLocalTime}–{following.endLocalTime} •{' '}
+                      {following.room ?? 'Ruangan belum diisi'}
+                      {following.instructorOverride ? ` • ${following.instructorOverride}` : ''}
+                    </AppText>
+                  </>
+                ) : (
+                  <AppText variant="titleMd">Tidak ada kelas berikutnya</AppText>
+                )}
+              </View>
+            </AppCard>
 
-      <AppText variant="bodySm" color="muted">
-        Layar Tugas, Jadwal, dan Uang masih placeholder dan belum memiliki formulir atau data nyata.
-      </AppText>
-    </ScreenContainer>
+            <View style={{ gap: spacing[3] }}>
+              <SectionHeader
+                title="Tugas terdekat"
+                actionLabel="Lihat semua"
+                actionAccessibilityLabel="Lihat semua tugas"
+                onAction={() => router.navigate('/tasks')}
+              />
+              {upcoming.length === 0 ? (
+                <AppCard>
+                  <AppText variant="bodySm" color="secondary">
+                    {allActiveTasks.length === 0
+                      ? 'Belum ada tugas. Tambah lewat tombol + di navigasi bawah.'
+                      : 'Semua tugas sudah selesai.'}
+                  </AppText>
+                </AppCard>
+              ) : (
+                <View style={{ gap: spacing[3] }}>
+                  {upcoming.map((task) => (
+                    <TaskRow
+                      key={task.id}
+                      title={task.title}
+                      dueAt={task.dueAt}
+                      priority={task.priority}
+                      status={task.status}
+                      subject={task.subjectId ? subjectName(state, task.subjectId) : undefined}
+                      isDemo={task.isDemo}
+                      onToggle={() => void completeTask(task)}
+                      onOpen={() => router.navigate('/tasks')}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
+
+            <AppCard
+              accessibilityLabel={`Ringkasan keuangan ${monthLabel(ym)}. Saldo total ${formatRupiah(totalBalance)}. Buka halaman Uang.`}
+              onPress={() => router.navigate('/money')}
+            >
+              <View style={{ gap: spacing[3] }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: spacing[2],
+                  }}
+                >
+                  <AppText variant="titleMd" style={{ flex: 1 }}>
+                    Ringkasan keuangan
+                  </AppText>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+                    {hasDemoData ? <StatusTag label="Contoh" /> : null}
+                    <AppText variant="labelSm" color="muted">
+                      {monthLabel(ym)}
+                    </AppText>
+                  </View>
+                </View>
+
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
+                  <Metric label="Saldo total" value={formatRupiah(totalBalance)} />
+                  <Metric label="Pemasukan bulan ini" value={formatRupiah(income)} />
+                  <Metric label="Pengeluaran bulan ini" value={formatRupiah(expense)} />
+                </View>
+
+                <View style={{ gap: spacing[2] }}>
+                  <WalletLine label="Cash" value={formatRupiah(wallets.cash)} />
+                  <WalletLine label="Cashless" value={formatRupiah(wallets.cashless)} />
+                </View>
+
+                {hasFinanceActivity ? null : (
+                  <AppText variant="bodySm" color="secondary">
+                    Belum ada data keuangan. Catat transaksi atau saldo awal untuk melihat ringkasan.
+                  </AppText>
+                )}
+
+                {usage ? (
+                  <View style={{ gap: spacing[2] }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: spacing[2],
+                      }}
+                    >
+                      <AppText variant="bodySm" color="secondary">
+                        Pemakaian anggaran
+                      </AppText>
+                      <AppText variant="bodySm" color={usage.over ? 'danger' : 'default'}>
+                        {usage.percent}%
+                      </AppText>
+                    </View>
+                    <ProgressBar
+                      value={usage.percent}
+                      label="Pemakaian anggaran bulan ini"
+                      tone={usage.over ? 'danger' : 'primary'}
+                    />
+                    <AppText variant="bodySm" color={usage.over ? 'danger' : 'muted'}>
+                      {usage.over
+                        ? `Terlampaui ${formatRupiah(usage.used - usage.limit)}`
+                        : `Sisa anggaran ${formatRupiah(usage.remaining)}`}
+                    </AppText>
+                  </View>
+                ) : (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: spacing[2],
+                    }}
+                  >
+                    <AppText variant="bodySm" color="primary" style={{ flex: 1 }}>
+                      Belum ada anggaran bulan ini. Atur anggaran.
+                    </AppText>
+                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                  </View>
+                )}
+              </View>
+            </AppCard>
+
+            <View style={{ gap: spacing[3] }}>
+              <SectionHeader
+                title="Jadwal hari ini"
+                actionLabel="Jadwal"
+                actionAccessibilityLabel="Buka jadwal"
+                onAction={() => router.navigate('/schedule')}
+              />
+              {todayClasses.length === 0 ? (
+                <AppCard>
+                  <AppText variant="bodySm" color="secondary">
+                    Tidak ada kelas lagi hari ini.
+                  </AppText>
+                </AppCard>
+              ) : (
+                <AppCard padded={false}>
+                  {todayClasses.map((item, index) => (
+                    <View
+                      key={item.id}
+                      style={{
+                        flexDirection: 'row',
+                        gap: spacing[3],
+                        padding: spacing[3],
+                        borderTopWidth: index === 0 ? 0 : 1,
+                        borderTopColor: colors.borderSubtle,
+                      }}
+                    >
+                      <AppText variant="labelMd" color="secondary" style={{ width: 88 }}>
+                        {item.startLocalTime}–{item.endLocalTime}
+                      </AppText>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: spacing[2],
+                            flexWrap: 'wrap',
+                          }}
+                        >
+                          <AppText variant="bodyMd">
+                            {subjectName(state, item.subjectId) ?? 'Kelas'}
+                          </AppText>
+                          {item.isDemo ? <StatusTag label="Contoh" /> : null}
+                        </View>
+                        <AppText variant="bodySm" color="muted">
+                          {[item.room, item.instructorOverride].filter(Boolean).join(' • ') ||
+                            'Ruangan belum diisi'}
+                        </AppText>
+                      </View>
+                    </View>
+                  ))}
+                </AppCard>
+              )}
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
   );
 }

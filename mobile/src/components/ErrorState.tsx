@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
 import { AppButton } from './AppButton';
@@ -8,6 +8,8 @@ export interface ErrorStateProps {
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  dismissLabel?: string;
+  onDismiss?: () => void;
 }
 
 export function ErrorState({
@@ -15,8 +17,10 @@ export function ErrorState({
   message,
   actionLabel,
   onAction,
+  dismissLabel,
+  onDismiss,
 }: ErrorStateProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors, spacing, radius, componentSize } = useTheme();
   return (
     <View
       accessibilityRole="alert"
@@ -37,6 +41,23 @@ export function ErrorState({
       </AppText>
       {actionLabel && onAction ? (
         <AppButton label={actionLabel} onPress={onAction} variant="secondary" />
+      ) : null}
+      {dismissLabel && onDismiss ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={dismissLabel}
+          onPress={onDismiss}
+          style={{
+            minHeight: componentSize.touchTarget,
+            justifyContent: 'center',
+            alignSelf: 'flex-start',
+            paddingHorizontal: spacing[2],
+          }}
+        >
+          <AppText variant="labelMd" color="danger">
+            {dismissLabel}
+          </AppText>
+        </Pressable>
       ) : null}
     </View>
   );
