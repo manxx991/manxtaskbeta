@@ -37,7 +37,7 @@ yarn-error.*
 *.tsbuildinfo
 
 # compiled mobile tests
-tests/.tasks.test.mjs
+tests/.*.test.mjs
 
 # generated native folders
 /ios
