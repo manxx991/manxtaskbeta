@@ -23,7 +23,7 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 
 | Milestone | Isi | Status |
 | --- | --- | --- |
-| M1 | Design System & UI Inventory | SELESAI: `NATIVE_UI_INVENTORY.md` (28 screen/route, komponen existing dan baru, aturan design system native) |
+| M1 | Design System & UI Inventory | SELESAI: `NATIVE_UI_INVENTORY.md` (29 entri screen/route, komponen existing dan baru, aturan design system native) |
 | M2 | Beranda & App Navigation | SELESAI: Beranda native, header gradient, kelas berikutnya, tugas terdekat (toggle + snackbar), ringkasan keuangan, jadwal hari ini, tab bar + action sheet, Profil/Tema/Data contoh, 5 komponen baru, store demo actions. Verifikasi otomatis lulus; menunggu konfirmasi HP |
 | M3 | Tugas & Jadwal | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 | M4 | Keuangan | PENDING APPROVAL (tidak dikerjakan sesi ini) |

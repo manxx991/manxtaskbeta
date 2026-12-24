@@ -11,7 +11,7 @@ Scope sesi ini: M1 dan M2 saja. M3/M4/M5 direncanakan, belum diimplementasikan.
 
 ## 1. Ringkasan keputusan
 
-- **M1: SELESAI.** Inventaris lengkap 28 screen/route ada di `NATIVE_UI_INVENTORY.md`.
+- **M1: SELESAI.** Inventaris lengkap 29 entri screen/route ada di `NATIVE_UI_INVENTORY.md`.
 - **M2: SELESAI di level implementasi dan verifikasi otomatis.**
 - **GO untuk M3: MENUNGGU KONFIRMASI PENGGUNA** pada HP Android. Sesuai aturan, native runtime M2 belum diklaim PASS sebelum pengguna menguji checklist di HP.
 - Tag `phase-6a-complete` tidak dibuat karena M3, M4, dan M5 belum selesai.
@@ -20,7 +20,7 @@ Scope sesi ini: M1 dan M2 saja. M3/M4/M5 direncanakan, belum diimplementasikan.
 
 Detail lengkap ada di `NATIVE_UI_INVENTORY.md`. Ringkasan:
 
-- Total 28 screen/route: 26 layar web fungsional + 1 bottom tab shell native + 1 smoke test dev-only.
+- Total 29 entri: 26 layar web fungsional + 1 bottom tab shell native + 1 auth guard web + 1 smoke test dev-only.
 - Layar M2 yang diimplementasikan:
   - `NAV-01` Bottom tab shell (`(tabs)/_layout.tsx`, `AppTabBar.tsx`).
   - `S-01` Beranda (`mobile/src/app/(tabs)/index.tsx`).

@@ -6,7 +6,7 @@ Sumber audit: `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, `prompt_generate_
 
 ## 1. Ringkasan inventaris layar
 
-Total layar/route yang diinventarisasi: 28 (26 layar web fungsional + navigasi shell native + smoke test development-only). Status per 24 Desember 2026: M1/M2 dikerjakan pada sesi ini; M3/M4/M5 menunggu persetujuan.
+Total entri yang diinventarisasi: 29 (26 layar web fungsional + 1 bottom tab shell native + 1 auth guard web + 1 smoke test development-only). Status per 24 Desember 2026: M1/M2 dikerjakan pada sesi ini; M3/M4/M5 menunggu persetujuan.
 
 | Screen ID | Nama layar | Route | Modul | Referensi web | Komponen dibutuhkan | Data source | UI states | Milestone | Implementation status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
