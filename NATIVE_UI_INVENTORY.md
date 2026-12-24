@@ -4,7 +4,8 @@ Tanggal: 24 Desember 2026
 Status M1/M2: **GO** - pengguna menyelesaikan physical Android QA 28/28 PASS dan smoke test 14/14 PASS (24 Desember 2026). Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen; detail perangkat/screenshot belum dicatat.
 Status M3A: **GO (USER-VERIFIED PASS)** - Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7).
 Status M3B: **GO (USER-VERIFIED PASS)** - Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7); tidak ada bug/catatan tambahan; visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen.
-Status M4A: **GO (USER-VERIFIED PASS)** - Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14, akumulasi Phase 6A 220/220 (Redmi 10C, Android 13, Expo Go 58.0.7). M4B sedang diimplementasikan.
+Status M4A: **GO (USER-VERIFIED PASS)** - Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14, akumulasi Phase 6A 220/220 (Redmi 10C, Android 13, Expo Go 58.0.7).
+Status M4B: **SELESAI (implementasi + automated tests), menunggu verifikasi pengguna pada HP Android**. Mencakup layout refinement, kategori, form transaksi, transfer, edit/hapus transaksi, dan shared balance guard. M4C (budget/laporan/grafik) belum dikerjakan.
 Sumber audit: `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, `prompt_generate_ui.md`, prototipe web `src/App.tsx` dan `src/screens/*`, mobile `mobile/src/**`.
 
 ## 1. Ringkasan inventaris layar

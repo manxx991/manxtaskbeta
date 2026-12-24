@@ -216,3 +216,15 @@ M4A menambahkan `mobile/tests/finance.test.ts` (14 tes) untuk fixture M4A, selec
 ### M4C (menunggu persetujuan)
 - Budget management, progress, overbudget warning.
 - Laporan bulanan, breakdown kategori, grafik pengeluaran (chart library hanya jika disetujui).
+
+## 14. Pembaruan M4B (24 Desember 2026)
+
+- Guard invariant ditambahkan ke shared core:
+  - `assertWalletProjection` di `src/core/finance.ts` menolak proyeksi saldo Cash/Cashless negatif atau tidak safe integer.
+  - `createTransaction`, `updateTransaction`, `deleteTransaction` memvalidasi input dan saldo kandidat; `saveOpeningBalance` memvalidasi nominal dan proyeksi saldo.
+  - Ini menutup celah audit di mana command transaksi sebelumnya menerima nominal invalid/saldo negatif. Keputusan ini mengikuti instruksi M4B (pengeluaran tidak boleh melanggar saldo; edit/hapus tidak boleh memanfaatkan saldo invalid) meskipun PRD WAL-08 merujuk OQ-06.
+- Category lifecycle native memakai `createCategory`, `updateCategory`, `removeOrArchiveCategory`; kategori terpakai diarsipkan, arsip dipulihkan, tidak terpakai dihapus, dan referensi transaksi lama tetap aman.
+- Transaction form native memakai `createTransaction`/`updateTransaction`; transfer native memakai `validateTransfer` + `transferWallet`; detail transaksi native memakai `findOwned` + `deleteTransaction`.
+- Edit/hapus transfer tidak dibuat karena tidak ada command domain; `TransferInput` belum mendukung `note`.
+- Dashboard `/money` menempatkan Total saldo saat ini pada kartu penuh terpisah dari ringkasan bulanan; Beranda menempatkan Saldo total, Pemasukan bulan ini, dan Pengeluaran bulan ini pada baris terpisah.
+- Regression M4B: `mobile/tests/m4b.test.ts` 19 tes, total mobile 79 tes lulus; web baseline tetap 69/69. Scenario A-E fixture menghasilkan nilai expected yang sama.
