@@ -1,0 +1,58 @@
+# PHASE6A_CHECKPOINT.md
+
+Tanggal: 24 Desember 2026
+Tahap: Phase 6A - Native UI & Navigation
+Status: M1 dan M2 SELESAI (implementasi + verifikasi otomatis); menunggu konfirmasi pengguna pada HP sebelum GO ke M3
+
+## Baseline
+
+- Branch awal: `phase-5c/native-foundation`
+- Commit baseline: `09184c13f4b4dfd67094ae9ebff570d3eec9c67e` (`09184c1`)
+- Tag: `phase-5c-complete`
+- Branch kerja: `phase-6a/native-ui-navigation`
+- Remote: tidak ada (tidak dibuat, tidak push)
+
+Verifikasi baseline sebelum perubahan (24 Desember 2026):
+- `npm test`: 69 tes, 69 lulus, 0 gagal, exit 0; boundary check PASS (83 file = 49 src + 34 mobile/src, 0 siklus).
+- `npm run test:auth:emulator`: 15 tes, 15 lulus, exit 0.
+- `cd mobile && npx expo-doctor`: 20/20 checks passed, exit 0.
+- Android smoke test 14/14: USER-VERIFIED PASS pada HP fisik via Expo Go (Phase 5C).
+- Metro development server aktif: `exp://192.168.18.21:8081` (PID 14808, port 8081).
+
+## Milestone
+
+| Milestone | Isi | Status |
+| --- | --- | --- |
+| M1 | Design System & UI Inventory | SELESAI: `NATIVE_UI_INVENTORY.md` (28 screen/route, komponen existing dan baru, aturan design system native) |
+| M2 | Beranda & App Navigation | SELESAI: Beranda native, header gradient, kelas berikutnya, tugas terdekat (toggle + snackbar), ringkasan keuangan, jadwal hari ini, tab bar + action sheet, Profil/Tema/Data contoh, 5 komponen baru, store demo actions. Verifikasi otomatis lulus; menunggu konfirmasi HP |
+| M3 | Tugas & Jadwal | PENDING APPROVAL (tidak dikerjakan sesi ini) |
+| M4 | Keuangan | PENDING APPROVAL (tidak dikerjakan sesi ini) |
+| M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
+
+## Verifikasi M1/M2 (24 Desember 2026)
+
+- Web `npm test`: 69 tes, 69 lulus, 0 gagal, exit 0; boundary check PASS (88 file = 49 src + 39 mobile/src, 0 siklus).
+- Web `npx tsc -b`: exit 0.
+- Web `npm run build`: exit 0, 71 modules, `index-4N038dIu.css` 29.10 kB, `index-Co5li5sw.js` 368.73 kB, built in 247ms.
+- Web `npm audit`: 0 vulnerabilities, exit 0.
+- Auth Emulator: 15 tes, 15 lulus, exit 0 (baseline; source auth tidak berubah).
+- Mobile `npx tsc --noEmit`: exit 0.
+- Mobile `npx expo-doctor`: 20/20 checks passed, exit 0.
+- Mobile `npx expo install --check`: Dependencies are up to date, exit 0.
+- Mobile `npx expo export --platform android`: exit 0, `_expo/static/js/android/entry-debfa8494149fcd96e57ad4ffff26108.hbc` (2.7 MB).
+- Mobile `npm audit`: 3 moderate vulnerabilities transitive `minimatch` (tidak berubah dari Phase 5C; tidak diperbaiki sesuai instruksi).
+- Metro development server (restart bersih dengan `--clear`): `proc_930fa521bd9a`, PID 7768, Metro `exp://192.168.18.21:8081`; dev bundle via LAN HTTP 200 (6.090.590 bytes), Metro log `Android Bundled 25325ms node_modules\expo-router\entry.js (1372 modules)` tanpa error/warning.
+- Runtime UI M2 di HP: **MENUNGGU KONFIRMASI PENGGUNA** (belum ada klaim native runtime PASS untuk M2).
+
+## Environment
+
+- Windows 11, Node v24.21.0, npm 11.19.0, Git 2.53.0.windows.3.
+- Android SDK, adb, Android Studio, emulator, JDK: tidak tersedia di mesin ini (Phase 5C audit); build APK/Gradle dan emulator tetap NOT TESTED.
+- Pengujian native: HP Android fisik + Expo Go SDK 58 via LAN `192.168.18.21:8081`.
+- Wi-Fi IP: `192.168.18.21` (subnet /24); perangkat pengguna terlihat dari `192.168.18.10` pada Phase 5C.
+- Mobile dependency: Expo SDK 58 (`expo` ~58.1.5), RN 0.88.2, React 19.3.0, Expo Router ~58.1.2, TypeScript ~6.0.3.
+
+## Blocker
+
+- Tidak ada blocker untuk M1/M2 di level source/build.
+- Runtime UI native harus diverifikasi pengguna pada HP; belum ada bukti M1/M2 runtime sebelum checklist pengguna dijalankan.

@@ -1,0 +1,97 @@
+# NATIVE_UI_INVENTORY.md
+
+Tanggal: 24 Desember 2026
+Tahap: Phase 6A - Native UI & Navigation
+Sumber audit: `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, `prompt_generate_ui.md`, prototipe web `src/App.tsx` dan `src/screens/*`, mobile `mobile/src/**`.
+
+## 1. Ringkasan inventaris layar
+
+Total layar/route yang diinventarisasi: 28 (26 layar web fungsional + navigasi shell native + smoke test development-only). Status per 24 Desember 2026: M1/M2 dikerjakan pada sesi ini; M3/M4/M5 menunggu persetujuan.
+
+| Screen ID | Nama layar | Route | Modul | Referensi web | Komponen dibutuhkan | Data source | UI states | Milestone | Implementation status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NAV-01 | Bottom tab shell | `(tabs)` layout | Navigasi | `BottomNav.tsx`, `App.tsx` | `Tabs`, `AppTabBar` (custom), `BottomSheet`, `Ionicons`, safe area | `usePathname`, `useRouter` | 4 tab aktif/nonaktif, action sheet terbuka/tertutup, back button | M2 | SELESAI (M2) |
+| S-01 | Beranda | `/` | Beranda | `HomeScreen.tsx` | `AppText`, `AppCard`, `SectionHeader`, `StatusTag`, `ProgressBar`, `AppTabBar`, `DevModeBanner`, `Snackbar` | `useNativeStore().state` + `nextClass`, `subjectName`, `activeTasks`, `sortTasks`, `walletBalances`, `balanceOf`, `transactionsOfMonth`, `sumByType`, `budgetUsage`, `classesForDay`, `toggleTaskDone`, `formatDateLong`, `greeting`, `monthKey`, `monthLabel`, `formatRupiah`, `formatDateShort`, `formatTime`, `isOverdue`, `timeKey` | Loading, empty, berisi data contoh, saving, error commit, snackbar sukses/gagal, dark/light/system, font scaling | M2 | SELESAI (M2) |
+| S-02 | Profil dan pengaturan | `/settings` | Profil | `ProfileScreens.tsx` (`ProfileScreen`), `ThemeScreen` | `ScreenContainer`, `AppCard`, `AppText`, `ThemeSwitcher`, `AppButton`, `Alert`, `Ionicons` | `useNativeStore()` (`user`, `hasDemoData`, `seedDemo`, `removeDemo`), `useTheme()` | Mode development, data contoh aktif/tidak, error, snackbar, tema system/light/dark | M2 | SELESAI kerangka (M2); pengaturan lain pending |
+| S-03 | Daftar tugas | `/tasks` | Tugas | `TasksScreen.tsx` | `ScreenContainer`, filter chip, daftar `TaskRow`, `EmptyState`, `AppTabBar` | `activeTasks`, `activeSubjects`, `sortTasks`, `toggleTaskDone`, `subjectName` | Empty, filter kosong, loading, error, saving, completed/uncompleted | M3 | PLACEHOLDER berlabel jelas |
+| S-04 | Detail tugas | `/taskDetail?id=` | Tugas | `TaskDetailScreen.tsx` | `ScreenContainer`, detail card, aksi edit/selesai/hapus, dialog konfirmasi | `findOwned`, `toggleTaskDone`, `deleteTask`, `subjectName` | Loading, not found, error, saving | M3 | BELUM (M3) |
+| S-05 | Tambah/edit tugas | `/taskForm?id=` | Tugas | `TaskFormScreen.tsx` | `AppInput`, `PasswordInput` tidak dipakai, selector pelajaran, date/time picker, priority chips, `AppButton` | `createTask`, `updateTask`, `activeSubjects`, `nativeIdGenerator` | Empty validation, error, saving, retry-safe draft ID | M3 | PLACEHOLDER berlabel jelas |
+| S-06 | Jadwal | `/schedule` | Jadwal | `ScheduleScreens.tsx` (`ScheduleScreen`) | `ScreenContainer`, day/week switch, agenda list, `AppTabBar` | `classesForDay`, `nextClass`, `subjectName`, `formatTime` | Empty, loading, error, hari ini/mingguan | M3 | PLACEHOLDER berlabel jelas |
+| S-07 | Detail jadwal | `/classDetail?id=` | Jadwal | `ClassDetailScreen` | Detail card, edit/hapus | `findOwned`, `deleteClass`, `subjectName` | Loading, not found, error, saving | M3 | BELUM (M3) |
+| S-08 | Tambah/edit jadwal | `/classForm?id=` | Jadwal | `ClassFormScreen` | Select pelajaran, weekday picker, time input, room, instructor, collision warning | `createClass`, `updateClass`, `activeSubjects`, `collisions` | Validation, collision, error, saving | M3 | PLACEHOLDER berlabel jelas |
+| S-09 | Daftar mata pelajaran | `/subjects` | Profil/Tugas/Jadwal | `SubjectsScreen` | List, add/edit/archive | `activeSubjects`/alive subjects, `toggleSubjectArchive`, `deleteSubject` | Empty, error, saving | M3 | BELUM (M3) |
+| S-10 | Tambah/edit mata pelajaran | `/subjectForm?id=` | Profil/Tugas/Jadwal | `SubjectFormScreen` | `AppInput` nama, instructor, `AppButton` | `createSubject`, `updateSubject` | Validation, error, saving | M3 | BELUM (M3) |
+| S-11 | Keuangan | `/money` | Keuangan | `MoneyScreens.tsx` (`MoneyScreen`) | Wallet cards, summary, budget progress, transaction rows | `walletBalances`, `balanceOf`, `budgetUsage`, `transactionsOfMonth`, `sumByType` | Empty, loading, error, overbudget, saving | M4 | PLACEHOLDER berlabel jelas |
+| S-12 | Transfer antar-dompet | `/transfer` | Keuangan | `TransferScreen` | Wallet selector, amount input, preview saldo, `AppButton` | `transferWallet`, `walletBalances`, `validateTransfer`, `nativeIdGenerator` | Validation, insufficient balance, error, saving, retry-safe | M4 | BELUM (M4) |
+| S-13 | Saldo awal | `/opening` | Keuangan | `OpeningBalanceScreen` | Cash/Cashless inputs, date, `AppButton` | `saveOpeningBalance`, `walletBalances` | Validation, error, saving | M4 | BELUM (M4) |
+| S-14 | Riwayat transaksi | `/transactions` | Keuangan | `TransactionsScreen` | Filter, list transaksi, empty state | `transactionsOfMonth`, `alive`, `categoryName` | Empty, loading, error | M4 | BELUM (M4) |
+| S-15 | Catat/edit transaksi | `/transactionForm?id=&type=` | Keuangan | `TransactionFormScreen` | Amount input, type switch, category picker, date, wallet picker, notes | `createTransaction`, `updateTransaction`, `activeCategories`, `nativeIdGenerator` | Validation, error, saving, retry-safe draft ID | M4 | PLACEHOLDER berlabel jelas |
+| S-16 | Detail transaksi | `/transactionDetail?id=` | Keuangan | `TransactionDetailScreen` | Detail card, edit/hapus | `findOwned`, `deleteTransaction`, `categoryName` | Loading, not found, error, saving | M4 | BELUM (M4) |
+| S-17 | Kelola kategori | `/categories` | Keuangan | `CategoriesScreen` | List kategori, archive/delete state | `activeCategories`, `alive`, `removeOrArchiveCategory` | Empty, error, saving | M4 | BELUM (M4) |
+| S-18 | Tambah/edit kategori | `/categoryForm?id=` | Keuangan | `CategoryFormScreen` | Name input, type selector, `AppButton` | `createCategory`, `updateCategory` | Validation, error, saving | M4 | BELUM (M4) |
+| S-19 | Anggaran | `/budget` | Keuangan | `BudgetScreen` | Budget progress, overbudget label | `budgetUsage`, `budgetFor` | Empty, overbudget, error | M4 | BELUM (M4) |
+| S-20 | Form anggaran | `/budgetForm` | Keuangan | `BudgetFormScreen` | Month picker, limit input | `saveBudget` | Validation, error, saving | M4 | BELUM (M4) |
+| S-21 | Laporan bulanan | `/report` | Keuangan | `ReportScreen` | Month picker, income/expense/net, category breakdown | `transactionsOfMonth`, `sumByType`, `expenseByCategory`, `monthLabel` | Empty bulan, error | M4 | BELUM (M4) |
+| S-22 | Login/registrasi | `/auth` (belum ada route native) | Auth | `AuthScreen.tsx` | Email/password, `PasswordInput`, validation, configuration error, loading | Auth adapter, `friendlyAuthMessage` | Loading, error, disabled, success | M5 | BELUM (M5); Firebase produksi dan Google Sign-In di luar scope 6A |
+| S-23 | Profil awal | `/profileSetup` | Profil | `ProfileSetupScreen` | Name, student type, email display | `saveProfile` | Validation, error, saving | M5 | BELUM (M5) |
+| S-24 | Pengaturan tema (detail) | `/theme` | Profil | `ThemeScreen` | Tiga opsi radio dengan contoh permukaan | `ThemeProvider.setPreference` | 3 pilihan | M2 | DIGABUNG ke `/settings` (M2) |
+| S-25 | Pengingat | `/reminders` | Profil | `ReminderScreen` | Izin notifikasi, preferensi | `settings.remindersEnabled`, `settings.notificationPermission` | Belum diizinkan, ditolak, aktif | M5/later | BELUM; notifikasi Android di luar scope Phase 6A |
+| S-26 | Sinkronisasi | `/sync` | Profil | `SyncScreen` | Status pending/synced | `pendingCount` | Belum terhubung, pending | M5/later | BELUM; Firestore sync di luar scope |
+| S-27 | Auth Emulator/guard produksi (web) | n/a | Auth | `auth/index.ts`, `AuthScreen.tsx` | `ErrorState` | `resolveAuthConfig`, `createConfigErrorAuth` | Configuration error | Tidak berubah (web); native guard ada di `_layout.tsx` | NOT TESTED produksi |
+| S-28 | Smoke test shared core (dev-only) | `/smoke` | Development | `mobile/src/dev/smokeCore.ts` (Phase 5C) | `ScreenContainer`, `AppCard`, `AppText`, `AppButton`, `ThemeSwitcher`, `AppInput`, `PasswordInput`, `IconButton` | `runCoreSmoke(nativeIdGenerator, ...)`, `collectRuntimeFacts`, `useNativeStore().notify` | 14 checks PASS/FAIL, runtime facts, tema aktif | M2/5C | SELESAI (dev-only; produksi redirect ke Beranda) |
+
+## 2. Komponen existing di mobile (Phase 5C)
+
+| Komponen | File | Status | Catatan Phase 6A |
+| --- | --- | --- | --- |
+| `ThemeProvider` + `useTheme` | `mobile/src/theme/ThemeProvider.tsx` | Tersedia | Source of truth: shared tokens (`themeColors`, `typography`, `spacing`, `radius`, `componentSize`, `elevation`, `resolveTheme`), preferensi `system`/`light`/`dark` |
+| `ScreenContainer` | `mobile/src/components/ScreenContainer.tsx` | Tersedia | Safe area, header datar (title, back, headerRight), `DevModeBanner`, scroll/keyboard-aware, padding responsif 16/20 |
+| `AppText` | `mobile/src/components/AppText.tsx` | Tersedia | 8 varian `typography`, 13 warna semantik; font scaling default aktif |
+| `AppButton` | `mobile/src/components/AppButton.tsx` | Tersedia | primary/secondary/destructive/ghost, minHeight 52, disabled, loading, label dapat membungkus |
+| `IconButton` | `mobile/src/components/IconButton.tsx` | Tersedia | 48x48 minimum, `accessibilityLabel` wajib, varian ghost/surface/primary/danger |
+| `AppCard` | `mobile/src/components/AppCard.tsx` | Tersedia; akan ditambah mode pressable | Surface, radius card, border subtle, elevation token |
+| `AppInput` | `mobile/src/components/AppInput.tsx` | Tersedia | Label, minHeight 52, focus/error border, error text, helper, disabled, right accessory |
+| `PasswordInput` | `mobile/src/components/PasswordInput.tsx` | Tersedia | secureTextEntry + toggle aksesibel |
+| `LoadingState` | `mobile/src/components/LoadingState.tsx` | Tersedia | ActivityIndicator + label, role progressbar |
+| `EmptyState` | `mobile/src/components/EmptyState.tsx` | Tersedia | Judul + pesan |
+| `ErrorState` | `mobile/src/components/ErrorState.tsx` | Tersedia | Role alert, danger, aksi opsional |
+| `Snackbar` | `mobile/src/components/Snackbar.tsx` | Tersedia | Global dari `NativeStoreProvider`, `accessibilityLiveRegion="polite"`, di atas tab bar |
+| `BottomSheet` | `mobile/src/components/BottomSheet.tsx` | Tersedia | Modal transparan, scrim 40/60%, role dialog, `onRequestClose` Android back, safe area |
+| `ThemeSwitcher` | `mobile/src/components/ThemeSwitcher.tsx` | Tersedia | Radio system/light/dark dengan label |
+| `DevModeBanner` | `mobile/src/components/DevModeBanner.tsx` | Tersedia | Label memory mode hanya saat `__DEV__` |
+
+## 3. Komponen baru yang benar-benar dibutuhkan (M2)
+
+| Komponen | Alasan |
+| --- | --- |
+| `SectionHeader` | Judul seksi + aksi teks ("Lihat semua", "Jadwal") dengan target 48 dp dan role header/button yang konsisten |
+| `StatusTag` | Label status (Contoh, Terlambat, prioritas, overbudget) memakai pasangan warna token yang kontras, bukan warna saja |
+| `ProgressBar` | Menampilkan persentase anggaran dengan `role="progressbar"`, `accessibilityValue`, dan track/fill token |
+| `TaskRow` | Baris tugas reusable (checkbox 48 dp, judul, metadata tenggat/pelajaran, status, label Contoh/Terlambat) untuk Beranda dan nanti M3 |
+| `AppCard` (mode `onPress`) | Kartu ringkasan dapat ditekan dengan `Pressable`, `accessibilityRole="button"`, pressed state surfaceMuted |
+
+Komponen yang belum dibutuhkan (ditunda ke M3/M4/M5): `FilterChip`, `SelectInput`, `DatePicker`/`TimePicker`, `ConfirmDialog`, `FormSection`, `MonthPicker`, `WalletCard`, `TransactionRow`, `ClassRow`, `ProgressBuffer`, `AuthForm`.
+
+## 4. Aturan design system native (M1)
+
+- **Sumber token**: `src/core/theme/tokens.ts` (`themeColors`, `resolveTheme`, `typography`, `spacing`, `radius`, `componentSize`, `elevation`). Tidak ada hex hardcoded di screen/komponen mobile kecuali scrim transparan dan nilai alpha yang terdokumentasi.
+- **Warna wajib** (design.md 4):
+  - Light: background `#F8FAFC`, surface `#FFFFFF`, primary `#2563EB`, text `#0F172A`.
+  - Dark: background `#0B1220`, surface `#111C2F`, primary `#60A5FA`, text `#F1F5F9`.
+- **Tema**: system/light/dark melalui `useColorScheme()` + `resolveTheme`, `expo-system-ui` root background, `expo-status-bar` style.
+- **Tipografi**: default sistem Android (Roboto) sesuai design.md; ukuran/line-height/weight dari `typography` (displayLg 36/44, headlineLg 24/32, titleMd 18/26, bodyMd 16/24, labelLg 16/24, labelMd 14/20, bodySm 14/20, labelSm 12/16).
+- **Spacing/radius**: `spacing` 4/8/12/16/20/24/32/48; `radius` tag 8, input 12, button 16, card 20, dialog 24, panel 28, full 999.
+- **Ukuran**: touchTarget 48, buttonMinHeight 52, inputMinHeight 52, icon 24, bottomBarMinHeight 72, quickAddDiameter 56.
+- **Elevation**: string CSS token dari core dipakai pada `boxShadow` RN 0.88 hanya untuk kartu yang perlu penanda lapisan; tidak semua kartu.
+- **Ikon**: `@expo/vector-icons/Ionicons` (sudah terpasang). Tidak memakai emoji sebagai ikon utama.
+- **Aksesibilitas**: role, label, state; font scaling default aktif; tidak memotong teks dengan `numberOfLines` pada tombol/label utama; Android back via Stack/Modal `onRequestClose`; safe area top/left/right di layar, bottom di tab bar.
+- **Header**: Beranda memakai hero gradient biru; layar kerja lain memakai header datar `surface` + `borderSubtle`.
+
+## 5. Ringkasan status komponen & layar per milestone
+
+| Milestone | Layar | Status |
+| --- | --- | --- |
+| M2 | NAV-01, S-01, S-02, S-24, S-28 | SELESAI pada sesi ini (runtime menunggu konfirmasi pengguna) |
+| M3 | S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-10 | BELUM, menunggu persetujuan |
+| M4 | S-11 s.d. S-21 | BELUM, menunggu persetujuan |
+| M5 | S-22, S-23, S-25, S-26, S-27 | BELUM, menunggu persetujuan (Firebase produksi/Google Sign-In/sync tetap di luar scope Phase 6A) |

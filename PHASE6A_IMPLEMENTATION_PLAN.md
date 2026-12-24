@@ -1,0 +1,119 @@
+# PHASE6A_IMPLEMENTATION_PLAN.md
+
+Tanggal: 24 Desember 2026
+Tahap: Phase 6A - Native UI & Navigation
+Baseline: branch `phase-5c/native-foundation`, commit `09184c13f4b4dfd67094ae9ebff570d3eec9c67e`, tag `phase-5c-complete`
+Branch kerja: `phase-6a/native-ui-navigation`
+Status: M1 dan M2 dikerjakan pada sesi ini; M3, M4, M5 direncanakan dan menunggu persetujuan.
+
+## 1. Tujuan dan batas
+
+Mengubah placeholder native menjadi aplikasi Android nyata berdasarkan `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, `prompt_generate_ui.md`, dan perilaku prototipe web, memakai React Native native components, Expo Router, TypeScript strict, shared design tokens, shared domain core, dan application ports.
+
+Batasan yang tetap berlaku:
+- Tidak memakai WebView untuk menampilkan prototipe web.
+- Tidak menyalin shared core ke `mobile/`; mobile mengimpor `@manxtask/core/*` dan `@manxtask/application/*`.
+- Tidak menambah dependency besar/UI framework; styling memakai React Native `StyleSheet` dan shared tokens.
+- Tidak mengimplementasikan SQLite, Firebase Authentication produksi, Google Sign-In, Firestore sync, atau Android notifications pada Phase 6A.
+- Tidak melakukan redesign tanpa persetujuan; urutan warna, radius, spacing, tipografi, dan komponen mengikuti `design.md`.
+- Tidak mengklaim native runtime PASS sebelum ada bukti/konfirmasi pengguna.
+- Tidak membuat tag `phase-6a-complete` sampai M3, M4, dan M5 selesai.
+
+## 2. Milestone
+
+### M1 - Design System & UI Inventory
+- Audit seluruh layar dari PRD, design.md, prompt_generate_ui.md, dan web prototype.
+- Buat `NATIVE_UI_INVENTORY.md` dengan kolom: Screen ID, nama layar, route, modul, referensi web, komponen dibutuhkan, data source, UI states, milestone, status.
+- Identifikasi komponen existing dan komponen baru yang benar-benar dibutuhkan.
+- Tetapkan aturan design system native: Roboto/system default, token shared core, light/dark/system, touch target 48 dp, font scaling, safe area, keyboard, Ionicons.
+
+### M2 - Beranda & App Navigation
+- Beranda native lengkap:
+  - Header gradien (hanya Beranda) dengan sapaan, tanggal Indonesia, akses profil/pengaturan.
+  - Kelas berikutnya dari `nextClass` + `subjectName`.
+  - Tugas terdekat dari `activeTasks` + `sortTasks` + `isOverdue`, checkbox memakai `toggleTaskDone` lewat store/CommitQueue, snackbar hanya setelah `saved`.
+  - Ringkasan keuangan dari `walletBalances`, `balanceOf`, `transactionsOfMonth`, `sumByType`, `budgetUsage`, `monthLabel`, dengan akses ke tab Uang.
+  - Jadwal hari ini dari `classesForDay` + `timeKey`, empty state.
+  - Bottom navigation tetap: Beranda, Tugas, tombol tambah tengah, Jadwal, Uang; action sheet tiga aksi.
+  - Placeholder berlabel jelas untuk Tugas, Jadwal, Uang, dan formulir (scope M3/M4).
+  - Profil dan pengaturan: info akun development, tema system/light/dark, status memory mode, aksi development (Muat/Hapus data contoh memakai shared `seedDemo`/`removeDemo`, akses smoke test dev-only).
+- Komponen reusable yang ditambahkan: `AppCard` pressable optional, `SectionHeader`, `StatusTag`, `ProgressBar`, `TaskRow` (minimum), `DevModeBanner` tetap.
+- Data seluruhnya dari `NativeStoreProvider` (shared core); data contoh memakai shared demo generator dan diberi label Contoh.
+- Bila state belum dapat dipicu adapter saat ini, gunakan development fixture yang jelas (bukan angka hardcoded).
+
+### M3 - Tugas & Jadwal (pending approval)
+- Daftar tugas, filter/pencarian status dan pelajaran, tugas terlambat/mendatang/selesai.
+- Detail tugas, tambah/edit, prioritas, deadline, konfirmasi hapus.
+- Agenda harian/mingguan, pemilihan tanggal, detail jadwal, tambah/edit, pengelolaan mata pelajaran, pengajar, ruangan, jam mulai/selesai, konfirmasi hapus.
+- Empty/loading/error/saving states.
+
+### M4 - Keuangan (pending approval)
+- Dashboard keuangan, Cash/Cashless, saldo awal, riwayat transaksi, detail, tambah/edit pemasukan/pengeluaran, transfer internal, kategori, anggaran, laporan bulanan, breakdown kategori, overbudget state.
+- Transfer internal tidak dihitung sebagai pemasukan/pengeluaran; seluruh saldo/laporan dari shared finance functions.
+
+### M5 - Authentication UI & Final QA (pending approval)
+- Login, registrasi, password visibility, validasi, error/loading/session state, production guard.
+- Regression native UI menyeluruh.
+- Firebase Authentication produksi dan Google Sign-In tetap tidak diimplementasikan pada Phase 6A.
+
+## 3. Rencana teknis M2
+
+### 3.1 State dan data
+- Perluas `NativeStoreProvider` dengan `seedDemo`, `removeDemo`, `hasDemoData`, `saving`, `lastError` (sudah ada sebagian).
+- `seedDemo`/`removeDemo` selalu memakai `queue.getRaw()` (state penuh perangkat) dan `uidRef.current`, lalu `commit(() => plan.state)` sehingga hanya menulis lewat CommitQueue dan `StorageRepository`.
+- Beranda membaca `state` yang sudah diproyeksikan `scopeState(raw, uid)`.
+- Theme preference disimpan di `ThemeProvider` (React state) untuk sesi ini; persistence tema native belum ada sampai adapter SQLite ditambahkan.
+
+### 3.2 File mobile yang direncanakan
+- `mobile/src/components/AppCard.tsx` (tambah `onPress`/accessibility).
+- `mobile/src/components/SectionHeader.tsx` (baru).
+- `mobile/src/components/StatusTag.tsx` (baru).
+- `mobile/src/components/ProgressBar.tsx` (baru).
+- `mobile/src/components/TaskRow.tsx` (baru, reusable M3).
+- `mobile/src/components/index.ts` (ekspor).
+- `mobile/src/app/(tabs)/index.tsx` (Beranda native).
+- `mobile/src/app/(tabs)/tasks.tsx`, `schedule.tsx`, `money.tsx` (placeholder berlabel scope M3/M4).
+- `mobile/src/app/settings.tsx` (profil dan pengaturan).
+- `mobile/src/store/NativeStoreProvider.tsx` (demo actions).
+- `mobile/src/app/_layout.tsx` bila perlu route/guard tambahan.
+
+### 3.3 Design compliance
+- Header Beranda: `heroStart`/`heroEnd` gradient via RN `backgroundImage` dengan fallback `backgroundColor: heroStart`; teks `onHero`/`onHeroMuted`; tombol settings `heroControl` 48x48.
+- Header layar lain: datar `surface`, `borderSubtle`, `text`; tidak memakai gradient.
+- Konten Beranda dibungkus panel `background` dengan radius atas `radius.panel` (28) yang masuk ke area hero.
+- Kartu memakai `surface`, `borderSubtle`, `radius.card` (20), padding `spacing[4]` (16); tidak semua kartu memakai bayangan, elevation hanya pada elemen yang perlu penanda lapisan.
+- Skala teks memakai `typography` shared; tidak ada emoji sebagai ikon utama; ikon memakai Ionicons.
+- Touch target minimum `componentSize.touchTarget` (48); tombol `buttonMinHeight` 52; tombol tambah `quickAddDiameter` 56; tab bar 72 + safe area.
+- Font scaling: tidak memotong label teks dengan `numberOfLines`; gunakan `minHeight` dan teks yang dapat membungkus.
+
+## 4. Rencana verifikasi
+
+Web baseline:
+- `npm test` (69 tes + boundary check).
+- `npx tsc -b`.
+- `npm run build`.
+- `npm audit`.
+- Auth Emulator test (bukti sebelumnya dipakai bila source auth tidak berubah; dijalankan ulang bila memungkinkan).
+
+Mobile:
+- `cd mobile && npx tsc --noEmit`.
+- `npx expo-doctor`.
+- `npx expo install --check`.
+- `npx expo export --platform android`.
+- Node smoke harness `scripts/smoke-node.ts` (14/14).
+- Metro dev server yang sama (`exp://192.168.18.21:8081`) dipakai untuk uji HP; tidak membuat server duplikat.
+- Checklist pengguna di HP untuk Beranda data contoh, Beranda kosong, semua tab, tombol tambah, action sheet, profil, light/dark/system, font scaling, back button, safe area, snackbar, smoke 14/14.
+
+## 5. Dokumentasi yang akan dibuat
+
+- `NATIVE_UI_INVENTORY.md` (M1).
+- `PHASE6A_CHECKPOINT.md` (diperbarui setiap milestone).
+- `PHASE6A_M1_M2_REPORT.md` (laporan final sesi ini).
+- `README.md` bila diperlukan (bagian menjalankan Android/Expo Go).
+
+## 6. Risiko dan blocker yang sudah diketahui
+
+- Android SDK/JDK/emulator tidak tersedia di mesin pengembangan; build APK/Gradle dan emulator tetap NOT TESTED. Pengujian runtime hanya lewat HP fisik + Expo Go.
+- Expo Go SDK 58 saat ini kompatibel; Expo Go store akan pindah ke SDK 59 pada awal Januari 2027.
+- `mobile/npm audit` tetap melaporkan 3 moderate vulnerabilities transitive `minimatch` (tooling only, tidak masuk bundle Android); jangan jalankan `npm audit fix --force`.
+- Runtime native harus dikonfirmasi pengguna; Metro/Expo export hanya membuktikan kompilasi.
