@@ -113,6 +113,19 @@ export default function SettingsScreen() {
       </AppCard>
 
       <AppCard>
+        <AppText variant="titleMd">Mata pelajaran</AppText>
+        <AppText variant="bodySm" color="secondary">
+          Kelola daftar mata pelajaran/kuliah yang dipakai tugas dan jadwal.
+        </AppText>
+        <AppButton
+          label="Kelola mata pelajaran"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/subjects')}
+        />
+      </AppCard>
+
+      <AppCard>
         <View
           style={{
             flexDirection: 'row',
