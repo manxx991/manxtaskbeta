@@ -5,7 +5,7 @@ Tanggal: 23 Desember 2026
 Tahap: Phase 5A (rencana); Phase 5B (Langkah 1-7) sudah diimplementasikan
 Baseline: commit `9c6d0f0dadbcbba6155b8cfa7a3a09d9962b5b10`, tag `phase-4-complete`, branch `phase-5/architecture-preparation`.
 
-Status 24 Desember 2026: **Langkah 1-7 SELESAI** (commit `e0e1864`, `d946da5`, `58c0a92`, `03ec829`, `0d7b9f1`, `9c8e707`, `6583e63`), **Langkah 8-9 BELUM** (menunggu persetujuan Phase 5C/5D). Bukti lengkap: `PHASE5B_REPORT.md`.
+Status 24 Desember 2026: **Langkah 1-7 SELESAI** (commit `e0e1864`, `d946da5`, `58c0a92`, `03ec829`, `0d7b9f1`, `9c8e707`, `6583e63`), **Langkah 8 (Phase 5C) SELESAI SEBAGIAN**: scaffold Expo SDK 58, shared core integration, theme, komponen native, navigasi, composition root, dan smoke test dev sudah dibuat; runtime Android **BLOCKED** karena environment belum memiliki Android SDK/emulator/perangkat (`PHASE5C_REPORT.md`, `PHASE5C_CHECKPOINT.md`). **Langkah 9 BELUM** (menunggu keputusan Phase 5D). Bukti Phase 5B: `PHASE5B_REPORT.md`.
 
 Catatan path: path `src/lib/*`, `src/types.ts`, dan `src/theme/tokens.ts` di bawah adalah kondisi baseline `9c6d0f0` sebelum perpindahan; struktur aktual setelah Phase 5B adalah `src/core/`, `src/application/`, `src/infrastructure/web/`, dan `src/store/` (lihat `PHASE5B_REPORT.md` bagian 2).
 
@@ -191,17 +191,19 @@ Estimasi: S.
 
 ### Langkah 8 - Scaffold Expo dan adapter native (Phase 5C, butuh persetujuan terpisah)
 
-Pilihan yang harus dievaluasi saat itu (jangan dikunci sekarang):
-- Struktur: opsi B (shared core) yang direkomendasikan di `ARCHITECTURE.md` bagian 7: web tetap di root, aplikasi Expo di folder terpisah (mis. `mobile/`) memakai `src/core` melalui npm workspace atau package lokal.
-- Navigasi: Expo Router vs React Navigation (periksa kompatibilitas versi saat implementasi).
-- Storage: expo-sqlite (satu dokumen JSON dulu, lalu normalisasi bila perlu) atau AsyncStorage.
-- Auth: Firebase JS SDK + AsyncStorage persistence vs React Native Firebase.
-- Notifikasi: expo-notifications (REM-01..REM-08) setelah izin.
+Status Phase 5C (24 Desember 2026): **SELESAI SEBAGIAN / PARTIAL**. Detail lengkap di `PHASE5C_REPORT.md`, keputusan di `ADR-001-repository-structure.md` dan `ADR-002-native-technology-stack.md`.
+
+Keputusan yang sudah diambil:
+- Struktur: web tetap di root, aplikasi Expo mandiri di `mobile/` memakai shared core root lewat alias `@manxtask/core/*` dan `@manxtask/application/*` (tanpa npm workspaces).
+- Navigasi: Expo Router (`expo-router` ~58.1.2) di `mobile/src/app`.
+- Storage: memory adapter development-only di Phase 5C; SQLite/AsyncStorage repo belum diimplementasikan.
+- Auth: memory adapter development-only di Phase 5C; Firebase Authentication native belum diimplementasikan.
+- Notifikasi: belum diimplementasikan.
 
 Acceptance criteria:
-- Proyek Expo berjalan di Android emulator/device.
-- `src/core` dipakai tanpa perubahan logika.
-- Build APK uji coba dapat diinstal.
+- Proyek Expo berjalan di Android emulator/device: **BLOCKED / NOT TESTED** (tidak ada Android SDK, emulator, atau perangkat di environment saat audit).
+- `src/core` dipakai tanpa perubahan logika: **PASS** (Metro source map memuat 15 modul `../src/core`, boundary checker PASS).
+- Build APK uji coba dapat diinstal: **BLOCKED / NOT TESTED** (butuh JDK + Android SDK + perangkat/emulator).
 
 Rollback: folder `mobile/` terpisah, dapat dihapus tanpa memengaruhi web.
 

@@ -1,12 +1,13 @@
 # ManxTask
 
-Aplikasi pengelolaan tugas, jadwal belajar, dan keuangan pribadi untuk siswa dan mahasiswa. Tahap saat ini adalah **prototipe web** React + TypeScript + Vite dengan penyimpanan `localStorage`. Target produk tetap Android (React Native/Expo + Firebase), tetapi migrasi native dan sinkronisasi Firestore adalah tahap terpisah yang belum dikerjakan.
+Aplikasi pengelolaan tugas, jadwal belajar, dan keuangan pribadi untuk siswa dan mahasiswa. Tahap saat ini adalah **prototipe web** React + TypeScript + Vite dengan penyimpanan `localStorage`, ditambah **fondasi aplikasi Android** React Native + Expo + TypeScript di folder `mobile/` (Phase 5C). Runtime Android belum diverifikasi pada environment ini; sinkronisasi Firestore dan Firebase Authentication produksi tetap tahap terpisah yang belum dikerjakan.
 
 ## Stack
 
 | | Stack |
 | --- | --- |
-| Saat ini (prototipe) | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, `localStorage`, Firebase JS SDK (`firebase` 13) untuk adapter Auth |
+| Saat ini (prototipe web) | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, `localStorage`, Firebase JS SDK (`firebase` 13) untuk adapter Auth |
+| Mobile (Phase 5C) | Expo SDK 58 (`expo` ~58.1.5), React Native 0.88.2, React 19.3.0, TypeScript ~6.0.3 strict, Expo Router ~58.1.2, Hermes, `expo-crypto` |
 | Target produk | React Native + Expo + TypeScript untuk Android, Firebase (Cloud Firestore sebagai usulan database, Firebase Authentication, APK uji coba) |
 
 Dokumen perencanaan:
@@ -14,8 +15,11 @@ Dokumen perencanaan:
 - `PRD_Aplikasi_Pelajar_MVP_v0.1.md`
 - `design.md`
 - `ARCHITECTURE.md` (batas arsitektur, core, application, infrastructure)
+- `ADR-001-repository-structure.md`
+- `ADR-002-native-technology-stack.md`
 - `QA_REPORT.md` (hasil verifikasi Phase 4)
 - `PHASE5B_REPORT.md` (hasil implementasi dan verifikasi Phase 5B)
+- `PHASE5C_REPORT.md` (hasil Phase 5C: Expo scaffold & native foundation, status PARTIAL)
 
 ## Prasyarat
 
@@ -39,6 +43,33 @@ Tanpa konfigurasi Firebase, pengembangan lokal memakai **mode pratinjau lokal** 
 - Data tiap akun tetap dipisahkan berdasarkan `ownerUid`.
 
 Mode pratinjau ini **bukan autentikasi produksi** dan diberi label jelas di layar masuk. Mode demo juga dapat diminta eksplisit dengan `VITE_AUTH_MODE=preview`. Build produksi tidak pernah jatuh diam-diam ke mode ini (lihat bagian berikut).
+
+## Aplikasi Android (Expo)
+
+Fondasi native Phase 5C ada di `mobile/` dan memakai shared core dari root `src/core` dan `src/application` melalui alias `@manxtask/core/*` dan `@manxtask/application/*` (tidak ada salinan kode).
+
+Prasyarat:
+- Node.js 22.13+ atau 24.3+ (diuji Node 24.21.0).
+- Untuk menjalankan di Android: Expo Go di perangkat, atau emulator/perangkat dengan Android SDK Platform Tools. Build native (Gradle) membutuhkan JDK dan Android SDK.
+- Environment saat ini belum memiliki Android SDK, adb, emulator, Android Studio, JDK, atau perangkat fisik; runtime Android belum diverifikasi.
+
+Perintah:
+
+```bash
+cd mobile
+npm install
+npm run start            # Expo dev server (Expo Go / development build)
+npm run android          # butuh emulator/perangkat Android
+npm run typecheck        # tsc --noEmit
+npm run doctor           # expo-doctor
+npm run export:android   # bundling Android ke mobile/dist
+```
+
+Catatan native:
+- Application ID sementara: `com.manxtask.dev` (bukan ID produksi).
+- Mode pengembangan memakai memory repository dan memory auth (`createMemoryAuth`); data hilang saat aplikasi ditutup dan bukan mode offline persisten. Build produksi menampilkan panel "Mode pengembangan tidak tersedia" dan tidak mengaktifkan autentikasi memory tanpa password.
+- Smoke test shared core: Beranda -> "Smoke test core (dev)" (hanya development build), sumber `mobile/src/dev/smokeCore.ts`. Route `/smoke` diarahkan ke Beranda pada build produksi.
+- Android runtime smoke test: **BLOCKED / NOT TESTED** pada environment ini karena tidak ada emulator/perangkat. Detail: `PHASE5C_REPORT.md`.
 
 ## Firebase Authentication lokal (Auth Emulator)
 
@@ -107,6 +138,7 @@ Struktur kode saat ini:
 - `src/infrastructure/web/` - adapter web: `localStorage` repository, hash router, Firebase web auth, preview auth (`KeyValueStore`), `keyValueStore.ts`.
 - `src/store/` - React Context yang memakai `CommitQueue` dan port.
 - `src/components/`, `src/screens/` - UI web React + Tailwind.
+- `mobile/` - aplikasi Android Expo SDK 58 (`src/app` Expo Router, `src/components`, `src/theme`, `src/store`, `src/platform`, `src/dev`); shared core diimpor dari root `src/core` dan `src/application`.
 - `tests/` - tes Node murni + integrasi Auth Emulator.
 
 

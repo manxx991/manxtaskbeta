@@ -1,8 +1,8 @@
 # ARCHITECTURE.md
 
 Proyek: `D:\ManxTask`
-Tanggal: 23 Desember 2026
-Tahap: Phase 5A - usulan arsitektur; Phase 5B - Langkah 1-7 sudah diimplementasikan (23-24 Desember 2026). Ringkasan implementasi dan bukti ada di `PHASE5B_REPORT.md`.
+Tanggal: 23 Desember 2026 (diperbarui 24 Desember 2026)
+Tahap: Phase 5A - usulan arsitektur; Phase 5B - Langkah 1-7 sudah diimplementasikan (23-24 Desember 2026); Phase 5C - Expo scaffold & native foundation (24 Desember 2026, status PARTIAL karena runtime Android belum tersedia). Ringkasan implementasi dan bukti ada di `PHASE5B_REPORT.md` dan `PHASE5C_REPORT.md`.
 
 Dokumen ini menjawab: bagaimana logika bisnis yang sudah teruji dipakai ulang pada React Native + Expo + TypeScript + Firebase, tanpa merombak web prototype yang sudah divalidasi. Bukti kondisi saat ini ada di `ARCHITECTURE_AUDIT.md`; rencana langkah ada di `PHASE5_IMPLEMENTATION_PLAN.md`.
 
@@ -268,7 +268,9 @@ D:\ManxTask
 └─ (mobile/ atau apps/mobile/ ditambahkan di Phase 5B/C setelah persetujuan)
 ```
 
-Struktur di atas adalah target. Implementasi aktual Phase 5B mempertahankan `src/store/store.tsx`, `src/theme/useTheme.tsx`, `src/components/`, dan `src/screens/` pada lokasi semula; yang dipindahkan adalah domain murni ke `src/core/` dan adapter web ke `src/infrastructure/web/` (`storageRepository.ts`, `keyValueStore.ts`, `router.ts`, `auth/{index,firebase,preview}.ts`). Pemisahan UI web ke `src/ui/web/` dan pembuatan folder `src/infrastructure/native/` tetap menjadi pekerjaan Phase 5C.
+Struktur di atas adalah target. Implementasi aktual Phase 5B mempertahankan `src/store/store.tsx`, `src/theme/useTheme.tsx`, `src/components/`, dan `src/screens/` pada lokasi semula; yang dipindahkan adalah domain murni ke `src/core/` dan adapter web ke `src/infrastructure/web/` (`storageRepository.ts`, `keyValueStore.ts`, `router.ts`, `auth/{index,firebase,preview}.ts`). Pemisahan UI web ke `src/ui/web/` dan pembuatan folder `src/infrastructure/native/` tetap menjadi pekerjaan tahap berikutnya.
+
+Struktur aktual setelah Phase 5C: aplikasi Expo berada di `D:\ManxTask\mobile` (bukan `src/infrastructure/native/`). Shared core tetap di root `src/core` dan `src/application` dan diimpor mobile melalui alias `@manxtask/core/*` dan `@manxtask/application/*` (lihat `ADR-001-repository-structure.md` dan `PHASE5C_REPORT.md` bagian 4).
 
 ## 9. Data flow diagrams
 
@@ -353,8 +355,20 @@ syncQueue (pending, ownerUid) -> SyncTransport.push(ownerUid, ops)
 
 ## 12. Keputusan yang sengaja belum dikunci
 
-- Expo Router vs React Navigation.
+- ~~Expo Router vs React Navigation.~~ Diputuskan Phase 5C: **Expo Router** (`expo-router` ~58.1.2) untuk foundation native.
 - Firebase JS SDK vs React Native Firebase untuk Auth native.
 - SQLite (normalized) vs single JSON document pada tahap pertama.
 - Penggantian Context ke Zustand (hanya bila ada alasan terukur).
 - Kebijakan konflik sinkronisasi (OQ-12), metode login (OQ-01), dan aturan backend Firestore.
+
+## 13. Implementasi Phase 5C (24 Desember 2026)
+
+- **Repository:** `mobile/` adalah aplikasi Expo mandiri (bukan npm workspaces) sehingga web tetap di root; shared core diimpor lewat path alias, bukan disalin. Lihat `ADR-001-repository-structure.md`.
+- **Stack:** Expo SDK 58 (`expo` ~58.1.5), React Native 0.88.2, React 19.3.0, TypeScript ~6.0.3 strict, Expo Router ~58.1.2, Hermes default, `expo-crypto` untuk `IdGenerator` native. Lihat `ADR-002-native-technology-stack.md`.
+- **Shared core terpasang di bundle Metro:** 15 modul `../src/core`, 1 modul aplikasi (`commitQueue.ts`), 34 file `mobile/src`; 0 `react-dom`; hanya satu paket React. Boundary checker diperluas ke `mobile/src` dan tetap menegakkan larangan impor paket/API platform di core/application.
+- **Theme provider:** `mobile/src/theme/ThemeProvider.tsx` memakai `themeColors`, `typography`, `spacing`, `radius`, `componentSize`, `elevation` dari `src/core/theme/tokens.ts`; preferensi `system`/`light`/`dark`; `useColorScheme`, `expo-system-ui`, dan `expo-status-bar` sinkron.
+- **Komponen native:** `ScreenContainer`, `AppText`, `AppButton`, `IconButton`, `AppCard`, `AppInput`, `PasswordInput`, `LoadingState`, `EmptyState`, `ErrorState`, `Snackbar`, `BottomSheet`, ditambah `ThemeSwitcher` dan `DevModeBanner`.
+- **Navigasi:** custom bottom tab bar (Beranda, Tugas, tombol tambah tengah, Jadwal, Uang), profil lewat tombol settings di Beranda, action sheet "Tambah catatan" dengan tiga route placeholder; Expo Router `src/app`.
+- **Composition root:** `NativeStoreProvider` menerima `repository`, `auth`, `idGenerator` via props; default development memakai memory repository, memory auth, dan expo-crypto IdGenerator; build produksi menampilkan guard dan tidak mengaktifkan auth memory.
+- **Smoke test:** `runCoreSmoke` (14 pemeriksaan) di `mobile/src/dev/smokeCore.ts` + layar dev-only `mobile/src/app/smoke.tsx`; Node harness `mobile/scripts/smoke-node.ts` 14/14 PASS. Runtime Android **BLOCKED / NOT TESTED** karena tidak ada Android SDK/emulator/perangkat.
+- **Web tetap lulus:** 69 unit test, 15 Auth Emulator test, `tsc -b`, production build, audit 0, boundary PASS. `src/index.css` di-scope ke `@source "../src"` agar mobile/dokumen tidak memengaruhi CSS web.
