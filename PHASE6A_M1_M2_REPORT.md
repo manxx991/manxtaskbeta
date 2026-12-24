@@ -11,10 +11,19 @@ Scope sesi ini: M1 dan M2 saja. M3/M4/M5 direncanakan, belum diimplementasikan.
 
 ## 1. Ringkasan keputusan
 
-- **M1: SELESAI.** Inventaris lengkap 29 entri screen/route ada di `NATIVE_UI_INVENTORY.md`.
-- **M2: SELESAI di level implementasi dan verifikasi otomatis.**
-- **GO untuk M3: MENUNGGU KONFIRMASI PENGGUNA** pada HP Android. Sesuai aturan, native runtime M2 belum diklaim PASS sebelum pengguna menguji checklist di HP.
-- Tag `phase-6a-complete` tidak dibuat karena M3, M4, dan M5 belum selesai.
+- **M1: SELESAI dan GO.** Inventaris lengkap 29 entri screen/route ada di `NATIVE_UI_INVENTORY.md`.
+- **M2: SELESAI dan GO.** Pengguna menyelesaikan pengujian perangkat Android fisik dengan hasil:
+  - Physical Android QA: **28/28 PASS**.
+  - Android runtime smoke test: **14/14 PASS**.
+  - Seluruh navigasi berfungsi.
+  - Light, dark, dan system theme berfungsi.
+  - Typography dan spacing dinilai baik oleh pengguna.
+  - Tidak ada clipping atau overflow yang dilaporkan.
+  - Tidak ada crash atau red screen.
+  - Tidak ada catatan bug tambahan.
+- Visual review M1/M2 berdasarkan konfirmasi pengguna tersebut, **bukan inspeksi screenshot independen**. Merek/model HP, versi Android, versi Expo Go, dan screenshot tidak diserahkan sehingga tidak dicatat dan tidak dikarang.
+- **GO untuk M3 diberikan** oleh pengguna setelah pengujian tersebut.
+- Tag `phase-6a-complete` tetap tidak dibuat karena M3, M4, dan M5 belum selesai.
 
 ## 2. Screen inventory (M1)
 
@@ -144,14 +153,12 @@ Catatan: saat file diedit (hot reload), Metro sempat mencatat error sementara ka
 
 ### 9.3 Native runtime verification (M2)
 
-Status: **MENUNGGU KONFIRMASI PENGGUNA**. Belum ada klaim runtime M2 PASS.
+Status: **USER-VERIFIED PASS** (konfirmasi pengguna, 24 Desember 2026): Physical Android QA 28/28 PASS, smoke test 14/14 PASS, seluruh navigasi berfungsi, light/dark/system theme berfungsi, typography/spacing dinilai baik, tidak ada clipping/overflow, tidak ada crash/red screen, tidak ada catatan bug tambahan.
 
-Evidence yang sudah ada:
-- Metro server aktif dan dapat melayani bundle Android via LAN.
-- Phase 5C: runtime Expo Go pada HP fisik sudah USER-VERIFIED PASS untuk 14 smoke checks, navigasi dasar, tema, dan komponen awal.
-- M2 belum diverifikasi di HP; checklist pengguna ada di bagian 11.
-
-Screenshot: belum tersedia (tidak ada screenshot yang dikirim pengguna).
+Evidence:
+- User confirmation pada HP Android fisik via Expo Go melalui Metro `exp://192.168.18.21:8081`.
+- Phase 5C/final Metro log sesi M1/M2: `Android Bundled 25325ms node_modules\expo-router\entry.js (1372 modules)` tanpa error/warning.
+- Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen. Screenshot, merek/model HP, versi Android, dan versi Expo Go belum dicatat.
 
 ## 10. Blocker dan known limitations
 
@@ -168,6 +175,8 @@ Known limitations yang tetap berlaku:
 Daftar NOT TESTED yang dipertahankan dari Phase 5C: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.
 
 ## 11. Checklist verifikasi pengguna di HP (M2)
+
+**Hasil pengguna (24 Desember 2026): 28/28 PASS, smoke test 14/14 PASS, seluruh checklist lulus.**
 
 1. Buka Expo Go di HP (SDK 58), scan QR server `exp://192.168.18.21:8081` atau pilih Enter URL manually.
 2. Pastikan Beranda tampil tanpa red screen/error.
@@ -194,4 +203,4 @@ Sesuai `NATIVE_UI_INVENTORY.md` bagian 1, M3 akan mengisi:
 - `S-09`/`S-10` Kelola mata pelajaran: daftar, tambah/edit, arsip/pulihkan, hapus.
 - Mereuse `TaskRow`, `AppInput`, `StatusTag`, `SectionHeader`, `BottomSheet`, `ScreenContainer`, `CommitQueue`.
 
-Tidak dimulai sebelum M1/M2 disetujui pengguna.
+M3 disetujui (GO) pada 24 Desember 2026 setelah pengujian pengguna.

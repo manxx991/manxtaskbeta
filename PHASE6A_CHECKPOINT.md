@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1 dan M2 SELESAI (implementasi + verifikasi otomatis); menunggu konfirmasi pengguna pada HP sebelum GO ke M3
+Status: M1 dan M2 GO (disetujui pengguna setelah physical Android QA 28/28 PASS dan smoke test 14/14 PASS)
 
 ## Baseline
 
@@ -42,7 +42,20 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 - Mobile `npx expo export --platform android`: exit 0, `_expo/static/js/android/entry-debfa8494149fcd96e57ad4ffff26108.hbc` (2.7 MB).
 - Mobile `npm audit`: 3 moderate vulnerabilities transitive `minimatch` (tidak berubah dari Phase 5C; tidak diperbaiki sesuai instruksi).
 - Metro development server (restart bersih dengan `--clear`): `proc_930fa521bd9a`, PID wrapper 7768, node Metro PID 8064, Metro `exp://192.168.18.21:8081`; dev bundle via LAN HTTP 200 (6.090.590 bytes), Metro log `Android Bundled 25325ms node_modules\expo-router\entry.js (1372 modules)` tanpa error/warning.
-- Runtime UI M2 di HP: **MENUNGGU KONFIRMASI PENGGUNA** (belum ada klaim native runtime PASS untuk M2).
+- Runtime UI M2 di HP: **USER-VERIFIED PASS** (pengguna, 24 Desember 2026): 28/28 PASS, smoke test 14/14 PASS, seluruh navigasi, light/dark/system theme, typography/spacing, tanpa clipping/overflow/crash/red screen, tanpa catatan bug tambahan. Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen. Detail perangkat/versi Android/versi Expo Go/screenshot tidak dicatat karena belum diserahkan.
+
+## Persetujuan M1/M2 (24 Desember 2026)
+
+- Physical Android QA: **28/28 PASS**.
+- Android runtime smoke test: **14/14 PASS**.
+- Seluruh navigasi berfungsi.
+- Light, dark, dan system theme berfungsi.
+- Typography dan spacing dinilai baik oleh pengguna.
+- Tidak ada clipping atau overflow yang dilaporkan.
+- Tidak ada crash atau red screen.
+- Tidak ada catatan bug tambahan.
+- Status: **M1 GO dan M2 GO**; pengguna menyetujui M3 dimulai.
+- Catatan bukti: konfirmasi pengguna; tidak ada screenshot, merek/model HP, versi Android, atau versi Expo Go yang diserahkan, sehingga tidak dicatat dan tidak dikarang.
 
 Laporan lengkap: `PHASE6A_M1_M2_REPORT.md`.
 Commit: M1 `5effab3` (dokumen), M2 `a6cbc5c` (kode mobile), dokumentasi laporan pada commit setelahnya.
@@ -59,4 +72,5 @@ Metro development server sengaja dipertahankan berjalan untuk pengujian pengguna
 ## Blocker
 
 - Tidak ada blocker untuk M1/M2 di level source/build.
-- Runtime UI native harus diverifikasi pengguna pada HP; belum ada bukti M1/M2 runtime sebelum checklist pengguna dijalankan.
+- M1/M2 sudah diverifikasi pengguna pada HP Android fisik: 28/28 PASS dan smoke 14/14 PASS.
+- Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.

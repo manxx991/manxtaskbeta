@@ -1,7 +1,7 @@
 # NATIVE_UI_INVENTORY.md
 
 Tanggal: 24 Desember 2026
-Tahap: Phase 6A - Native UI & Navigation
+Status M1/M2: **GO** - pengguna menyelesaikan physical Android QA 28/28 PASS dan smoke test 14/14 PASS (24 Desember 2026). Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen; detail perangkat/screenshot belum dicatat.
 Sumber audit: `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, `prompt_generate_ui.md`, prototipe web `src/App.tsx` dan `src/screens/*`, mobile `mobile/src/**`.
 
 ## 1. Ringkasan inventaris layar

@@ -4,7 +4,7 @@ Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
 Baseline: branch `phase-5c/native-foundation`, commit `09184c13f4b4dfd67094ae9ebff570d3eec9c67e`, tag `phase-5c-complete`
 Branch kerja: `phase-6a/native-ui-navigation`
-Status: M1 dan M2 dikerjakan pada sesi ini; M3, M4, M5 direncanakan dan menunggu persetujuan.
+Status: M1 dan M2 **GO** (disetujui pengguna 24 Desember 2026 setelah physical Android QA 28/28 PASS dan smoke 14/14 PASS). M3A dikerjakan setelah approval ini; M3B, M4, M5 direncanakan dan menunggu persetujuan.
 
 ## 1. Tujuan dan batas
 
