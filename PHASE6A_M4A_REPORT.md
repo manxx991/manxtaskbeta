@@ -8,7 +8,15 @@ Branch kerja: `phase-6a/native-ui-navigation`
 Commit implementasi: `c148a5a` (`feat(mobile): implement finance dashboard, wallet setup, and transaction history`)
 Commit tests: `8de072d` (`test(mobile): add finance integrity regression coverage`)
 
-Delivery Gate M4A: **WAITING USER VERIFICATION** (implementasi dan seluruh verifikasi otomatis lulus; physical Android QA M4A belum dikonfirmasi pengguna).
+Delivery Gate M4A: **GO (USER-VERIFIED PASS)**.
+- Physical Android QA M4A: **68/68 PASS**.
+- Native regression tests: **60/60 PASS**.
+- Runtime smoke test: **14/14 PASS**.
+- Akumulasi physical Android QA Phase 6A: **220/220 PASS**.
+- Perangkat: **Redmi 10C**; Android **13**; Expo Go **58.0.7**.
+- Tidak ada bug yang dilaporkan.
+- Screenshot belum diserahkan.
+- User feedback (UI enhancement, bukan bug financial integrity): saldo total dan pemasukan bulan ini sebaiknya ditempatkan pada baris yang berbeda. Ditindaklanjuti pada M4B layout refinement.
 
 ## 1. Ringkasan
 
@@ -227,9 +235,27 @@ File: `mobile/tests/finance.test.ts` (14 tes, 14 lulus).
 | 25 | Demo data tidak menimpa wallet setup | `data contoh tidak menimpa wallet setup...` | PASS |
 | 26 | Penghapusan demo data mempertahankan data pengguna | `data contoh tidak menimpa wallet setup...` | PASS |
 
-## 10. Physical Android QA M4A: WAITING USER VERIFICATION
+## 10. Physical Android QA M4A: USER-VERIFIED PASS
 
-Checklist untuk pengguna (Redmi 10C, Android 13, Expo Go 58.0.7, Metro `exp://192.168.18.21:8081`):
+Hasil pengguna (24 Desember 2026):
+- Physical Android QA M4A: **68/68 PASS**.
+- Native regression tests: **60/60 PASS**.
+- Runtime smoke test: **14/14 PASS**.
+- Akumulasi physical Android QA Phase 6A: **220/220 PASS**.
+- Perangkat: **Redmi 10C**; Android **13**; Expo Go **58.0.7**.
+- Akurasi Cash, Cashless, dan total saldo terkonfirmasi.
+- Opening balance tidak dihitung sebagai pemasukan.
+- Transfer tidak dihitung sebagai pemasukan atau pengeluaran.
+- Pemilihan periode tidak mengubah saldo saat ini.
+- Riwayat dan detail transaksi berfungsi; invalid transaction route menampilkan `ErrorState`.
+- Wallet setup dan validasi berfungsi; failed save recovery berhasil.
+- Tidak ada false success snackbar; retry tidak menyebabkan saldo ganda.
+- Beranda dan Keuangan konsisten.
+- Light/dark/system theme berfungsi; tidak ada crash.
+- Screenshot belum diserahkan; tidak ada bug yang dilaporkan.
+- Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen.
+
+Checklist yang dijalankan pengguna (referensi):
 
 1. Reload ManxTask di Expo Go.
 2. Kosongkan data: jika ada data contoh/fixture sebelumnya, buka Profil -> Pengaturan -> Hapus data contoh. Pastikan tab Uang menampilkan empty state, saldo Rp0, belum ada saldo awal/transaksi.
@@ -310,8 +336,8 @@ M4C (menunggu persetujuan):
 | Finance regression tests lulus | PASS | finance 14/14 |
 | Mobile TypeScript dan Expo Doctor lulus | PASS | tsc exit 0; expo-doctor 20/20 |
 | Android export berhasil | PASS | `.hbc` 2.8 MB exit 0 |
-| Physical Android QA dikonfirmasi pengguna | **WAITING USER VERIFICATION** | Checklist bagian 10 |
+| Physical Android QA dikonfirmasi pengguna | PASS (USER-VERIFIED) | 68/68 physical Android QA, 60/60 native regression, 14/14 runtime smoke, akumulasi 220/220; Redmi 10C, Android 13, Expo Go 58.0.7; tidak ada bug |
 | Dokumentasi lengkap | PASS | report ini, audit, checkpoint, plan, inventory, QA report |
 | Working tree bersih | PASS setelah commit final | `git status --short` kosong |
 
-**Keputusan: WAITING USER VERIFICATION.** Implementasi M4A dan verifikasi otomatis lulus; GO final M4A menunggu konfirmasi physical Android QA pengguna. Tag `phase-6a-complete` tidak dibuat karena M4B, M4C, dan M5 belum selesai.
+**Keputusan: GO untuk M4A.** Implementasi, verifikasi otomatis, dan physical Android QA dinyatakan lulus. Tag `phase-6a-complete` tidak dibuat karena M4B, M4C, dan M5 belum selesai.

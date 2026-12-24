@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A SELESAI (implementasi + automated tests, menunggu verifikasi HP; Metro server aktif)
+Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B in progress
 
 ## Baseline
 
@@ -27,7 +27,7 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 | M2 | Beranda & App Navigation | SELESAI: Beranda native, header gradient, kelas berikutnya, tugas terdekat (toggle + snackbar), ringkasan keuangan, jadwal hari ini, tab bar + action sheet, Profil/Tema/Data contoh, 5 komponen baru, store demo actions. Verifikasi otomatis lulus; menunggu konfirmasi HP |
 | M3A | Native Tasks Module | **GO (USER-VERIFIED PASS)**: daftar tugas `/tasks`, detail `/taskDetail?id=`, form tambah/edit `/new/task` (+ `?id=`), date/time picker native, reminder UI, fixture dev, 16 regression tests. Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M3B | Native Schedule & Subjects Module | **GO (USER-VERIFIED PASS)**: Subject Management (`/subjects`, `/subjectForm`), Schedule (`/schedule` harian/mingguan, week navigation, date strip), Detail (`/classDetail?id=`), Form (`/new/class` + `?id=`), reminder revision. Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
-| M4A | Native Finance Dashboard & Wallet | SELESAI (implementasi + automated tests): `/money` dashboard, `/opening` saldo awal, `/transactions` riwayat, `/transactionDetail?id=` read-only, fixture keuangan dev, 14 finance tests. Menunggu verifikasi pengguna di HP |
+| M4A | Native Finance Dashboard & Wallet | **GO (USER-VERIFIED PASS)**: `/money` dashboard, `/opening` saldo awal, `/transactions` riwayat, `/transactionDetail?id=` read-only, fixture keuangan dev, 14 finance tests. Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M4B | Native Transaction Management | PENDING APPROVAL (form transaksi, transfer, edit/hapus, kategori) |
 | M4C | Budget & Financial Analytics | PENDING APPROVAL (anggaran, laporan, grafik) |
 | M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
@@ -144,9 +144,20 @@ Status: **GO (USER-VERIFIED PASS)**. Physical Android QA 73/73 PASS, native regr
 - Metro final (dipertahankan): session `proc_7a1630588975`, wrapper PID 14248, node Metro PID 13496, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.253.976 bytes); log `Android Bundled 8357ms node_modules\expo-router\entry.js (1407 modules)` tanpa error/warning.
 - Laporan lengkap: `PHASE6A_M3B_REPORT.md`.
 
+## Persetujuan M4A (24 Desember 2026)
+
+- Physical Android QA M4A: **68/68 PASS**.
+- Native regression tests: **60/60 PASS**.
+- Runtime smoke test: **14/14 PASS**.
+- Akumulasi physical Android QA Phase 6A: **220/220 PASS**.
+- Perangkat: **Redmi 10C**; Android **13**; Expo Go **58.0.7**.
+- Akurasi Cash/Cashless/total saldo, pemisahan opening balance, eksklusi transfer, pemilihan periode, riwayat/detail, invalid route, wallet setup/validasi, failed save recovery, no false success snackbar, retry tanpa saldo ganda, konsistensi Beranda-Keuangan, dan light/dark/system theme dikonfirmasi.
+- Tidak ada bug yang dilaporkan; screenshot belum diserahkan.
+- User feedback: saldo total dan pemasukan bulan ini pada baris berbeda (UI enhancement, bukan bug financial integrity).
+
 ## M4A - Native Finance Dashboard & Wallet (24 Desember 2026)
 
-Status: **SELESAI (implementasi + automated tests); WAITING USER VERIFICATION pada HP Android.**
+Status: **GO (USER-VERIFIED PASS)**. Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14; Redmi 10C, Android 13, Expo Go 58.0.7.
 
 Layar/route:
 - `S-11` `/money`: total saldo saat ini, Cash, Cashless, periode bulan (prev/next/Bulan ini), pemasukan/pengeluaran periode, ringkasan anggaran read-only, status saldo awal, transaksi terbaru, akses riwayat/detail.
