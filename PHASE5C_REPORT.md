@@ -220,7 +220,7 @@ Using src/app as the root directory for Expo Router.
 Starting Metro Bundler
 Android Bundled 14647ms node_modules\expo-router\entry.js (1212 modules)
 › android bundles (1):
-_expo/static/js/android/entry-49dd58d124ee86a0eeb82b9956e3c2fd.hbc (2.7MB)
+_expo/static/js/android/entry-ed5e68d6dd741e65a30f6e07ada52684.hbc (2.7MB)
 ```
 
 `node_modules/hermes-compiler/hermesc/win64-bin/hermesc.exe --version`:
@@ -358,7 +358,7 @@ Hasil Android Emulator/perangkat fisik: **BLOCKED / NOT TESTED**. Tidak ada klai
 - `npx tsc --noEmit` (di `mobile/`): exit 0.
 - `npx expo-doctor`: 20/20 checks passed, exit 0.
 - `npx expo install --check`: Dependencies are up to date, exit 0.
-- `npx expo export --platform android`: exit 0; `Android Bundled 14647ms node_modules\expo-router\entry.js (1212 modules)`; bundle `_expo/static/js/android/entry-49dd58d124ee86a0eeb82b9956e3c2fd.hbc (2.7MB)`.
+- `npx expo export --platform android`: exit 0; `Android Bundled 14647ms node_modules\expo-router\entry.js (1212 modules)`; bundle `_expo/static/js/android/entry-ed5e68d6dd741e65a30f6e07ada52684.hbc (2.7MB)`.
 - Source map analysis: 1219 sources; 15 core modules dari `../src/core`, 1 application runtime module (`commitQueue.ts`), 34 file `mobile/src`, 0 `react-dom`, hanya paket React `react`.
 - Node harness smoke core: 14/14 PASS, exit 0.
 - `npm audit` mobile: 3 moderate severity vulnerabilities (transitive `minimatch` via `@expo/fingerprint`/`expo`), exit 1. Tidak diperbaiki karena `npm audit fix --force` menurunkan Expo ke 52.0.49.
