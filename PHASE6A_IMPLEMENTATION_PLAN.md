@@ -50,9 +50,16 @@ Batasan yang tetap berlaku:
 - Home integration: Kelas berikutnya dan Jadwal hari ini membuka detail; semua memakai shared state/rules.
 - Bukti: `PHASE6A_M3B_REPORT.md`.
 
-### M4 - Keuangan (pending approval)
-- Dashboard keuangan, Cash/Cashless, saldo awal, riwayat transaksi, detail, tambah/edit pemasukan/pengeluaran, transfer internal, kategori, anggaran, laporan bulanan, breakdown kategori, overbudget state.
-- Transfer internal tidak dihitung sebagai pemasukan/pengeluaran; seluruh saldo/laporan dari shared finance functions.
+### M4A - Finance Dashboard & Wallet (SELESAI, menunggu verifikasi HP)
+- Dashboard `/money`, saldo awal `/opening`, riwayat `/transactions`, detail read-only `/transactionDetail?id=`.
+- Bukti: `PHASE6A_M4A_REPORT.md`; audit: `PHASE6A_M4_FINANCE_AUDIT.md`.
+
+### M4B - Transaction Management (pending approval)
+- Form transaksi pemasukan/pengeluaran, transfer internal, edit/hapus transaksi, manajemen kategori.
+- Transfer internal tidak dihitung sebagai pemasukan/pengeluaran; seluruh saldo dari shared finance functions.
+
+### M4C - Budget & Financial Analytics (pending approval)
+- Manajemen anggaran, progress, overbudget warning, laporan bulanan, breakdown kategori, grafik pengeluaran.
 
 ### M5 - Authentication UI & Final QA (pending approval)
 - Login, registrasi, password visibility, validasi, error/loading/session state, production guard.

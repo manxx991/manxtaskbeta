@@ -23,6 +23,8 @@ Dokumen perencanaan:
 - `PHASE6A_M1_M2_REPORT.md` (hasil Phase 6A M1-M2: Beranda native & navigasi, M1/M2 GO)
 - `PHASE6A_M3A_REPORT.md` (hasil Phase 6A M3A: modul Tugas native, M3A GO)
 - `PHASE6A_M3B_REPORT.md` (hasil Phase 6A M3B: revisi reminder, Subjects, Schedule; M3B GO)
+- `PHASE6A_M4_FINANCE_AUDIT.md` (audit shared finance architecture dan invariants)
+- `PHASE6A_M4A_REPORT.md` (hasil Phase 6A M4A: dashboard keuangan, wallet setup, riwayat, detail read-only)
 
 ## Prasyarat
 
@@ -51,7 +53,7 @@ Mode pratinjau ini **bukan autentikasi produksi** dan diberi label jelas di laya
 
 Fondasi native Phase 5C ada di `mobile/` dan memakai shared core dari root `src/core` dan `src/application` melalui alias `@manxtask/core/*` dan `@manxtask/application/*` (tidak ada salinan kode).
 
-Phase 6A M1/M2 menambahkan Beranda native nyata (kelas berikutnya, tugas terdekat, ringkasan keuangan, jadwal hari ini), Profil dan pengaturan dengan pilihan tema serta Muat/Hapus data contoh, 5 komponen native baru, dan placeholder berlabel untuk Tugas/Jadwal/Uang. Phase 6A M3A menambahkan modul Tugas native: daftar tugas dengan filter Semua/Aktif/Selesai, section Terlambat/Mendatang/Selesai, detail tugas, tambah/edit dengan date/time picker native, pilihan pengingat, konfirmasi hapus, dan integrasi Beranda. Phase 6A M3B menambahkan revisi pilihan pengingat tugas (3/6 jam, 1/2/3 hari; legacy 15/30/60 menit tetap terbaca), pengelolaan mata pelajaran native, dan modul Jadwal native (harian/mingguan, navigasi minggu, detail, tambah/edit). Uang masih placeholder berlabel sampai M4. Data contoh dimuat dari Profil dan pengaturan. Detail: `PHASE6A_M1_M2_REPORT.md`, `PHASE6A_M3A_REPORT.md`, `PHASE6A_M3B_REPORT.md`, dan `NATIVE_UI_INVENTORY.md`.
+Phase 6A M1/M2 menambahkan Beranda native nyata (kelas berikutnya, tugas terdekat, ringkasan keuangan, jadwal hari ini), Profil dan pengaturan dengan pilihan tema serta Muat/Hapus data contoh, 5 komponen native baru, dan placeholder berlabel untuk Tugas/Jadwal/Uang. Phase 6A M3A menambahkan modul Tugas native: daftar tugas dengan filter Semua/Aktif/Selesai, section Terlambat/Mendatang/Selesai, detail tugas, tambah/edit dengan date/time picker native, pilihan pengingat, konfirmasi hapus, dan integrasi Beranda. Phase 6A M3B menambahkan revisi pilihan pengingat tugas (3/6 jam, 1/2/3 hari; legacy 15/30/60 menit tetap terbaca), pengelolaan mata pelajaran native, dan modul Jadwal native (harian/mingguan, navigasi minggu, detail, tambah/edit). Phase 6A M4A menambahkan dashboard Keuangan native, saldo awal, riwayat transaksi (termasuk transfer internal), detail read-only, integrasi Beranda, dan fixture development keuangan. Form transaksi/transfer/kategori tetap placeholder sampai M4B/M4C. Data contoh dimuat dari Profil dan pengaturan. Detail: `PHASE6A_M1_M2_REPORT.md`, `PHASE6A_M3A_REPORT.md`, `PHASE6A_M3B_REPORT.md`, `PHASE6A_M4A_REPORT.md`, dan `NATIVE_UI_INVENTORY.md`.
 
 Prasyarat:
 - Node.js 22.13+ atau 24.3+ (diuji Node 24.21.0).

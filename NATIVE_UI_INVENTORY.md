@@ -4,6 +4,7 @@ Tanggal: 24 Desember 2026
 Status M1/M2: **GO** - pengguna menyelesaikan physical Android QA 28/28 PASS dan smoke test 14/14 PASS (24 Desember 2026). Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen; detail perangkat/screenshot belum dicatat.
 Status M3A: **GO (USER-VERIFIED PASS)** - Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7).
 Status M3B: **GO (USER-VERIFIED PASS)** - Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7); tidak ada bug/catatan tambahan; visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen.
+Status M4A: **SELESAI (implementasi + automated tests), menunggu verifikasi pengguna pada HP Android**. M4B/M4C belum dikerjakan.
 Sumber audit: `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, `prompt_generate_ui.md`, prototipe web `src/App.tsx` dan `src/screens/*`, mobile `mobile/src/**`.
 
 ## 1. Ringkasan inventaris layar
@@ -23,17 +24,17 @@ Total entri yang diinventarisasi: 29 (26 layar web fungsional + 1 bottom tab she
 | S-08 | Tambah/edit jadwal | `/new/class` dan `/new/class?id=` | Jadwal | `ClassFormScreen` | `ScheduleForm`, `SelectField`, `BottomSheet`, `SubjectOptionRow`, `ChoiceChip`, `PickerField`, `AppCheckbox`, `AppButton` | `createClass`, `updateClass`, `taskSubjectOptions`, `validateScheduleDraft`, `collisions`, `scheduleReminderChoices`, `nativeIdGenerator` | Validation, collision acknowledge, archived subject, reminder, error, saving, retry-safe draft ID, dirty exit confirmation | M3B | GO (USER-VERIFIED PASS) |
 | S-09 | Daftar mata pelajaran | `/subjects` | Profil/Tugas/Jadwal | `SubjectsScreen` | `ScreenContainer`, `AppCard`, `AppText`, `StatusTag`, `EmptyState`, `SectionHeader`, `IconButton` | `activeSubjectList`, `archivedSubjectList`, `subjectTerms` | Active/archived, empty, error, loading, saving | M3B | GO (USER-VERIFIED PASS) |
 | S-10 | Tambah/edit mata pelajaran | `/subjectForm?id=` | Profil/Tugas/Jadwal | `SubjectFormScreen` | `SubjectForm`, `AppInput`, `AppButton`, `AppCard`, `StatusTag`, `ErrorState`, `Alert` konfirmasi | `createSubject`, `updateSubject`, `toggleSubjectArchive`, `deleteSubject`, `subjectUsage`, `validateSubjectDraft` | Validation, active/archived, used/unused, error, saving, dirty exit confirmation | M3B | GO (USER-VERIFIED PASS) |
-| S-11 | Keuangan | `/money` | Keuangan | `MoneyScreens.tsx` (`MoneyScreen`) | Wallet cards, summary, budget progress, transaction rows | `walletBalances`, `balanceOf`, `budgetUsage`, `transactionsOfMonth`, `sumByType` | Empty, loading, error, overbudget, saving | M4 | PLACEHOLDER berlabel jelas |
-| S-12 | Transfer antar-dompet | `/transfer` | Keuangan | `TransferScreen` | Wallet selector, amount input, preview saldo, `AppButton` | `transferWallet`, `walletBalances`, `validateTransfer`, `nativeIdGenerator` | Validation, insufficient balance, error, saving, retry-safe | M4 | BELUM (M4) |
-| S-13 | Saldo awal | `/opening` | Keuangan | `OpeningBalanceScreen` | Cash/Cashless inputs, date, `AppButton` | `saveOpeningBalance`, `walletBalances` | Validation, error, saving | M4 | BELUM (M4) |
-| S-14 | Riwayat transaksi | `/transactions` | Keuangan | `TransactionsScreen` | Filter, list transaksi, empty state | `transactionsOfMonth`, `alive`, `categoryName` | Empty, loading, error | M4 | BELUM (M4) |
-| S-15 | Catat/edit transaksi | `/transactionForm?id=&type=` | Keuangan | `TransactionFormScreen` | Amount input, type switch, category picker, date, wallet picker, notes | `createTransaction`, `updateTransaction`, `activeCategories`, `nativeIdGenerator` | Validation, error, saving, retry-safe draft ID | M4 | PLACEHOLDER berlabel jelas |
-| S-16 | Detail transaksi | `/transactionDetail?id=` | Keuangan | `TransactionDetailScreen` | Detail card, edit/hapus | `findOwned`, `deleteTransaction`, `categoryName` | Loading, not found, error, saving | M4 | BELUM (M4) |
-| S-17 | Kelola kategori | `/categories` | Keuangan | `CategoriesScreen` | List kategori, archive/delete state | `activeCategories`, `alive`, `removeOrArchiveCategory` | Empty, error, saving | M4 | BELUM (M4) |
-| S-18 | Tambah/edit kategori | `/categoryForm?id=` | Keuangan | `CategoryFormScreen` | Name input, type selector, `AppButton` | `createCategory`, `updateCategory` | Validation, error, saving | M4 | BELUM (M4) |
-| S-19 | Anggaran | `/budget` | Keuangan | `BudgetScreen` | Budget progress, overbudget label | `budgetUsage`, `budgetFor` | Empty, overbudget, error | M4 | BELUM (M4) |
-| S-20 | Form anggaran | `/budgetForm` | Keuangan | `BudgetFormScreen` | Month picker, limit input | `saveBudget` | Validation, error, saving | M4 | BELUM (M4) |
-| S-21 | Laporan bulanan | `/report` | Keuangan | `ReportScreen` | Month picker, income/expense/net, category breakdown | `transactionsOfMonth`, `sumByType`, `expenseByCategory`, `monthLabel` | Empty bulan, error | M4 | BELUM (M4) |
+| S-11 | Keuangan | `/money` | Keuangan | `MoneyScreens.tsx` (`MoneyScreen`) | `ScreenContainer`, `WalletBalanceCard`, `FinanceSummaryCard`, `MonthSelector`, `ProgressBar`, `TransactionRow`, `SectionHeader`, `StatusTag` | `walletBalances`, `balanceOf`, `budgetUsage`, `transactionsOfMonth`, `sumByType`, `monthKey`, `monthLabel`, `formatRupiah`, `formatSigned`, `walletSetupFor` | Empty, loading, error, overbudget, read-only budget, demo label, period prev/next | M4A | SELESAI (M4A); menunggu verifikasi HP |
+| S-12 | Transfer antar-dompet | `/transfer` | Keuangan | `TransferScreen` | Wallet selector, amount input, preview saldo, `AppButton` | `transferWallet`, `walletBalances`, `validateTransfer`, `nativeIdGenerator` | Validation, insufficient balance, error, saving, retry-safe | M4B | BELUM (M4B) |
+| S-13 | Saldo awal | `/opening` | Keuangan | `OpeningBalanceScreen` | `CurrencyInput`, `PickerField`, `AppButton`, `StatusTag`, `AppText` | `saveOpeningBalance`, `walletSetupFor`, `validateOpeningBalanceDraft`, `parseAmount` | Validation, error, saving, retry, dirty exit | M4A | SELESAI (M4A); menunggu verifikasi HP |
+| S-14 | Riwayat transaksi | `/transactions` | Keuangan | `TransactionsScreen` | `ScreenContainer`, `MonthSelector`, `ChoiceChip`, `SectionList`, `TransactionRow`, `EmptyState` | `buildHistoryItems`, `filterHistoryItems`, `groupHistoryByDate` | Empty period, no-match filter, grouping tanggal, transfer distinct | M4A | SELESAI (M4A); menunggu verifikasi HP |
+| S-15 | Catat/edit transaksi | `/transactionForm?id=&type=` | Keuangan | `TransactionFormScreen` | Amount input, type switch, category picker, date, wallet picker, notes | `createTransaction`, `updateTransaction`, `activeCategories`, `nativeIdGenerator` | Validation, error, saving, retry-safe draft ID | M4B | PLACEHOLDER berlabel M4B |
+| S-16 | Detail transaksi | `/transactionDetail?id=` | Keuangan | `TransactionDetailScreen` | `ScreenContainer`, `AppCard`, `AppText`, `StatusTag`, `TransactionTypeTag` | `findFinanceDetail` (`findOwned`), `categoryName`, `walletLabel`, `formatRupiah`, `formatSigned` | Read-only, transfer detail, archived category, invalid/cross-owner | M4A | SELESAI (M4A); menunggu verifikasi HP |
+| S-17 | Kelola kategori | `/categories` | Keuangan | `CategoriesScreen` | List kategori, archive/delete state | `activeCategories`, `alive`, `removeOrArchiveCategory` | Empty, error, saving | M4B | BELUM (M4B) |
+| S-18 | Tambah/edit kategori | `/categoryForm?id=` | Keuangan | `CategoryFormScreen` | Name input, type selector, `AppButton` | `createCategory`, `updateCategory` | Validation, error, saving | M4B | BELUM (M4B) |
+| S-19 | Anggaran | `/budget` | Keuangan | `BudgetScreen` | Budget progress, overbudget label | `budgetUsage`, `budgetFor` | Empty, overbudget, error | M4C | BELUM (M4C) |
+| S-20 | Form anggaran | `/budgetForm` | Keuangan | `BudgetFormScreen` | Month picker, limit input | `saveBudget` | Validation, error, saving | M4C | BELUM (M4C) |
+| S-21 | Laporan bulanan | `/report` | Keuangan | `ReportScreen` | Month picker, income/expense/net, category breakdown | `transactionsOfMonth`, `sumByType`, `expenseByCategory`, `monthLabel` | Empty bulan, error | M4C | BELUM (M4C) |
 | S-22 | Login/registrasi | `/auth` (belum ada route native) | Auth | `AuthScreen.tsx` | Email/password, `PasswordInput`, validation, configuration error, loading | Auth adapter, `friendlyAuthMessage` | Loading, error, disabled, success | M5 | BELUM (M5); Firebase produksi dan Google Sign-In di luar scope 6A |
 | S-23 | Profil awal | `/profileSetup` | Profil | `ProfileSetupScreen` | Name, student type, email display | `saveProfile` | Validation, error, saving | M5 | BELUM (M5) |
 | S-24 | Pengaturan tema (detail) | `/theme` | Profil | `ThemeScreen` | Tiga opsi radio dengan contoh permukaan | `ThemeProvider.setPreference` | 3 pilihan | M2 | DIGABUNG ke `/settings` (M2) |
@@ -78,6 +79,8 @@ Komponen M3A yang sudah ditambahkan: `ChoiceChip` (chip pilihan tunggal 48 dp) d
 
 Komponen M3B yang sudah ditambahkan: `PickerField` (field pembuka date/time picker native), `AppCheckbox` (checkbox 48 dp), `SubjectOptionRow` (baris radio subjek di BottomSheet), `ScheduleRow` (baris agenda jadwal). Lihat `PHASE6A_M3B_REPORT.md`.
 
+Komponen M4A yang sudah ditambahkan: `WalletBalanceCard`, `FinanceSummaryCard`, `TransactionRow`, `TransactionTypeTag`, `CurrencyInput`, `MonthSelector`. Lihat `PHASE6A_M4A_REPORT.md`.
+
 ## 4. Aturan design system native (M1)
 
 - **Sumber token**: `src/core/theme/tokens.ts` (`themeColors`, `resolveTheme`, `typography`, `spacing`, `radius`, `componentSize`, `elevation`). Tidak ada hex hardcoded di screen/komponen mobile kecuali scrim transparan dan nilai alpha yang terdokumentasi.
@@ -100,5 +103,7 @@ Komponen M3B yang sudah ditambahkan: `PickerField` (field pembuka date/time pick
 | M2 | NAV-01, S-01, S-02, S-24, S-28 | GO (USER-VERIFIED PASS 28/28) |
 | M3A | S-03, S-04, S-05 | GO (USER-VERIFIED PASS 51/51) |
 | M3B | S-06, S-07, S-08, S-09, S-10 | GO (USER-VERIFIED PASS 73/73) |
-| M4 | S-11 s.d. S-21 | BELUM, menunggu persetujuan |
+| M4A | S-11, S-13, S-14, S-16 | SELESAI (implementasi + automated tests); menunggu verifikasi HP |
+| M4B | S-12, S-15, S-17, S-18 | BELUM, menunggu persetujuan |
+| M4C | S-19, S-20, S-21 | BELUM, menunggu persetujuan |
 | M5 | S-22, S-23, S-25, S-26, S-27 | BELUM, menunggu persetujuan (Firebase produksi/Google Sign-In/sync tetap di luar scope Phase 6A) |

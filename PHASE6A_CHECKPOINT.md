@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (USER-VERIFIED PASS 51/51, Redmi 10C, Android 13, Expo Go 58.0.7); M3B GO (USER-VERIFIED PASS 73/73, native regression 46/46, smoke 14/14, Redmi 10C, Android 13, Expo Go 58.0.7)
+Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A SELESAI (implementasi + automated tests, menunggu verifikasi HP; Metro server aktif)
 
 ## Baseline
 
@@ -27,7 +27,9 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 | M2 | Beranda & App Navigation | SELESAI: Beranda native, header gradient, kelas berikutnya, tugas terdekat (toggle + snackbar), ringkasan keuangan, jadwal hari ini, tab bar + action sheet, Profil/Tema/Data contoh, 5 komponen baru, store demo actions. Verifikasi otomatis lulus; menunggu konfirmasi HP |
 | M3A | Native Tasks Module | **GO (USER-VERIFIED PASS)**: daftar tugas `/tasks`, detail `/taskDetail?id=`, form tambah/edit `/new/task` (+ `?id=`), date/time picker native, reminder UI, fixture dev, 16 regression tests. Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M3B | Native Schedule & Subjects Module | **GO (USER-VERIFIED PASS)**: Subject Management (`/subjects`, `/subjectForm`), Schedule (`/schedule` harian/mingguan, week navigation, date strip), Detail (`/classDetail?id=`), Form (`/new/class` + `?id=`), reminder revision. Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
-| M4 | Keuangan | PENDING APPROVAL (tidak dikerjakan sesi ini) |
+| M4A | Native Finance Dashboard & Wallet | SELESAI (implementasi + automated tests): `/money` dashboard, `/opening` saldo awal, `/transactions` riwayat, `/transactionDetail?id=` read-only, fixture keuangan dev, 14 finance tests. Menunggu verifikasi pengguna di HP |
+| M4B | Native Transaction Management | PENDING APPROVAL (form transaksi, transfer, edit/hapus, kategori) |
+| M4C | Budget & Financial Analytics | PENDING APPROVAL (anggaran, laporan, grafik) |
 | M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 
 ## Verifikasi M1/M2 (24 Desember 2026)
@@ -142,6 +144,41 @@ Status: **GO (USER-VERIFIED PASS)**. Physical Android QA 73/73 PASS, native regr
 - Metro final (dipertahankan): session `proc_7a1630588975`, wrapper PID 14248, node Metro PID 13496, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.253.976 bytes); log `Android Bundled 8357ms node_modules\expo-router\entry.js (1407 modules)` tanpa error/warning.
 - Laporan lengkap: `PHASE6A_M3B_REPORT.md`.
 
+## M4A - Native Finance Dashboard & Wallet (24 Desember 2026)
+
+Status: **SELESAI (implementasi + automated tests); WAITING USER VERIFICATION pada HP Android.**
+
+Layar/route:
+- `S-11` `/money`: total saldo saat ini, Cash, Cashless, periode bulan (prev/next/Bulan ini), pemasukan/pengeluaran periode, ringkasan anggaran read-only, status saldo awal, transaksi terbaru, akses riwayat/detail.
+- `S-13` `/opening`: saldo awal Cash/Cashless, tanggal mulai, total preview, validasi `parseAmount` (allowZero), simpan via `saveOpeningBalance`, dirty guard, error/retry.
+- `S-14` `/transactions`: riwayat gabungan transaksi + transfer internal, filter Semua/Pemasukan/Pengeluaran/Transfer, filter bulan, grouping tanggal, label Contoh.
+- `S-16` `/transactionDetail?id=`: detail read-only transaksi dan transfer, kategori arsip, catatan, invalid/cross-owner.
+- Placeholder `/new/transaction` tetap berlabel M4B.
+
+Komponen baru: `WalletBalanceCard`, `FinanceSummaryCard`, `TransactionRow`, `TransactionTypeTag`, `CurrencyInput`, `MonthSelector`.
+Modul baru: `features/finance/financeState.ts`, `features/finance/financeFixtures.ts`.
+Dependency baru: tidak ada (memakai dependency yang sudah ada; `@react-native-community/datetimepicker` sudah dari M3A).
+
+Fixture keuangan dev (`buildFinanceFixture`, semua `isDemo` + `demoBatchId: 'm4a-fixture-v1'`, hanya bila owner belum punya data keuangan):
+- Opening Cash 200.000 / Cashless 300.000; income Cashless 500.000; expenses Cash 25.000, Cashless 50.000, Cashless 75.000; transfer 50.000 Cash -> Cashless; budget 500.000.
+- Expected/actual: Cash 125.000, Cashless 725.000, total 850.000, income 500.000, expense 150.000, budget used 150.000, remaining 350.000, percent 30. Semua PASS di automated test.
+
+Verifikasi M4A:
+- Web `npm test`: 69 tes, 69 lulus, exit 0; boundary check PASS 116 file (50 src + 66 mobile/src), 0 siklus.
+- Web `npx tsc -b`: exit 0.
+- Web `npm run build`: exit 0, 72 modules, `index-BByVYTBu.js` 370.86 kB, `index-4N038dIu.css` 29.10 kB, built in 305ms.
+- Web `npm audit`: 0 vulnerabilities, exit 0.
+- Auth Emulator: 15 tes, 15 lulus, exit 0.
+- Mobile `npx tsc --noEmit`: exit 0.
+- Mobile `npx expo-doctor`: 20/20 checks passed, exit 0.
+- Mobile `npx expo install --check`: Dependencies are up to date, exit 0.
+- Mobile `npx expo export --platform android`: exit 0, `_expo/static/js/android/entry-696374ec3c06667becd2e7a4fe3b1d8b.hbc` (2.8 MB).
+- Mobile tests: tasks 16, reminders 10, subjects 9, schedule 11, finance 14 (total 60), exit 0.
+- Node smoke harness: 14/14 PASS, exit 0.
+- Mobile `npm audit`: 3 moderate vulnerabilities transitive `minimatch` (tidak di-fix).
+- Metro final (dipertahankan): session `proc_9420a07b8729`, wrapper PID 5736, node Metro PID 10556, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.333.622 bytes); log `Android Bundled 8477ms node_modules\expo-router\entry.js (1419 modules)` tanpa WARN/ERROR.
+- Laporan lengkap: `PHASE6A_M4A_REPORT.md`; audit: `PHASE6A_M4_FINANCE_AUDIT.md`.
+
 ## Environment
 
 - Windows 11, Node v24.21.0, npm 11.19.0, Git 2.53.0.windows.3.
@@ -149,6 +186,7 @@ Status: **GO (USER-VERIFIED PASS)**. Physical Android QA 73/73 PASS, native regr
 - Pengujian native: HP Android fisik + Expo Go SDK 58 via LAN `192.168.18.21:8081`.
 - Wi-Fi IP: `192.168.18.21` (subnet /24); perangkat pengguna terlihat dari `192.168.18.10` pada Phase 5C.
 - Mobile dependency: Expo SDK 58 (`expo` ~58.1.5), RN 0.88.2, React 19.3.0, Expo Router ~58.1.2, TypeScript ~6.0.3, `@react-native-community/datetimepicker` 9.2.1.
+- Metro development server final M4A: session `proc_9420a07b8729`, wrapper PID 5736, node Metro PID 10556, `exp://192.168.18.21:8081`.
 
 ## Blocker
 
