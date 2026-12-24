@@ -3,6 +3,11 @@ import { useStore } from '../store/store';
 import { subjectName } from '../core/finance';
 import { deleteTask, toggleTaskDone } from '../core/commands/taskCommands';
 import { formatDateShort, formatTime, isOverdue } from '../core/format';
+import {
+  REMINDER_NOTIFICATION_NOTE,
+  formatReminderLabel,
+  isReminderTimePassed,
+} from '../core/reminders';
 import { Button, Card, Dialog, IconButton, Panel, HeroHeader, Tag } from '../components/ui';
 import type { Route } from '../infrastructure/web/router';
 
@@ -74,7 +79,12 @@ export function TaskDetailScreen({ id, navigate }: { id: string; navigate: (r: R
             </span>
           </Row>
           <Row label="Pengingat">
-            <span>{task.reminderLeadMinutes ? `${task.reminderLeadMinutes} menit sebelum tenggat` : 'Nonaktif'}</span>
+            <span>
+              {formatReminderLabel(task.reminderLeadMinutes)}
+              {task.reminderLeadMinutes && isReminderTimePassed(task.dueAt, task.reminderLeadMinutes)
+                ? ' (waktu pengingat sudah terlewati)'
+                : ''}
+            </span>
           </Row>
           {task.completedAt && (
             <Row label="Diselesaikan">
@@ -87,6 +97,12 @@ export function TaskDetailScreen({ id, navigate }: { id: string; navigate: (r: R
           <h2 className="text-title-md text-text">Catatan</h2>
           <p className="text-body-md text-text-secondary whitespace-pre-wrap">{task.notes || 'Tidak ada catatan.'}</p>
         </Card>
+
+        {task.reminderLeadMinutes ? (
+          <Card className="p-4 flex flex-col gap-1">
+            <span className="text-body-sm text-warning">{REMINDER_NOTIFICATION_NOTE}</span>
+          </Card>
+        ) : null}
 
         <Button onClick={toggleDone}>{task.status === 'selesai' ? 'Buka kembali' : 'Tandai selesai'}</Button>
       </Panel>

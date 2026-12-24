@@ -3,6 +3,11 @@ import { useStore } from '../store/store';
 import { activeSubjects } from '../core/study';
 import { localDateKey, uid } from '../core/id';
 import { createTask, updateTask, type TaskInput } from '../core/commands/taskCommands';
+import {
+  REMINDER_NOTIFICATION_NOTE,
+  isReminderTimePassed,
+  taskReminderChoices,
+} from '../core/reminders';
 import { Button, Card, Chip, Dialog, Field, HeroHeader, Panel, SelectInput, TextArea, TextInput } from '../components/ui';
 import type { Route } from '../infrastructure/web/router';
 import type { Priority } from '../core/types';
@@ -26,6 +31,13 @@ export function TaskFormScreen({ id, navigate }: { id?: string; navigate: (r: Ro
 
   const subjects = activeSubjects(state);
   const isDirty = title !== (editing?.title ?? '') || notes !== (editing?.notes ?? '') || subjectId !== (editing?.subjectId ?? '');
+  const reminderOptions = taskReminderChoices(editing?.reminderLeadMinutes);
+  const reminderValue = Number(reminder) || 0;
+  const duePreview = new Date(`${date}T${time}`);
+  const reminderPassed =
+    reminderValue > 0 &&
+    !Number.isNaN(duePreview.getTime()) &&
+    isReminderTimePassed(duePreview.toISOString(), reminderValue);
 
   function back() {
     if (isDirty) setDirtyExit(true);
@@ -99,14 +111,25 @@ export function TaskFormScreen({ id, navigate }: { id?: string; navigate: (r: Ro
               </div>
             </fieldset>
 
-            <Field label="Pengingat" htmlFor="reminder" hint="Interval final belum diputuskan; contoh 15, 30, 60 menit.">
+            <Field label="Pengingat" htmlFor="reminder" hint="Preferensi saja; pengiriman notifikasi Android dijadwalkan pada Phase 7C.">
               <SelectInput id="reminder" value={reminder} onChange={(e) => setReminder(e.target.value)}>
-                <option value="0">Nonaktif</option>
-                <option value="15">15 menit sebelum</option>
-                <option value="30">30 menit sebelum</option>
-                <option value="60">1 jam sebelum</option>
+                {reminderOptions.map((option) => (
+                  <option key={option.value} value={String(option.value)}>
+                    {option.label}
+                  </option>
+                ))}
               </SelectInput>
             </Field>
+            {reminderValue > 0 && (
+              <div className="flex flex-col gap-1">
+                {reminderPassed && (
+                  <p role="alert" className="text-body-sm text-danger">
+                    Waktu pengingat sudah terlewati untuk tenggat ini. Pilih pengingat yang lebih singkat atau ubah tenggat.
+                  </p>
+                )}
+                <p className="text-body-sm text-warning">{REMINDER_NOTIFICATION_NOTE}</p>
+              </div>
+            )}
 
             <Field label="Catatan" htmlFor="notes">
               <TextArea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Opsional" />

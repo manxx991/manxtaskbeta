@@ -4,6 +4,11 @@ import { alive, subjectName } from '../core/finance';
 import { activeSubjects, classesForDay, collisions } from '../core/study';
 import { dayName } from '../core/format';
 import { uid } from '../core/id';
+import {
+  REMINDER_NOTIFICATION_NOTE,
+  formatReminderLabel,
+  scheduleReminderChoices,
+} from '../core/reminders';
 import { createClass, deleteClass, updateClass, type ClassInput } from '../core/commands/scheduleCommands';
 import { Button, Card, Dialog, EmptyState, Field, HeroHeader, Panel, SelectInput, Tag, TextInput } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -182,9 +187,15 @@ export function ClassDetailScreen({ id, navigate }: { id: string; navigate: (r: 
         <Card className="p-5 flex flex-col gap-4">
           <Row label="Ruangan">{c.room || 'Belum diisi'}</Row>
           <Row label="Guru/dosen">{c.instructorOverride || 'Belum diisi'}</Row>
-          <Row label="Pengingat">{c.reminderLeadMinutes ? `${c.reminderLeadMinutes} menit sebelum` : 'Nonaktif'}</Row>
+          <Row label="Pengingat">{formatReminderLabel(c.reminderLeadMinutes)}</Row>
           <Row label="Berulang">Setiap minggu</Row>
         </Card>
+
+        {c.reminderLeadMinutes ? (
+          <Card className="p-4 flex flex-col gap-1">
+            <span className="text-body-sm text-warning">{REMINDER_NOTIFICATION_NOTE}</span>
+          </Card>
+        ) : null}
 
         {clash.length > 0 && (
           <Card className="p-4 bg-warning-container border-warning/40 flex flex-col gap-1">
@@ -253,6 +264,8 @@ export function ClassFormScreen({ id, navigate }: { id?: string; navigate: (r: R
   const [clashAck, setClashAck] = useState(false);
 
   const subjects = activeSubjects(state);
+  const reminderOptions = scheduleReminderChoices(editing?.reminderLeadMinutes);
+  const reminderValue = Number(reminder) || 0;
 
   const clash = collisions(state, { id: editing?.id ?? 'baru', weekday, startLocalTime: start, endLocalTime: end });
   const validRange = end > start;
@@ -327,13 +340,18 @@ export function ClassFormScreen({ id, navigate }: { id?: string; navigate: (r: R
               <TextInput id="instructor" value={instructor} onChange={(e) => setInstructor(e.target.value)} placeholder="Opsional" />
             </Field>
 
-            <Field label="Pengingat" htmlFor="reminder" hint="Interval final belum diputuskan.">
+            <Field label="Pengingat" htmlFor="reminder" hint="Preferensi saja; pengiriman notifikasi Android dijadwalkan pada Phase 7C.">
               <SelectInput id="reminder" value={reminder} onChange={(e) => setReminder(e.target.value)}>
-                <option value="0">Nonaktif</option>
-                <option value="10">10 menit sebelum</option>
-                <option value="30">30 menit sebelum</option>
+                {reminderOptions.map((option) => (
+                  <option key={option.value} value={String(option.value)}>
+                    {option.label}
+                  </option>
+                ))}
               </SelectInput>
             </Field>
+            {reminderValue > 0 && (
+              <p className="text-body-sm text-warning">{REMINDER_NOTIFICATION_NOTE}</p>
+            )}
           </Card>
 
           {clash.length > 0 && validRange && (

@@ -20,6 +20,11 @@ import { useTheme } from '@/theme';
 import { deleteTask, toggleTaskDone } from '@manxtask/core/commands/taskCommands';
 import { subjectName } from '@manxtask/core/finance';
 import { formatDateShort, formatTime, isOverdue } from '@manxtask/core/format';
+import {
+  REMINDER_NOTIFICATION_NOTE,
+  formatReminderLabel,
+  isReminderTimePassed,
+} from '@manxtask/core/reminders';
 import type { Task } from '@manxtask/core/types';
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
@@ -65,6 +70,9 @@ export default function TaskDetailScreen() {
 
   const overdue = isOverdue(task.dueAt, task.status);
   const subject = task.subjectId ? subjectName(state, task.subjectId) : undefined;
+  const reminderPassed = task.reminderLeadMinutes
+    ? isReminderTimePassed(task.dueAt, task.reminderLeadMinutes)
+    : false;
 
   const toggle = async () => {
     const wasDone = task.status === 'selesai';
@@ -155,11 +163,7 @@ export default function TaskDetailScreen() {
             />
           </DetailRow>
           <DetailRow label="Pengingat">
-            <AppText variant="bodyMd">
-              {task.reminderLeadMinutes
-                ? `${task.reminderLeadMinutes} menit sebelum tenggat`
-                : 'Nonaktif'}
-            </AppText>
+            <AppText variant="bodyMd">{formatReminderLabel(task.reminderLeadMinutes)}</AppText>
           </DetailRow>
           {task.completedAt ? (
             <DetailRow label="Diselesaikan">
@@ -178,10 +182,15 @@ export default function TaskDetailScreen() {
         </AppText>
       </AppCard>
 
+      {reminderPassed ? (
+        <AppText variant="bodySm" color="danger">
+          Waktu pengingat sudah terlewati untuk tenggat ini.
+        </AppText>
+      ) : null}
+
       {task.reminderLeadMinutes ? (
         <AppText variant="bodySm" color="warning">
-          Pengingat disimpan sebagai preferensi. Pengiriman notifikasi Android belum tersedia pada
-          Phase 6A dan dijadwalkan pada Phase 7C.
+          {REMINDER_NOTIFICATION_NOTE}
         </AppText>
       ) : null}
 

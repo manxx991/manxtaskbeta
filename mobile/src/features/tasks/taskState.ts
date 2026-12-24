@@ -1,6 +1,7 @@
 import { findOwned } from '@manxtask/core/access';
 import type { TaskInput } from '@manxtask/core/commands/taskCommands';
 import { localDateKey, timeKey, isOverdue } from '@manxtask/core/format';
+import { isTaskReminderChoice } from '@manxtask/core/reminders';
 import { activeSubjects, activeTasks, sortTasks } from '@manxtask/core/study';
 import type { AppState, Priority, Subject, Task } from '@manxtask/core/types';
 
@@ -13,13 +14,6 @@ export const TASK_FILTERS: Array<{ value: TaskFilterValue; label: string }> = [
 ];
 
 export const TASK_PRIORITIES: Priority[] = ['rendah', 'sedang', 'tinggi'];
-
-export const REMINDER_OPTIONS: Array<{ value: number; label: string }> = [
-  { value: 0, label: 'Nonaktif' },
-  { value: 15, label: '15 menit' },
-  { value: 30, label: '30 menit' },
-  { value: 60, label: '60 menit' },
-];
 
 export type TaskSectionKey = 'terlambat' | 'mendatang' | 'selesai';
 
@@ -111,13 +105,16 @@ export function groupTasksForList(state: AppState, filter: TaskFilterValue): Tas
  * Subjects selectable on the task form. New tasks only see active (non-archived) subjects;
  * when editing, the task's current archived subject stays visible so old references are kept.
  */
-export function taskSubjectOptions(state: AppState, editingTask?: Task | null): SubjectOption[] {
+export function taskSubjectOptions(
+  state: AppState,
+  editingEntity?: { subjectId?: string } | null,
+): SubjectOption[] {
   const active: SubjectOption[] = activeSubjects(state).map((subject) => ({
     id: subject.id,
     name: subject.name,
     archived: false,
   }));
-  const currentId = editingTask?.subjectId;
+  const currentId = editingEntity?.subjectId;
   if (!currentId || active.some((item) => item.id === currentId)) return active;
 
   const existing: Subject | undefined = state.subjects.find(
@@ -174,7 +171,7 @@ export function draftFromTask(task: Task): TaskFormDraft {
  */
 export function validateTaskDraft(
   draft: TaskFormDraft,
-  options: { subjectOptions: SubjectOption[] },
+  options: { subjectOptions: SubjectOption[]; legacyReminderValue?: number | null },
 ): TaskFormValidation {
   const errors: TaskFormErrors = {};
   const title = draft.title.trim();
@@ -191,10 +188,7 @@ export function validateTaskDraft(
     errors.priority = 'Prioritas tidak valid';
   }
 
-  if (
-    draft.reminderLeadMinutes !== 0 &&
-    !REMINDER_OPTIONS.some((option) => option.value === draft.reminderLeadMinutes)
-  ) {
+  if (!isTaskReminderChoice(draft.reminderLeadMinutes, options.legacyReminderValue)) {
     errors.reminder = 'Pilihan pengingat tidak valid';
   }
 

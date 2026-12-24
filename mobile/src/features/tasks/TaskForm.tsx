@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
-import { Alert, BackHandler, Pressable, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, BackHandler, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import {
   AppButton,
@@ -11,17 +10,23 @@ import {
   BottomSheet,
   ChoiceChip,
   ErrorState,
+  PickerField,
   ScreenContainer,
   SelectField,
+  SubjectOptionRow,
 } from '@/components';
 import { nativeIdGenerator } from '@/platform/idGenerator';
 import { useNativeStore } from '@/store/NativeStoreProvider';
 import { useTheme } from '@/theme';
 import { createTask, updateTask } from '@manxtask/core/commands/taskCommands';
 import { formatDateLong, localDateKey, timeKey } from '@manxtask/core/format';
+import {
+  REMINDER_NOTIFICATION_NOTE,
+  isReminderTimePassed,
+  taskReminderChoices,
+} from '@manxtask/core/reminders';
 import type { Priority, Task } from '@manxtask/core/types';
 import {
-  REMINDER_OPTIONS,
   TASK_PRIORITIES,
   draftFromTask,
   findTaskForDetail,
@@ -33,102 +38,6 @@ import {
   type TaskFormDraft,
   type TaskFormErrors,
 } from './taskState';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-function PickerField({
-  label,
-  value,
-  iconName,
-  onPress,
-}: {
-  label: string;
-  value: string;
-  iconName: IconName;
-  onPress: () => void;
-}) {
-  const { colors, spacing, radius, componentSize } = useTheme();
-  return (
-    <View style={{ gap: spacing[2], flex: 1 }}>
-      <AppText variant="labelMd">{label}</AppText>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value}`}
-        onPress={onPress}
-        style={({ pressed }) => [
-          {
-            minHeight: componentSize.inputMinHeight,
-            borderRadius: radius.input,
-            borderWidth: 1,
-            borderColor: colors.borderControl,
-            backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
-            paddingHorizontal: spacing[3],
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing[2],
-          },
-        ]}
-      >
-        <Ionicons name={iconName} size={18} color={colors.textMuted} />
-        <AppText variant="bodySm" style={{ flex: 1 }}>
-          {value}
-        </AppText>
-      </Pressable>
-    </View>
-  );
-}
-
-function SubjectOptionRow({
-  label,
-  selected,
-  onPress,
-  archived = false,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  archived?: boolean;
-}) {
-  const { colors, spacing, radius, componentSize } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        {
-          minHeight: componentSize.buttonMinHeight,
-          paddingHorizontal: spacing[4],
-          borderRadius: radius.input,
-          borderWidth: 1,
-          borderColor: selected ? colors.primary : colors.borderSubtle,
-          backgroundColor: selected
-            ? colors.primaryContainer
-            : pressed
-              ? colors.surfaceMuted
-              : colors.surface,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing[3],
-        },
-      ]}
-    >
-      <Ionicons
-        name={selected ? 'radio-button-on' : 'radio-button-off'}
-        size={22}
-        color={selected ? colors.primary : colors.textMuted}
-      />
-      <AppText
-        variant="labelLg"
-        color={selected ? 'onPrimaryContainer' : archived ? 'muted' : 'default'}
-        style={{ flex: 1 }}
-      >
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
 
 function TaskFormFields({ editing }: { editing?: Task }) {
   const router = useRouter();
@@ -215,6 +124,14 @@ function TaskFormFields({ editing }: { editing?: Task }) {
   const duePreview = parseLocalDueAt(dueDate, dueTime);
   const dueDateLabel = duePreview ? formatDateLong(duePreview) : dueDate || 'Pilih tanggal';
   const dueTimeLabel = dueTime || 'Pilih waktu';
+  const reminderChoices = useMemo(
+    () => taskReminderChoices(editing?.reminderLeadMinutes),
+    [editing?.reminderLeadMinutes],
+  );
+  const reminderPassed =
+    reminderLeadMinutes > 0 && duePreview
+      ? isReminderTimePassed(duePreview.toISOString(), reminderLeadMinutes)
+      : false;
 
   const openDatePicker = () => {
     DateTimePickerAndroid.open({
@@ -244,7 +161,10 @@ function TaskFormFields({ editing }: { editing?: Task }) {
   };
 
   const submit = async () => {
-    const validation = validateTaskDraft(currentDraft, { subjectOptions });
+    const validation = validateTaskDraft(currentDraft, {
+      subjectOptions,
+      legacyReminderValue: editing?.reminderLeadMinutes,
+    });
     setErrors(validation.errors);
     if (!validation.ok) return;
 
@@ -288,7 +208,7 @@ function TaskFormFields({ editing }: { editing?: Task }) {
             error={errors.subject}
             helperText={
               subjectOptions.length === 0
-                ? 'Belum ada pelajaran aktif. Biarkan kosong atau pilih Tanpa pelajaran.'
+                ? 'Belum ada pelajaran aktif. Gunakan Kelola mata pelajaran di pilihan pelajaran.'
                 : undefined
             }
           />
@@ -299,12 +219,14 @@ function TaskFormFields({ editing }: { editing?: Task }) {
               value={dueDateLabel}
               iconName="calendar-outline"
               onPress={openDatePicker}
+              style={{ flex: 1 }}
             />
             <PickerField
               label="Tenggat waktu"
               value={dueTimeLabel}
               iconName="time-outline"
               onPress={openTimePicker}
+              style={{ flex: 1 }}
             />
           </View>
           {errors.deadline ? (
@@ -336,7 +258,7 @@ function TaskFormFields({ editing }: { editing?: Task }) {
           <View style={{ gap: spacing[2] }}>
             <AppText variant="labelMd">Pengingat</AppText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
-              {REMINDER_OPTIONS.map((option) => (
+              {reminderChoices.map((option) => (
                 <ChoiceChip
                   key={option.value}
                   label={option.label}
@@ -352,10 +274,17 @@ function TaskFormFields({ editing }: { editing?: Task }) {
               </AppText>
             ) : null}
             {reminderLeadMinutes > 0 ? (
-              <AppText variant="bodySm" color="warning">
-                Pengingat disimpan sebagai preferensi. Pengiriman notifikasi Android belum tersedia
-                pada Phase 6A dan dijadwalkan pada Phase 7C.
-              </AppText>
+              <>
+                {reminderPassed ? (
+                  <AppText variant="bodySm" color="danger">
+                    Waktu pengingat sudah terlewati untuk tenggat ini. Pilih pengingat yang lebih
+                    singkat atau ubah tenggat.
+                  </AppText>
+                ) : null}
+                <AppText variant="bodySm" color="warning">
+                  {REMINDER_NOTIFICATION_NOTE}
+                </AppText>
+              </>
             ) : null}
           </View>
 
@@ -412,9 +341,18 @@ function TaskFormFields({ editing }: { editing?: Task }) {
         ))}
         {subjectOptions.length === 0 ? (
           <AppText variant="bodySm" color="muted">
-            Belum ada pelajaran aktif. Tambah mata pelajaran pada M3B atau biarkan kosong.
+            Belum ada pelajaran aktif. Tambah dari Kelola mata pelajaran atau biarkan kosong.
           </AppText>
         ) : null}
+        <AppButton
+          label="Kelola mata pelajaran"
+          variant="secondary"
+          fullWidth
+          onPress={() => {
+            setSubjectSheetOpen(false);
+            router.push('/subjects');
+          }}
+        />
       </BottomSheet>
     </ScreenContainer>
   );
