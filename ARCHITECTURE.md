@@ -2,7 +2,7 @@
 
 Proyek: `D:\ManxTask`
 Tanggal: 23 Desember 2026 (diperbarui 24 Desember 2026)
-Tahap: Phase 5A - usulan arsitektur; Phase 5B - Langkah 1-7 sudah diimplementasikan (23-24 Desember 2026); Phase 5C - Expo scaffold & native foundation (24 Desember 2026, status PARTIAL karena runtime Android belum tersedia). Ringkasan implementasi dan bukti ada di `PHASE5B_REPORT.md` dan `PHASE5C_REPORT.md`.
+Tahap: Phase 5A - usulan arsitektur; Phase 5B - Langkah 1-7 sudah diimplementasikan (23-24 Desember 2026); Phase 5C - Expo scaffold & native foundation (24 Desember 2026, Delivery Gate GO; runtime Android fisik USER-VERIFIED PASS via Expo Go). Ringkasan implementasi dan bukti ada di `PHASE5B_REPORT.md` dan `PHASE5C_REPORT.md`.
 
 Dokumen ini menjawab: bagaimana logika bisnis yang sudah teruji dipakai ulang pada React Native + Expo + TypeScript + Firebase, tanpa merombak web prototype yang sudah divalidasi. Bukti kondisi saat ini ada di `ARCHITECTURE_AUDIT.md`; rencana langkah ada di `PHASE5_IMPLEMENTATION_PLAN.md`.
 
@@ -370,5 +370,5 @@ syncQueue (pending, ownerUid) -> SyncTransport.push(ownerUid, ops)
 - **Komponen native:** `ScreenContainer`, `AppText`, `AppButton`, `IconButton`, `AppCard`, `AppInput`, `PasswordInput`, `LoadingState`, `EmptyState`, `ErrorState`, `Snackbar`, `BottomSheet`, ditambah `ThemeSwitcher` dan `DevModeBanner`.
 - **Navigasi:** custom bottom tab bar (Beranda, Tugas, tombol tambah tengah, Jadwal, Uang), profil lewat tombol settings di Beranda, action sheet "Tambah catatan" dengan tiga route placeholder; Expo Router `src/app`.
 - **Composition root:** `NativeStoreProvider` menerima `repository`, `auth`, `idGenerator` via props; default development memakai memory repository, memory auth, dan expo-crypto IdGenerator; build produksi menampilkan guard dan tidak mengaktifkan auth memory.
-- **Smoke test:** `runCoreSmoke` (14 pemeriksaan) di `mobile/src/dev/smokeCore.ts` + layar dev-only `mobile/src/app/smoke.tsx`; Node harness `mobile/scripts/smoke-node.ts` 14/14 PASS. Runtime Android **BLOCKED / NOT TESTED** karena tidak ada Android SDK/emulator/perangkat.
+- **Smoke test:** `runCoreSmoke` (14 pemeriksaan) di `mobile/src/dev/smokeCore.ts` + layar dev-only `mobile/src/app/smoke.tsx`; Node harness `mobile/scripts/smoke-node.ts` 14/14 PASS. Runtime Android: **USER-VERIFIED PASS** pada HP Android fisik via Expo Go (24 Desember 2026); Metro log tanpa error/warning. Detail perangkat/screenshot belum dicatat.
 - **Web tetap lulus:** 69 unit test, 15 Auth Emulator test, `tsc -b`, production build, audit 0, boundary PASS. `src/index.css` di-scope ke `@source "../src"` agar mobile/dokumen tidak memengaruhi CSS web.

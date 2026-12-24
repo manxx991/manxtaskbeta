@@ -63,6 +63,8 @@ Verifikasi versi dilakukan dengan `npm view`, `npx expo install --check`
   logo final. Tidak ada keputusan branding yang dibuat pada tahap ini.
 - `npm run test:auth:emulator` dan seluruh tooling web tetap berjalan dari root.
 - Build native (Gradle/APK) membutuhkan JDK, Android SDK, dan perangkat/emulator. Audit 24 Des
-  2026 menemukan JDK, Android SDK, adb, Android Studio, emulator, dan perangkat fisik belum
-  tersedia; virtualisasi firmware juga tidak aktif. Karena itu runtime Android dilaporkan
-  **BLOCKED / NOT TESTED** sampai tooling tersebut disediakan.
+  2026 menemukan JDK, Android SDK, adb, Android Studio, dan emulator belum tersedia; virtualisasi
+  firmware juga tidak aktif. Diperbarui 24 Desember 2026: HP Android fisik dengan Expo Go SDK 58
+  sudah digunakan untuk pengujian runtime dan hasilnya **USER-VERIFIED PASS** (lihat
+  `PHASE5C_REPORT.md`). Build APK/Gradle dan emulator tetap **BLOCKED / NOT TESTED** sampai
+  tooling native disediakan.

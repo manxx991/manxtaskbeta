@@ -1,6 +1,6 @@
 # ManxTask
 
-Aplikasi pengelolaan tugas, jadwal belajar, dan keuangan pribadi untuk siswa dan mahasiswa. Tahap saat ini adalah **prototipe web** React + TypeScript + Vite dengan penyimpanan `localStorage`, ditambah **fondasi aplikasi Android** React Native + Expo + TypeScript di folder `mobile/` (Phase 5C). Runtime Android belum diverifikasi pada environment ini; sinkronisasi Firestore dan Firebase Authentication produksi tetap tahap terpisah yang belum dikerjakan.
+Aplikasi pengelolaan tugas, jadwal belajar, dan keuangan pribadi untuk siswa dan mahasiswa. Tahap saat ini adalah **prototipe web** React + TypeScript + Vite dengan penyimpanan `localStorage`, ditambah **fondasi aplikasi Android** React Native + Expo + TypeScript di folder `mobile/` (Phase 5C). Runtime Android sudah diverifikasi pengguna pada HP Android fisik menggunakan Expo Go (24 Desember 2026); build APK/Gradle, sinkronisasi Firestore, dan Firebase Authentication produksi tetap tahap terpisah yang belum dikerjakan.
 
 ## Stack
 
@@ -19,7 +19,7 @@ Dokumen perencanaan:
 - `ADR-002-native-technology-stack.md`
 - `QA_REPORT.md` (hasil verifikasi Phase 4)
 - `PHASE5B_REPORT.md` (hasil implementasi dan verifikasi Phase 5B)
-- `PHASE5C_REPORT.md` (hasil Phase 5C: Expo scaffold & native foundation, status PARTIAL)
+- `PHASE5C_REPORT.md` (hasil Phase 5C: Expo scaffold & native foundation, status GO)
 
 ## Prasyarat
 
@@ -50,16 +50,28 @@ Fondasi native Phase 5C ada di `mobile/` dan memakai shared core dari root `src/
 
 Prasyarat:
 - Node.js 22.13+ atau 24.3+ (diuji Node 24.21.0).
-- Untuk menjalankan di Android: Expo Go di perangkat, atau emulator/perangkat dengan Android SDK Platform Tools. Build native (Gradle) membutuhkan JDK dan Android SDK.
-- Environment saat ini belum memiliki Android SDK, adb, emulator, Android Studio, JDK, atau perangkat fisik; runtime Android belum diverifikasi.
+- Untuk menjalankan via Expo Go: HP Android dengan Expo Go SDK 58 dari Google Play Store.
+- Untuk build native (Gradle/APK/emulator): JDK dan Android SDK. Mesin pengembangan ini belum memiliki JDK/Android SDK, sehingga build APK/Gradle belum diuji.
 
-Perintah:
+Menjalankan melalui Expo Go (HP fisik):
 
 ```bash
 cd mobile
 npm install
+npx expo start --go --lan
+```
+
+- Pastikan HP dan komputer memakai Wi-Fi yang sama.
+- Scan QR yang muncul di terminal Expo, atau buka Expo Go, pilih **Enter URL manually**, lalu masukkan `exp://<IP-LAN>:8081`. Pada pengujian 24 Desember 2026: `exp://192.168.18.21:8081`.
+- Pertahankan terminal/development server tetap berjalan.
+- Jika koneksi LAN gagal, evaluasi `npx expo start --go --tunnel`. Jangan menonaktifkan Windows Firewall atau mengubah pengaturan keamanan global.
+
+Perintah lain:
+
+```bash
+cd mobile
 npm run start            # Expo dev server (Expo Go / development build)
-npm run android          # butuh emulator/perangkat Android
+npm run android          # butuh emulator/perangkat Android + Android SDK
 npm run typecheck        # tsc --noEmit
 npm run doctor           # expo-doctor
 npm run export:android   # bundling Android ke mobile/dist
@@ -68,8 +80,10 @@ npm run export:android   # bundling Android ke mobile/dist
 Catatan native:
 - Application ID sementara: `com.manxtask.dev` (bukan ID produksi).
 - Mode pengembangan memakai memory repository dan memory auth (`createMemoryAuth`); data hilang saat aplikasi ditutup dan bukan mode offline persisten. Build produksi menampilkan panel "Mode pengembangan tidak tersedia" dan tidak mengaktifkan autentikasi memory tanpa password.
-- Smoke test shared core: Beranda -> "Smoke test core (dev)" (hanya development build), sumber `mobile/src/dev/smokeCore.ts`. Route `/smoke` diarahkan ke Beranda pada build produksi.
-- Android runtime smoke test: **BLOCKED / NOT TESTED** pada environment ini karena tidak ada emulator/perangkat. Detail: `PHASE5C_REPORT.md`.
+- Smoke test shared core: Beranda -> "Smoke test core (dev)" atau Pengaturan -> "Buka smoke test core" (hanya development build), sumber `mobile/src/dev/smokeCore.ts`. Route `/smoke` diarahkan ke Beranda pada build produksi.
+- Runtime Android: **USER-VERIFIED PASS** (24 Desember 2026) pada HP Android fisik via Expo Go; pengguna mengonfirmasi seluruh checklist termasuk navigasi, action sheet, tema, komponen dasar, dan smoke test. Metro log tanpa error/warning. Detail perangkat, versi Android, versi Expo Go, dan screenshot belum dicatat.
+- Security: `npm audit` mobile masih melaporkan 3 moderate vulnerabilities transitive `minimatch` via `@expo/fingerprint`/`expo`; dependency ini tidak masuk bundle Android (0 source di source map). Jangan menjalankan `npm audit fix --force` karena menurunkan Expo ke 52. Detail: `PHASE5C_REPORT.md` bagian 13.3.
+- Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.
 
 ## Firebase Authentication lokal (Auth Emulator)
 

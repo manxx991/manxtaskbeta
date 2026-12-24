@@ -2,6 +2,8 @@
 
 > **Pembaruan Phase 5B (24 Desember 2026):** setelah laporan ini, Phase 5B mengimplementasikan shared core (`src/core`), command builder, `StorageRepository` asinkron + `CommitQueue`, token tema universal, dan port preview auth. Jumlah tes unit sekarang 69 (9 core + 28 phase4 + 30 phase5b + 2 tokens), Auth Emulator 15, boundary check PASS. Lihat `PHASE5B_REPORT.md` untuk bukti terbaru; isi laporan di bawah tetap menjadi catatan historis Phase 4.
 
+> **Pembaruan finalisasi Phase 5C (24 Desember 2026):** fondasi native Expo SDK 58 di `mobile/` telah dijalankan pengguna pada HP Android fisik via Expo Go dan seluruh checklist (navigasi, action sheet, tema, komponen dasar, smoke test shared core) dinyatakan berfungsi (USER-VERIFIED PASS). Metro log tanpa error/warning; koneksi perangkat `192.168.18.10` ke `192.168.18.21:8081` teramati. `mobile/npm audit` masih melaporkan 3 moderate vulnerabilities transitive `minimatch` via `@expo/fingerprint`/`expo` (tidak masuk bundle Android; lihat `PHASE5C_REPORT.md` bagian 13.3). Detail perangkat, versi Android, versi Expo Go, dan screenshot belum dicatat. Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.
+
 Tanggal: 23 Desember 2026 (termasuk sesi finalisasi Phase 4)
 Proyek: `D:\ManxTask`
 Acuan: `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, `prompt_hermes_tahap_berikutnya.md`, `README.md`

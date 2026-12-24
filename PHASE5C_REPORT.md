@@ -9,7 +9,7 @@ Branch kerja: `phase-5c/native-foundation`
 
 ## 1. Ringkasan dan keputusan
 
-**Delivery Gate: PARTIAL.** Seluruh deliverable scaffold, shared core integration, theme, komponen native, navigasi, composition root, smoke test, dan dokumentasi selesai. Satu kriteria belum dapat dibuktikan: **shared core smoke test pada runtime Android**, karena environment ini tidak memiliki Android SDK, adb, Android Studio, emulator, JDK, perangkat fisik, dan virtualisasi firmware tidak aktif. Sesuai batasan, tooling native berukuran besar tidak dipasang tanpa persetujuan.
+**Delivery Gate: GO.** Seluruh deliverable scaffold, shared core integration, theme, komponen native, navigasi, composition root, smoke test, dan dokumentasi selesai. Shared core smoke test pada runtime Android telah **USER-VERIFIED PASS** pada HP Android fisik menggunakan Expo Go melalui development server `npx expo start --go --lan` (konfirmasi pengguna, 24 Desember 2026).
 
 Yang sudah terverifikasi:
 - Expo SDK 58 scaffold ada di `mobile/`, TypeScript strict lulus, Expo Doctor 20/20 lulus, `expo install --check` up to date.
@@ -18,9 +18,10 @@ Yang sudah terverifikasi:
 - 12 komponen native wajib + `ThemeSwitcher` tersedia; navigation foundation 4 tab + tombol tambah + 3 aksi sheet + placeholder screens tersedia.
 - Composition root memakai `StorageRepository` memory, `createMemoryAuth`, dan `IdGenerator` native (expo-crypto), dengan guard build produksi.
 - Web baseline tetap lulus: 69 unit test, 15 Auth Emulator test, TypeScript, production build, audit, boundary check; build web sudah diverifikasi di browser (light/dark).
-- Smoke test shared core: 14/14 PASS pada Node harness; eksekusi pada Hermes/Android **BLOCKED / NOT TESTED**.
+- Smoke test shared core: 14/14 PASS pada Node harness; **USER-VERIFIED PASS** pada HP Android fisik via Expo Go (pengguna mengonfirmasi seluruh checklist termasuk smoke test).
+- Metro log tidak menunjukkan error, warning, unhandled exception, atau bundling error. Koneksi aktif dari perangkat `192.168.18.10` ke Metro `192.168.18.21:8081` teramati.
 
-Karena PARTIAL, tag `phase-5c-complete` **tidak dibuat**.
+Detail perangkat (merek/model HP, versi Android, versi Expo Go), screenshot smoke test, dan nilai teks runtime Hermes/Intl/timezone/UUID belum diserahkan sehingga tidak dicatat dan tidak dikarang. Tag `phase-5c-complete` dibuat pada commit final setelah dokumen ini di-commit.
 
 ## 2. Environment readiness audit (M1)
 
@@ -47,7 +48,7 @@ Referensi resmi yang dibaca (24 Desember 2026):
 - `npm view expo dist-tags`: `latest: 58.1.5`, `next: 59.0.7`, `sdk-57: 57.0.34`. `npm view expo-template-blank-typescript dist-tags`: `latest: 58.0.41`, `sdk-59: 59.0.0`, `next: 59.0.7`.
 - `npm view expo-template-blank-typescript@58.0.41`: expo `~58.1.5`, react `19.3.0`, react-native `0.88.2`, typescript `~6.0.3`.
 
-Kesimpulan environment: **BLOCKED** untuk build/run Android. Tidak ada pemasangan tooling native, SDK, atau perubahan environment variable global yang dilakukan.
+Kesimpulan environment: tooling native mesin (JDK, Android SDK, emulator) tetap tidak tersedia sehingga build APK/Gradle dan emulator **BLOCKED**; namun pengujian runtime dapat dilakukan melalui HP Android fisik + Expo Go SDK 58 dan telah **USER-VERIFIED PASS**. Tidak ada pemasangan tooling native, SDK, atau perubahan environment variable global yang dilakukan.
 
 ## 3. Architecture decisions
 
@@ -197,21 +198,21 @@ PROBE_EXIT: 1
 
 ## 7. Native runtime compatibility
 
-Status: **BLOCKED / NOT TESTED** untuk eksekusi di Hermes/Android karena tidak ada emulator/perangkat. Yang sudah dibuktikan hanya kompilasi Metro ke bytecode Hermes, bukan eksekusi runtime.
+Status: **USER-VERIFIED PASS** untuk eksekusi di Hermes/Android pada HP fisik via Expo Go (24 Desember 2026). Metro berhasil mengompilasi ke bytecode Hermes dan pengguna mengonfirmasi aplikasi berjalan serta smoke test 14/14. Nilai detail yang ditampilkan layar (versi Hermes, timezone, `hasCryptoRandomUUID`, dsb.) belum dilaporkan sehingga tidak dicatat.
 
 | Pemeriksaan | Implementasi / hasil |
 | --- | --- |
 | `crypto.randomUUID` | Tidak diasumsikan tersedia di Hermes. `mobile/src/platform/idGenerator.ts` memakai `Crypto.randomUUID()` dari `expo-crypto` dan diinjeksi ke `CommitQueue` sebagai `nextId`. `scripts/check-boundaries.mjs` memastikan core tidak digandakan. Fallback `Math.random` di `src/core/id.ts` tidak dipakai untuk entity ID native. |
-| `Intl.NumberFormat` | Dipakai shared `src/core/format.ts` (`formatRupiah`) dan `src/core/money.ts` (`formatIdr`). Node harness: `Rp1.234.567 | -Rp25.000 | Rp0`, PASS. Hermes: BLOCKED. |
-| `Intl.DateTimeFormat` | Dipakai `src/core/format.ts` dan `store.tsx` (`Intl.DateTimeFormat().resolvedOptions().timeZone`). Node harness: `Asia/Jakarta`, PASS. Hermes: BLOCKED. |
-| Locale `id-ID` | Node harness: `24 Des 2026`, `Desember`, `1.234.567`. Hermes: BLOCKED. |
-| Date dan timezone | `localDateKey`, `formatTime` 24 jam (`19.05`), `dayName` (`Kamis`), `nextClass` lintas Minggu malam -> Senin. Node harness PASS. Hermes: BLOCKED. |
-| `Number.MAX_SAFE_INTEGER` | Dicek `9007199254740991`; Node harness PASS. Hermes: BLOCKED. |
-| Promise/async/await | CommitQueue async diuji di Node harness dan 12 tes concurrency web. Hermes: BLOCKED. |
-| Error subclasses | `DomainRuleError extends Error`; `error instanceof DomainRuleError` diuji di Node harness; `planCommit` memetakan pesan `Saldo Cash tidak cukup (Rp150.000)`. Hermes: BLOCKED. |
-| JSON serialization | State di-roundtrip `JSON.parse(JSON.stringify(...))`; Node harness PASS. Hermes: BLOCKED. |
-| UUID generation | UUID v4 regex divalidasi pada 3 ID unik; Node harness PASS. Native memakai expo-crypto (Hermes execution BLOCKED). |
-| `structuredClone` | Tersedia melalui Expo winter runtime (`@ungap/structured-clone`); Node harness PASS. Hermes: BLOCKED. |
+| `Intl.NumberFormat` | Dipakai shared `src/core/format.ts` (`formatRupiah`) dan `src/core/money.ts` (`formatIdr`). Node harness: `Rp1.234.567 | -Rp25.000 | Rp0`, PASS. Hermes: USER-VERIFIED PASS via smoke 14/14 (nilai detail belum dicatat). |
+| `Intl.DateTimeFormat` | Dipakai `src/core/format.ts` dan `store.tsx` (`Intl.DateTimeFormat().resolvedOptions().timeZone`). Node harness: `Asia/Jakarta`, PASS. Hermes: USER-VERIFIED PASS via smoke 14/14 (nilai detail belum dicatat). |
+| Locale `id-ID` | Node harness: `24 Des 2026`, `Desember`, `1.234.567`. Hermes: USER-VERIFIED PASS via smoke 14/14 (nilai detail belum dicatat). |
+| Date dan timezone | `localDateKey`, `formatTime` 24 jam (`19.05`), `dayName` (`Kamis`), `nextClass` lintas Minggu malam -> Senin. Node harness PASS. Hermes: USER-VERIFIED PASS via smoke 14/14 (nilai detail belum dicatat). |
+| `Number.MAX_SAFE_INTEGER` | Dicek `9007199254740991`; Node harness PASS. Hermes: USER-VERIFIED PASS via smoke 14/14 (nilai detail belum dicatat). |
+| Promise/async/await | CommitQueue async diuji di Node harness dan 12 tes concurrency web. Hermes: USER-VERIFIED PASS via smoke 14/14 (nilai detail belum dicatat). |
+| Error subclasses | `DomainRuleError extends Error`; `error instanceof DomainRuleError` diuji di Node harness; `planCommit` memetakan pesan `Saldo Cash tidak cukup (Rp150.000)`. Hermes: USER-VERIFIED PASS via smoke 14/14 (nilai detail belum dicatat). |
+| JSON serialization | State di-roundtrip `JSON.parse(JSON.stringify(...))`; Node harness PASS. Hermes: USER-VERIFIED PASS via smoke 14/14 (nilai detail belum dicatat). |
+| UUID generation | UUID v4 regex divalidasi pada 3 ID unik; Node harness PASS. Native memakai expo-crypto (USER-VERIFIED PASS via smoke 14/14; nilai detail belum dicatat). |
+| `structuredClone` | Tersedia melalui Expo winter runtime (`@ungap/structured-clone`); Node harness PASS. Hermes: USER-VERIFIED PASS via smoke 14/14 (nilai detail belum dicatat). |
 
 Kompilasi Hermes bytecode:
 
@@ -261,7 +262,7 @@ Semua 12 komponen wajib tersedia di `mobile/src/components/`:
 | Snackbar | `Snackbar.tsx` | Global dari store, `accessibilityLiveRegion="polite"`, posisi di atas tab bar |
 | BottomSheet | `BottomSheet.tsx` | Modal transparan, scrim 40%/60%, role dialog, tombol tutup, tutup via tombol back Android (`onRequestClose`), safe area bawah |
 
-Tambahan: `DevModeBanner.tsx` (label mode memory, hanya `__DEV__`) dan `ThemeSwitcher.tsx`. Layar `/smoke` (dev-only) merender semua komponen ini untuk pengujian di perangkat. Verifikasi visual/interaksi di Android tetap BLOCKED; verifikasi statis: TypeScript strict exit 0 dan Metro membundel semuanya (source map 34 file mobile).
+Tambahan: `DevModeBanner.tsx` (label mode memory, hanya `__DEV__`) dan `ThemeSwitcher.tsx`. Layar `/smoke` (dev-only) merender semua komponen ini untuk pengujian di perangkat. Verifikasi visual/interaksi di Android: **USER-VERIFIED PASS** via Expo Go (pengguna mengonfirmasi komponen dasar, tema, navigasi, dan action sheet); verifikasi statis: TypeScript strict exit 0 dan Metro membundel semuanya (source map 34 file mobile).
 
 ## 10. Navigation foundation
 
@@ -339,7 +340,7 @@ SUMMARY 14/14 PASS, 0 FAIL
 FACTS {"isHermes":false,"hermesVersion":null,"timezone":"Asia/Jakarta","hasIntlNumberFormat":true,"hasIntlDateTimeFormat":true,"hasCryptoRandomUUID":true,"maxSafeInteger":9007199254740991,"hasStructuredClone":true,"hasPromise":true,"localeSample":"1.234.567"}
 ```
 
-Hasil Android Emulator/perangkat fisik: **BLOCKED / NOT TESTED**. Tidak ada klaim bahwa Hermes runtime sudah terverifikasi.
+Hasil Android fisik via Expo Go (USER-VERIFIED PASS, 24 Desember 2026): pengguna mengonfirmasi aplikasi berjalan di HP Android fisik dan seluruh checklist berfungsi, termasuk navigasi, action sheet, tema, komponen dasar, dan smoke test. Metro log tidak menunjukkan error/warning/unhandled exception. Detail perangkat, screenshot, dan nilai teks runtime belum dilaporkan (lihat bagian 13.4).
 
 ## 13. Hasil verifikasi
 
@@ -347,7 +348,7 @@ Hasil Android Emulator/perangkat fisik: **BLOCKED / NOT TESTED**. Tidak ada klai
 
 - `npm test`: 69 tes, 69 lulus, 0 gagal, exit 0; boundary check PASS (83 file = 49 src + 34 mobile/src, 0 siklus).
 - `npx tsc -b`: exit 0.
-- `npm run build`: exit 0, 71 modules, `index-4N038dIu.css` 29.10 kB, `index-Co5li5sw.js` 368.73 kB, built in 195ms.
+- `npm run build`: exit 0, 71 modules, `index-4N038dIu.css` 29.10 kB, `index-Co5li5sw.js` 368.73 kB, built in 284ms.
 - `npm audit`: found 0 vulnerabilities, exit 0.
 - `npm run test:auth:emulator`: 15 tes, 15 lulus, exit 0.
 - Browser check build web: halaman dapat dibuka, judul `Beranda • ManxTask`; tema gelap: body `rgb(11, 18, 32)`, h1 `rgb(241, 245, 249)`; tema terang setelah `.dark` dihapus: body `rgb(248, 250, 252)`, h1 `rgb(15, 23, 42)`, panel `rgb(255, 255, 255)`; tidak ada error yang terlihat.
@@ -361,8 +362,40 @@ Hasil Android Emulator/perangkat fisik: **BLOCKED / NOT TESTED**. Tidak ada klai
 - `npx expo export --platform android`: exit 0; `Android Bundled 7120ms node_modules\expo-router\entry.js (1212 modules)`; bundle `_expo/static/js/android/entry-ed5e68d6dd741e65a30f6e07ada52684.hbc (2.7MB)`.
 - Source map analysis: 1219 sources; 15 core modules dari `../src/core`, 1 application runtime module (`commitQueue.ts`), 34 file `mobile/src`, 0 `react-dom`, hanya paket React `react`.
 - Node harness smoke core: 14/14 PASS, exit 0.
-- `npm audit` mobile: 3 moderate severity vulnerabilities (transitive `minimatch` via `@expo/fingerprint`/`expo`), exit 1. Tidak diperbaiki karena `npm audit fix --force` menurunkan Expo ke 52.0.49.
-- Android runtime: **BLOCKED / NOT TESTED**.
+- `npm audit` mobile: 3 moderate severity vulnerabilities (transitive `minimatch` via `@expo/fingerprint`/`expo`), exit 1. Tidak diperbaiki karena `npm audit fix --force` menurunkan Expo ke 52.0.49. Evaluasi lengkap di bagian 13.3.
+- Android runtime: **USER-VERIFIED PASS** pada HP Android fisik via Expo Go (lihat bagian 13.4).
+
+### 13.3 Security review: minimatch (3 moderate)
+
+Status: **3 moderate vulnerabilities diketahui, belum ada perbaikan non-breaking dalam rantai Expo SDK 58; risiko residual diterima untuk development/build tooling.**
+
+- Dependency path: `mobile/package.json` -> `expo@58.1.5` -> `@expo/fingerprint@0.22.0` -> `minimatch@10.2.6` (output `npm ls minimatch`).
+- `npm audit` mobile melaporkan 3 moderate: `minimatch`, `@expo/fingerprint`, `expo`. `fixAvailable` adalah `expo@52.0.49` dengan `isSemVerMajor: true`; `npm audit fix --force` tidak dijalankan dan Expo tidak diturunkan.
+- Advisory:
+  - `GHSA-g3hv-75wg-m249`: "minimatch has potential denial of service via globparts amplification" (CWE-405), range terdampak `>=7.0.0 <11.0.1`; versi terpasang `10.2.6` termasuk terdampak.
+  - `GHSA-c859-jr93-m5j4`: "minimatch.escape() output matches more or less than the literal input" (CWE-116), CVSS 3.1 `5.4`, vektor `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N`.
+- Kondisi eksploitasi: kedua advisory berada di library pencocok glob yang dipakai `@expo/fingerprint` saat tooling Expo menghitung fingerprint project. Diperlukan pola/glob atau input yang tidak tepercaya yang diproses oleh proses CLI/build Expo. Aplikasi Android yang berjalan tidak memanggil API ini dan tidak menerima input jaringan menuju fungsi tersebut.
+- Dampak ke development/build environment: potensi DoS/perlambatan proses CLI/fingerprinting atau hasil pencocokan glob yang keliru pada pipeline build. Tidak ada jalur dari pengguna aplikasi ke fungsi ini dan tidak ada dampak ke data runtime aplikasi.
+- Bukti tidak masuk bundle Android: source map export Android final (1219 sources) memiliki 0 source yang cocok dengan `minimatch` atau `@expo/fingerprint`; `npm ls minimatch` hanya menunjukkan rantai di atas.
+- Mitigasi sementara: jangan menjalankan perintah Expo/fingerprint terhadap path atau pola glob yang tidak tepercaya; tetap di Expo SDK 58; pantau rilis `@expo/fingerprint` (versi terbaru saat audit `0.22.0` masih meminta `minimatch: ^10.2.6`); jangan menjalankan `npm audit fix --force`.
+- Ketersediaan perbaikan: `minimatch` sudah diperbaiki mulai `11.0.1` (npm latest `11.0.22`), tetapi `@expo/fingerprint@0.22.0` (versi terbaru) masih mendeklarasikan `minimatch: ^10.2.6`, sehingga belum ada versi perbaikan yang kompatibel tanpa melampaui range upstream. Diperlukan patch dari Expo. `npm audit --omit=dev` tetap menampilkan 3 moderate karena `expo` adalah dependency produksi, meskipun `minimatch` hanya dipakai tooling.
+- Tidak ada klaim bahwa mobile audit memiliki 0 vulnerabilities.
+
+### 13.4 Bukti runtime Android fisik (USER-VERIFIED PASS)
+
+Jenis bukti dibedakan:
+- **USER-VERIFIED (konfirmasi pengguna):** pengguna menyatakan telah menjalankan ManxTask pada HP Android fisik menggunakan Expo Go melalui development server, dan seluruh checklist berfungsi: navigasi, action sheet, tema, komponen dasar, dan smoke test.
+- **Metro logs:** output server `npx expo start --go --lan` (session `proc_a524b2f94cc7`, 49 baris) berisi dua kali bundling Android:
+```text
+Android Bundled 2747ms node_modules\expo-router\entry.js (1367 modules)
+Android Bundled 64ms node_modules\expo-router\entry.js (1 module)
+```
+  Tidak ada baris error, warning, unhandled exception, atau bundling error pada log tersebut.
+- **Koneksi jaringan:** pemeriksaan `Get-NetTCPConnection -LocalPort 8081` menunjukkan 7 koneksi `Established` dari `192.168.18.10` ke `192.168.18.21:8081` (PID 14808).
+- **Server development:** `cd D:\ManxTask\mobile && npx expo start --go --lan`, Metro `exp://192.168.18.21:8081`, sengaja dipertahankan berjalan (PID 14808).
+- **Automated tests / static inspection:** 69 unit test web, 15 Auth Emulator, 14 Node smoke checks, mobile `tsc --noEmit` exit 0, Expo Doctor 20/20, Android export 1212 modules (`.hbc` 2.7 MB).
+
+Belum dilaporkan dan tidak dicatat (tidak dikarang): merek/model HP, versi Android, versi Expo Go, screenshot smoke test 14/14, serta nilai teks runtime yang ditampilkan layar smoke (versi Hermes, timezone, `hasCryptoRandomUUID`, `localeSample`).
 
 ## 14. Known limitations dan daftar NOT TESTED
 
@@ -373,38 +406,41 @@ Yang dibawa dari Phase 4 dan Phase 5B (tetap NOT TESTED):
 4. Sinkronisasi Firestore: **NOT TESTED / belum diimplementasikan**; antrean pending hanya lokal.
 5. Notifikasi Android (REM-01..REM-08): **NOT TESTED / belum ada fitur**.
 6. TalkBack: **NOT TESTED**.
-7. Perangkat Android fisik: **NOT TESTED**.
+7. Perangkat Android fisik: **USER-VERIFIED PASS** via Expo Go (konfirmasi pengguna; detail perangkat belum dicatat).
 8. Lint: **NOT CONFIGURED** (`npm run lint` tidak ada; pemeriksaan statis hanya `tsc -b`/`tsc --noEmit`).
 9. `localStorage` / batas keamanan: isolasi akun di perangkat bukan batas keamanan terhadap akses langsung ke penyimpanan; Firestore Security Rules belum dibuat.
 10. Audit aksesibilitas otomatis (axe-core + checker kontras) bukan bukti kepatuhan WCAG 2.2 AA menyeluruh.
 11. Firebase Auth Emulator membutuhkan Java 11+; JRE 21 dan firebase-tools 16.0.1 disimpan di scratch Hermes.
 
 Tambahan Phase 5C:
-12. Android runtime smoke test: **BLOCKED / NOT TESTED** (tidak ada Android SDK/adb/emulator/Android Studio/JDK/perangkat fisik; virtualisasi firmware tidak aktif).
-13. Build APK / Gradle / `expo run:android` / development build di perangkat: **BLOCKED / NOT TESTED**.
-14. Eksekusi Hermes untuk `Intl` `id-ID`, `DateTimeFormat`, `Date`/timezone, `Error` subclass, `crypto.randomUUID`: **BLOCKED / NOT TESTED** (Metro bytecode sukses hanya membuktikan kompilasi).
-15. UI native, navigasi, bottom sheet, back button, safe area, status bar, font scaling, keyboard, komponen dasar di perangkat: **NOT TESTED** pada runtime Android.
+12. Android runtime smoke test: **USER-VERIFIED PASS** pada HP Android fisik via Expo Go (24 Desember 2026); tidak ada screenshot, log perangkat, atau detail runtime teks yang diserahkan.
+13. Build APK / Gradle / `expo run:android` / development build di perangkat: **BLOCKED / NOT TESTED** (tidak ada JDK dan Android SDK di mesin ini).
+14. Eksekusi Hermes untuk `Intl` `id-ID`, `DateTimeFormat`, `Date`/timezone, `Error` subclass, `crypto.randomUUID`: **USER-VERIFIED PASS** melalui smoke test 14/14 di Expo Go; nilai detailnya belum dicatat.
+15. UI native, navigasi, bottom sheet, back button, safe area, status bar, font scaling, keyboard, komponen dasar di perangkat: **USER-VERIFIED PASS** menurut checklist pengguna; TalkBack dan pengujian visual detail tetap **NOT TESTED**.
 16. Persistensi SQLite/AsyncStorage native: **belum diimplementasikan** (memory adapter development only, hilang saat aplikasi ditutup).
 17. Firebase Authentication native dan Firestore sync: **belum diimplementasikan**.
 18. iOS: tidak ditargetkan pada Phase 5C; **NOT TESTED**.
-19. `mobile/npm audit`: 3 moderate vulnerabilities pada build tooling transitive (`minimatch` via `@expo/fingerprint`/`expo`); fix force menurunkan Expo ke 52.
+19. `mobile/npm audit`: 3 moderate vulnerabilities pada build tooling transitive (`minimatch` via `@expo/fingerprint`/`expo`); fix force menurunkan Expo ke 52. Detail: bagian 13.3.
 20. Ikon aplikasi masih placeholder template Expo, bukan branding final.
+
+Daftar NOT TESTED yang wajib dipertahankan: **APK mandiri dan Gradle build; Firebase Authentication produksi; Google Sign-In; SQLite persistence; Firestore Security Rules; Firestore synchronization; Android notifications; TalkBack; Lint; iOS.**
 
 ## 15. Remaining technical debt
 
 Dari Phase 5B (masih berlaku): TD-04 (Firebase persistence native), TD-07 (file layar besar web), TD-08 (duplikasi Row/capitalize/initials), TD-10 (useTheme web-only), TD-11 (AuthScreen web membaca import.meta.env), TD-12 (Intl di Hermes), TD-13 (pengingat/notifikasi), TD-14 (lint/CI), TD-15 (pesan reset password email tidak terdaftar), TD-16 (ReminderScreen.ask tanpa try/catch), TD-18 (hapus transaksi/tugas menavigasi walau commit gagal), TD-19 (Snackbar/StorageNotice web import store), TD-20 (pecah UI web per layar), TD-21 (tidak ada lint).
 
 Baru / tersisa untuk Phase 5C lanjutan:
-- Android runtime verification dilakukan setelah Android SDK/emulator atau perangkat fisik tersedia.
+- Runtime dasar Android sudah **USER-VERIFIED PASS** via Expo Go (24 Desember 2026); build APK/Gradle, `expo run:android`, dan pengujian lanjutan di perangkat (font scaling 200%, landscape/keyboard, TalkBack) masih belum diuji.
 - Implementasi `StorageRepository` SQLite/AsyncStorage dan `AuthAdapter` Firebase native.
-- Uji visual/aksesibilitas native di perangkat (TalkBack, font 200%, landscape/keyboard).
+- Uji visual/aksesibilitas native lanjutan di perangkat (TalkBack, font 200%, landscape/keyboard).
 - Ganti ikon placeholder dan tetapkan application ID final setelah persetujuan.
-- Pertimbangkan penanganan `npm audit` mobile bila Expo merilis patch.
+- Pertimbangkan penanganan `npm audit` mobile bila Expo merilis patch untuk `minimatch`.
 
 ## 16. Rollback strategy
 
 - Baseline Phase 5B tetap di tag `phase-5b-complete` (commit `b48b2a6`); branch `phase-5/architecture-preparation` tidak diubah.
 - Semua perubahan Phase 5C berada di branch `phase-5c/native-foundation` dan belum di-push.
+- Tag `phase-5c-complete` dibuat pada commit final Phase 5C setelah dokumen ini di-commit.
 - Rollback penuh: hapus `mobile/`, `ADR-001-repository-structure.md`, `ADR-002-native-technology-stack.md`, `PHASE5C_CHECKPOINT.md`, `PHASE5C_REPORT.md`, lalu revert `src/index.css` (scoping Tailwind) dan `scripts/check-boundaries.mjs` (aturan mobile) ke baseline.
 - Tidak ada perubahan skema data web (`manxtask.v2` tetap versi 2) dan tidak ada perubahan dependency web.
 - Rollback per commit: `git revert <commit>`.
@@ -416,14 +452,14 @@ Baru / tersisa untuk Phase 5C lanjutan:
 | Expo project tersedia | PASS | `mobile/` Expo SDK 58; `npx expo config --type public` menghasilkan `sdkVersion: '58.0.0'` |
 | Shared core berhasil digunakan tanpa duplikasi | PASS | Boundary check 83 file (49 src + 34 mobile/src), 0 siklus; 15 core + 1 application module di Metro source map; tidak ada `src/lib` di bundle |
 | Web prototype tetap berfungsi | PASS | `npm test` 69/69, `tsc -b` 0, build 71 modules, audit 0, browser load OK |
-| Native navigation foundation tersedia | PASS (implementasi + build; runtime Android BLOCKED) | `src/app/(tabs)/*`, `AppTabBar.tsx`, 3 aksi bottom sheet, route placeholder ada |
-| Light/dark theme berfungsi | PASS (implementasi + build; runtime Android BLOCKED) | `ThemeProvider` memakai `themeColors`/`resolveTheme` shared core; Node smoke theme token PASS; browser web light/dark OK |
-| Native components dasar tersedia | PASS (implementasi + build; runtime Android BLOCKED) | 12 komponen wajib + ThemeSwitcher/DevModeBanner |
+| Native navigation foundation tersedia | PASS (USER-VERIFIED pada HP Android via Expo Go) | `src/app/(tabs)/*`, `AppTabBar.tsx`, 3 aksi bottom sheet, route placeholder ada; pengguna mengonfirmasi navigasi dan action sheet berfungsi |
+| Light/dark theme berfungsi | PASS (USER-VERIFIED pada HP Android via Expo Go) | `ThemeProvider` memakai `themeColors`/`resolveTheme` shared core; pengguna mengonfirmasi pergantian tema berfungsi; browser web light/dark OK |
+| Native components dasar tersedia | PASS (USER-VERIFIED pada HP Android via Expo Go) | 12 komponen wajib + ThemeSwitcher/DevModeBanner; pengguna mengonfirmasi komponen dasar berfungsi |
 | Expo Doctor dan TypeScript lulus | PASS | `npx expo-doctor` 20/20; mobile `npx tsc --noEmit` exit 0 |
 | Metro bundling berhasil | PASS | `expo export --platform android` exit 0, 1212 modules, `.hbc` 2.7 MB |
-| Shared core smoke test lulus pada runtime Android | **BLOCKED / NOT TESTED** | Tidak ada emulator/perangkat/SDK; Node harness 14/14 hanya bukti logika |
+| Shared core smoke test lulus pada runtime Android | PASS (USER-VERIFIED) | Pengguna mengonfirmasi seluruh checklist termasuk smoke test 14/14 pada HP Android fisik via Expo Go; Metro log tanpa error/warning; device details/screenshot belum dicatat (13.4) |
 | Tidak ada regresi baseline yang belum ditangani | PASS | Web 69/69, Auth Emulator 15/15, boundary PASS, web browser OK |
-| Dokumentasi lengkap | PASS | `PHASE5C_CHECKPOINT.md`, `PHASE5C_REPORT.md`, ADR-001, ADR-002, `ARCHITECTURE.md`, `README.md`, `PHASE5_IMPLEMENTATION_PLAN.md` |
+| Dokumentasi lengkap | PASS | `PHASE5C_CHECKPOINT.md`, `PHASE5C_REPORT.md`, ADR-001, ADR-002, `ARCHITECTURE.md`, `README.md`, `PHASE5_IMPLEMENTATION_PLAN.md`, `QA_REPORT.md`, PRD 6.14, `design.md` 17.1, risk register |
 | Working tree bersih | PASS | `git status --short` kosong setelah commit final |
 
-**Keputusan: PARTIAL.** Fondasi native siap untuk review arsitektur, tetapi Phase 5C belum dapat dinyatakan GO sampai Android runtime smoke test dijalankan pada emulator/perangkat fisik. Tag `phase-5c-complete` belum dibuat.
+**Keputusan: GO untuk Phase 6A: Native UI & Navigation** (rekomendasi setelah architectural review). Tag `phase-5c-complete` dibuat pada commit final. Item NOT TESTED tetap dipertahankan: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.
