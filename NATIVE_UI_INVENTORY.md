@@ -2,6 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Status M1/M2: **GO** - pengguna menyelesaikan physical Android QA 28/28 PASS dan smoke test 14/14 PASS (24 Desember 2026). Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen; detail perangkat/screenshot belum dicatat.
+Status M3A: **SELESAI (implementasi + automated tests), menunggu verifikasi pengguna pada HP Android**. M3B (Jadwal & Subjects) hanya rencana.
 Sumber audit: `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, `prompt_generate_ui.md`, prototipe web `src/App.tsx` dan `src/screens/*`, mobile `mobile/src/**`.
 
 ## 1. Ringkasan inventaris layar
@@ -13,14 +14,14 @@ Total entri yang diinventarisasi: 29 (26 layar web fungsional + 1 bottom tab she
 | NAV-01 | Bottom tab shell | `(tabs)` layout | Navigasi | `BottomNav.tsx`, `App.tsx` | `Tabs`, `AppTabBar` (custom), `BottomSheet`, `Ionicons`, safe area | `usePathname`, `useRouter` | 4 tab aktif/nonaktif, action sheet terbuka/tertutup, back button | M2 | SELESAI (M2) |
 | S-01 | Beranda | `/` | Beranda | `HomeScreen.tsx` | `AppText`, `AppCard`, `SectionHeader`, `StatusTag`, `ProgressBar`, `AppTabBar`, `DevModeBanner`, `Snackbar` | `useNativeStore().state` + `nextClass`, `subjectName`, `activeTasks`, `sortTasks`, `walletBalances`, `balanceOf`, `transactionsOfMonth`, `sumByType`, `budgetUsage`, `classesForDay`, `toggleTaskDone`, `formatDateLong`, `greeting`, `monthKey`, `monthLabel`, `formatRupiah`, `formatDateShort`, `formatTime`, `isOverdue`, `timeKey` | Loading, empty, berisi data contoh, saving, error commit, snackbar sukses/gagal, dark/light/system, font scaling | M2 | SELESAI (M2) |
 | S-02 | Profil dan pengaturan | `/settings` | Profil | `ProfileScreens.tsx` (`ProfileScreen`), `ThemeScreen` | `ScreenContainer`, `AppCard`, `AppText`, `ThemeSwitcher`, `AppButton`, `Alert`, `Ionicons` | `useNativeStore()` (`user`, `hasDemoData`, `seedDemo`, `removeDemo`), `useTheme()` | Mode development, data contoh aktif/tidak, error, snackbar, tema system/light/dark | M2 | SELESAI kerangka (M2); pengaturan lain pending |
-| S-03 | Daftar tugas | `/tasks` | Tugas | `TasksScreen.tsx` | `ScreenContainer`, filter chip, daftar `TaskRow`, `EmptyState`, `AppTabBar` | `activeTasks`, `activeSubjects`, `sortTasks`, `toggleTaskDone`, `subjectName` | Empty, filter kosong, loading, error, saving, completed/uncompleted | M3 | PLACEHOLDER berlabel jelas |
-| S-04 | Detail tugas | `/taskDetail?id=` | Tugas | `TaskDetailScreen.tsx` | `ScreenContainer`, detail card, aksi edit/selesai/hapus, dialog konfirmasi | `findOwned`, `toggleTaskDone`, `deleteTask`, `subjectName` | Loading, not found, error, saving | M3 | BELUM (M3) |
-| S-05 | Tambah/edit tugas | `/taskForm?id=` | Tugas | `TaskFormScreen.tsx` | `AppInput`, `PasswordInput` tidak dipakai, selector pelajaran, date/time picker, priority chips, `AppButton` | `createTask`, `updateTask`, `activeSubjects`, `nativeIdGenerator` | Empty validation, error, saving, retry-safe draft ID | M3 | PLACEHOLDER berlabel jelas |
-| S-06 | Jadwal | `/schedule` | Jadwal | `ScheduleScreens.tsx` (`ScheduleScreen`) | `ScreenContainer`, day/week switch, agenda list, `AppTabBar` | `classesForDay`, `nextClass`, `subjectName`, `formatTime` | Empty, loading, error, hari ini/mingguan | M3 | PLACEHOLDER berlabel jelas |
-| S-07 | Detail jadwal | `/classDetail?id=` | Jadwal | `ClassDetailScreen` | Detail card, edit/hapus | `findOwned`, `deleteClass`, `subjectName` | Loading, not found, error, saving | M3 | BELUM (M3) |
-| S-08 | Tambah/edit jadwal | `/classForm?id=` | Jadwal | `ClassFormScreen` | Select pelajaran, weekday picker, time input, room, instructor, collision warning | `createClass`, `updateClass`, `activeSubjects`, `collisions` | Validation, collision, error, saving | M3 | PLACEHOLDER berlabel jelas |
-| S-09 | Daftar mata pelajaran | `/subjects` | Profil/Tugas/Jadwal | `SubjectsScreen` | List, add/edit/archive | `activeSubjects`/alive subjects, `toggleSubjectArchive`, `deleteSubject` | Empty, error, saving | M3 | BELUM (M3) |
-| S-10 | Tambah/edit mata pelajaran | `/subjectForm?id=` | Profil/Tugas/Jadwal | `SubjectFormScreen` | `AppInput` nama, instructor, `AppButton` | `createSubject`, `updateSubject` | Validation, error, saving | M3 | BELUM (M3) |
+| S-03 | Daftar tugas | `/tasks` | Tugas | `TasksScreen.tsx` | `ScreenContainer`, filter chip (`ChoiceChip`/`FilterChip`), `SectionList`, `TaskRow`, `EmptyState`, `AppTabBar` | `groupTasksForList`, `activeTasks`, `sortTasks`, `toggleTaskDone`, `subjectName` | Empty, filter kosong, loading, error, saving, completed/uncompleted, terlambat | M3A | SELESAI (M3A); menunggu verifikasi HP |
+| S-04 | Detail tugas | `/taskDetail?id=` | Tugas | `TaskDetailScreen.tsx` | `ScreenContainer`, `AppCard`, `AppText`, `StatusTag`, `IconButton`, `AppButton`, `Alert` konfirmasi | `findTaskForDetail` (`findOwned`), `toggleTaskDone`, `deleteTask`, `subjectName` | Loading, not found/invalid/cross-owner, error, saving | M3A | SELESAI (M3A); menunggu verifikasi HP |
+| S-05 | Tambah/edit tugas | `/new/task` dan `/new/task?id=` | Tugas | `TaskFormScreen.tsx` | `TaskForm` reusable, `AppInput`, `SelectField`, `BottomSheet`, `ChoiceChip`, date/time picker native, `AppButton` | `createTask`, `updateTask`, `activeSubjects`, `taskSubjectOptions`, `validateTaskDraft`, `nativeIdGenerator` | Empty validation, deadline validation, priority validation, archived subject, error, saving, retry-safe draft ID, dirty exit confirmation | M3A | SELESAI (M3A); menunggu verifikasi HP |
+| S-06 | Jadwal | `/schedule` | Jadwal | `ScheduleScreens.tsx` (`ScheduleScreen`) | `ScreenContainer`, day/week switch, agenda list, `AppTabBar` | `classesForDay`, `nextClass`, `subjectName`, `formatTime` | Empty, loading, error, hari ini/mingguan | M3B | PLACEHOLDER berlabel jelas |
+| S-07 | Detail jadwal | `/classDetail?id=` | Jadwal | `ClassDetailScreen` | Detail card, edit/hapus | `findOwned`, `deleteClass`, `subjectName` | Loading, not found, error, saving | M3B | BELUM (M3B) |
+| S-08 | Tambah/edit jadwal | `/classForm?id=` | Jadwal | `ClassFormScreen` | Select pelajaran, weekday picker, time input, room, instructor, collision warning | `createClass`, `updateClass`, `activeSubjects`, `collisions` | Validation, collision, error, saving | M3B | PLACEHOLDER berlabel jelas |
+| S-09 | Daftar mata pelajaran | `/subjects` | Profil/Tugas/Jadwal | `SubjectsScreen` | List, add/edit/archive | `activeSubjects`/alive subjects, `toggleSubjectArchive`, `deleteSubject` | Empty, error, saving | M3B | BELUM (M3B) |
+| S-10 | Tambah/edit mata pelajaran | `/subjectForm?id=` | Profil/Tugas/Jadwal | `SubjectFormScreen` | `AppInput` nama, instructor, `AppButton` | `createSubject`, `updateSubject` | Validation, error, saving | M3B | BELUM (M3B) |
 | S-11 | Keuangan | `/money` | Keuangan | `MoneyScreens.tsx` (`MoneyScreen`) | Wallet cards, summary, budget progress, transaction rows | `walletBalances`, `balanceOf`, `budgetUsage`, `transactionsOfMonth`, `sumByType` | Empty, loading, error, overbudget, saving | M4 | PLACEHOLDER berlabel jelas |
 | S-12 | Transfer antar-dompet | `/transfer` | Keuangan | `TransferScreen` | Wallet selector, amount input, preview saldo, `AppButton` | `transferWallet`, `walletBalances`, `validateTransfer`, `nativeIdGenerator` | Validation, insufficient balance, error, saving, retry-safe | M4 | BELUM (M4) |
 | S-13 | Saldo awal | `/opening` | Keuangan | `OpeningBalanceScreen` | Cash/Cashless inputs, date, `AppButton` | `saveOpeningBalance`, `walletBalances` | Validation, error, saving | M4 | BELUM (M4) |
@@ -70,7 +71,9 @@ Total entri yang diinventarisasi: 29 (26 layar web fungsional + 1 bottom tab she
 | `TaskRow` | Baris tugas reusable (checkbox 48 dp, judul, metadata tenggat/pelajaran, status, label Contoh/Terlambat) untuk Beranda dan nanti M3 |
 | `AppCard` (mode `onPress`) | Kartu ringkasan dapat ditekan dengan `Pressable`, `accessibilityRole="button"`, pressed state surfaceMuted |
 
-Komponen yang belum dibutuhkan (ditunda ke M3/M4/M5): `FilterChip`, `SelectInput`, `DatePicker`/`TimePicker`, `ConfirmDialog`, `FormSection`, `MonthPicker`, `WalletCard`, `TransactionRow`, `ClassRow`, `ProgressBuffer`, `AuthForm`.
+Komponen yang belum dibutuhkan (ditunda ke M3B/M4/M5): `DatePicker`/`TimePicker` wrapper (M3A memakai `DateTimePickerAndroid` langsung), `ConfirmDialog`, `FormSection`, `MonthPicker`, `WalletCard`, `TransactionRow`, `ClassRow`, `ProgressBuffer`, `AuthForm`.
+
+Komponen M3A yang sudah ditambahkan: `ChoiceChip` (chip pilihan tunggal 48 dp) dan `SelectField` (field pemicu pemilih mata pelajaran). Lihat `PHASE6A_M3A_REPORT.md`.
 
 ## 4. Aturan design system native (M1)
 
@@ -92,6 +95,7 @@ Komponen yang belum dibutuhkan (ditunda ke M3/M4/M5): `FilterChip`, `SelectInput
 | Milestone | Layar | Status |
 | --- | --- | --- |
 | M2 | NAV-01, S-01, S-02, S-24, S-28 | SELESAI pada sesi ini (runtime menunggu konfirmasi pengguna) |
-| M3 | S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-10 | BELUM, menunggu persetujuan |
+| M3A | S-03, S-04, S-05 | SELESAI (implementasi + automated tests); menunggu verifikasi HP |
+| M3B | S-06, S-07, S-08, S-09, S-10 | BELUM, menunggu persetujuan setelah M3A |
 | M4 | S-11 s.d. S-21 | BELUM, menunggu persetujuan |
 | M5 | S-22, S-23, S-25, S-26, S-27 | BELUM, menunggu persetujuan (Firebase produksi/Google Sign-In/sync tetap di luar scope Phase 6A) |

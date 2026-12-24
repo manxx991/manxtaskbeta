@@ -20,7 +20,8 @@ Dokumen perencanaan:
 - `QA_REPORT.md` (hasil verifikasi Phase 4)
 - `PHASE5B_REPORT.md` (hasil implementasi dan verifikasi Phase 5B)
 - `PHASE5C_REPORT.md` (hasil Phase 5C: Expo scaffold & native foundation, status GO)
-- `PHASE6A_M1_M2_REPORT.md` (hasil Phase 6A M1-M2: Beranda native & navigasi, menunggu konfirmasi HP untuk M3)
+- `PHASE6A_M1_M2_REPORT.md` (hasil Phase 6A M1-M2: Beranda native & navigasi, M1/M2 GO)
+- `PHASE6A_M3A_REPORT.md` (hasil Phase 6A M3A: modul Tugas native, menunggu verifikasi HP)
 
 ## Prasyarat
 
@@ -49,7 +50,7 @@ Mode pratinjau ini **bukan autentikasi produksi** dan diberi label jelas di laya
 
 Fondasi native Phase 5C ada di `mobile/` dan memakai shared core dari root `src/core` dan `src/application` melalui alias `@manxtask/core/*` dan `@manxtask/application/*` (tidak ada salinan kode).
 
-Phase 6A M1/M2 menambahkan Beranda native nyata (kelas berikutnya, tugas terdekat, ringkasan keuangan, jadwal hari ini), Profil dan pengaturan dengan pilihan tema serta Muat/Hapus data contoh, 5 komponen native baru, dan placeholder berlabel untuk Tugas/Jadwal/Uang. Data contoh dimuat dari Profil dan pengaturan. Detail: `PHASE6A_M1_M2_REPORT.md` dan `NATIVE_UI_INVENTORY.md`.
+Phase 6A M1/M2 menambahkan Beranda native nyata (kelas berikutnya, tugas terdekat, ringkasan keuangan, jadwal hari ini), Profil dan pengaturan dengan pilihan tema serta Muat/Hapus data contoh, 5 komponen native baru, dan placeholder berlabel untuk Tugas/Jadwal/Uang. Phase 6A M3A menambahkan modul Tugas native: daftar tugas dengan filter Semua/Aktif/Selesai, section Terlambat/Mendatang/Selesai, detail tugas, tambah/edit dengan date/time picker native, pilihan pengingat, konfirmasi hapus, dan integrasi Beranda. Jadwal dan Uang masih placeholder berlabel sampai M3B/M4. Data contoh dimuat dari Profil dan pengaturan. Detail: `PHASE6A_M1_M2_REPORT.md`, `PHASE6A_M3A_REPORT.md`, dan `NATIVE_UI_INVENTORY.md`.
 
 Prasyarat:
 - Node.js 22.13+ atau 24.3+ (diuji Node 24.21.0).

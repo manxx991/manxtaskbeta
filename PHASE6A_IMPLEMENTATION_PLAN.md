@@ -4,7 +4,7 @@ Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
 Baseline: branch `phase-5c/native-foundation`, commit `09184c13f4b4dfd67094ae9ebff570d3eec9c67e`, tag `phase-5c-complete`
 Branch kerja: `phase-6a/native-ui-navigation`
-Status: M1 dan M2 **GO** (disetujui pengguna 24 Desember 2026 setelah physical Android QA 28/28 PASS dan smoke 14/14 PASS). M3A dikerjakan setelah approval ini; M3B, M4, M5 direncanakan dan menunggu persetujuan.
+Status: M1 dan M2 **GO** (disetujui pengguna 24 Desember 2026 setelah physical Android QA 28/28 PASS dan smoke 14/14 PASS). M3A **SELESAI** (implementasi + automated tests; menunggu verifikasi HP pengguna). M3B, M4, M5 direncanakan dan menunggu persetujuan.
 
 ## 1. Tujuan dan batas
 
@@ -41,7 +41,10 @@ Batasan yang tetap berlaku:
 - Data seluruhnya dari `NativeStoreProvider` (shared core); data contoh memakai shared demo generator dan diberi label Contoh.
 - Bila state belum dapat dipicu adapter saat ini, gunakan development fixture yang jelas (bukan angka hardcoded).
 
-### M3 - Tugas & Jadwal (pending approval)
+### M3A - Native Tasks Module (SELESAI, menunggu verifikasi HP)
+- Daftar tugas, filter status, tugas terlambat/mendatang/selesai, detail tugas, tambah/edit tugas, reminder preference UI. Bukti: `PHASE6A_M3A_REPORT.md`.
+
+### M3B - Jadwal & Subjects Module (pending approval)
 - Daftar tugas, filter/pencarian status dan pelajaran, tugas terlambat/mendatang/selesai.
 - Detail tugas, tambah/edit, prioritas, deadline, konfirmasi hapus.
 - Agenda harian/mingguan, pemilihan tanggal, detail jadwal, tambah/edit, pengelolaan mata pelajaran, pengajar, ruangan, jam mulai/selesai, konfirmasi hapus.

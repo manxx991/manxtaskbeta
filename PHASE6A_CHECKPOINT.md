@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1 dan M2 GO (disetujui pengguna setelah physical Android QA 28/28 PASS dan smoke test 14/14 PASS)
+Status: M1/M2 GO (28/28 PASS, smoke 14/14 PASS); M3A SELESAI (implementasi + automated test, menunggu verifikasi HP)
 
 ## Baseline
 
@@ -25,7 +25,8 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 | --- | --- | --- |
 | M1 | Design System & UI Inventory | SELESAI: `NATIVE_UI_INVENTORY.md` (29 entri screen/route, komponen existing dan baru, aturan design system native) |
 | M2 | Beranda & App Navigation | SELESAI: Beranda native, header gradient, kelas berikutnya, tugas terdekat (toggle + snackbar), ringkasan keuangan, jadwal hari ini, tab bar + action sheet, Profil/Tema/Data contoh, 5 komponen baru, store demo actions. Verifikasi otomatis lulus; menunggu konfirmasi HP |
-| M3 | Tugas & Jadwal | PENDING APPROVAL (tidak dikerjakan sesi ini) |
+| M3A | Native Tasks Module | SELESAI: daftar tugas `/tasks` (filter Semua/Aktif/Selesai, grouping Terlambat/Mendatang/Selesai, sorting shared rules), detail `/taskDetail?id=`, form tambah/edit `/new/task` (+ `?id=`), date/time picker native, reminder UI, fixture dev, 16 regression tests lulus. **Menunggu verifikasi pengguna di HP** |
+| M3B | Native Schedule & Subjects Module | PENDING APPROVAL (hanya rencana; tidak dikerjakan) |
 | M4 | Keuangan | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 | M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 
@@ -61,16 +62,45 @@ Laporan lengkap: `PHASE6A_M1_M2_REPORT.md`.
 Commit: M1 `5effab3` (dokumen), M2 `a6cbc5c` (kode mobile), dokumentasi laporan pada commit setelahnya.
 Metro development server sengaja dipertahankan berjalan untuk pengujian pengguna: session `proc_930fa521bd9a`, PID wrapper 7768, node Metro PID 8064, `exp://192.168.18.21:8081`.
 
+## M3A - Native Tasks Module (24 Desember 2026)
+
+Status: **SELESAI (implementasi + verifikasi otomatis); WAITING USER VERIFICATION pada HP Android.**
+
+Layar/route:
+- `S-03` `/tasks`: `mobile/src/app/(tabs)/tasks.tsx` - filter Semua/Aktif/Selesai, section Terlambat/Mendatang/Selesai, TaskRow, toggle via `toggleTaskDone` + snackbar hanya saat saved, header add, empty/no-match state.
+- `S-04` `/taskDetail?id=`: `mobile/src/app/taskDetail.tsx` - field PRD, selesai/buka kembali, edit, hapus dengan konfirmasi, state tidak ditemukan/lintas-owner.
+- `S-05` `/new/task` dan `/new/task?id=`: `mobile/src/app/new/task.tsx` + `mobile/src/features/tasks/TaskForm.tsx` - validasi, date/time picker native, subject aktif/arsip lama, reminder preference, stable draft ID, retry-safe, konfirmasi keluar.
+
+Komponen baru: `ChoiceChip.tsx`, `SelectField.tsx`. Modul baru: `features/tasks/taskState.ts`, `features/tasks/TaskForm.tsx`. Dependency baru: `@react-native-community/datetimepicker@9.2.1` (included Expo Go SDK 58, via `npx expo install`).
+
+Verifikasi M3A:
+- Web `npm test`: 69 tes, 69 lulus, exit 0; boundary check PASS 93 file (49 src + 44 mobile/src), 0 siklus.
+- Web `npx tsc -b`: exit 0.
+- Web `npm run build`: exit 0, 71 modules, `index-4N038dIu.css` 29.10 kB, `index-Co5li5sw.js` 368.73 kB, built in 222ms.
+- Web `npm audit`: 0 vulnerabilities, exit 0.
+- Auth Emulator: 15 tes, 15 lulus, exit 0.
+- Mobile `npx tsc --noEmit`: exit 0.
+- Mobile `npx expo-doctor`: 20/20 checks passed, exit 0.
+- Mobile `npx expo install --check`: Dependencies are up to date, exit 0.
+- Mobile `npx expo export --platform android`: exit 0, `_expo/static/js/android/entry-0c9e12e9214f7782fc021a92f1fb0709.hbc` (2.7 MB).
+- Mobile regression tests (`tests/tasks.test.ts`): 16 tes, 16 lulus, exit 0.
+- Node smoke harness: 14/14 PASS, exit 0.
+- Mobile `npm audit`: 3 moderate vulnerabilities transitive `minimatch` (tidak diperbaiki).
+- Metro final (server dipertahankan): session `proc_6f5047e587de`, wrapper PID 11860, node Metro PID 10324, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.167.749 bytes); log `Android Bundled 21826ms node_modules\expo-router\entry.js (1393 modules)` tanpa error/warning.
+- Laporan lengkap: `PHASE6A_M3A_REPORT.md`.
+
 ## Environment
 
 - Windows 11, Node v24.21.0, npm 11.19.0, Git 2.53.0.windows.3.
 - Android SDK, adb, Android Studio, emulator, JDK: tidak tersedia di mesin ini (Phase 5C audit); build APK/Gradle dan emulator tetap NOT TESTED.
 - Pengujian native: HP Android fisik + Expo Go SDK 58 via LAN `192.168.18.21:8081`.
 - Wi-Fi IP: `192.168.18.21` (subnet /24); perangkat pengguna terlihat dari `192.168.18.10` pada Phase 5C.
-- Mobile dependency: Expo SDK 58 (`expo` ~58.1.5), RN 0.88.2, React 19.3.0, Expo Router ~58.1.2, TypeScript ~6.0.3.
+- Mobile dependency: Expo SDK 58 (`expo` ~58.1.5), RN 0.88.2, React 19.3.0, Expo Router ~58.1.2, TypeScript ~6.0.3, `@react-native-community/datetimepicker` 9.2.1.
 
 ## Blocker
 
 - Tidak ada blocker untuk M1/M2 di level source/build.
 - M1/M2 sudah diverifikasi pengguna pada HP Android fisik: 28/28 PASS dan smoke 14/14 PASS.
+- M3A: menunggu verifikasi pengguna pada HP Android (implementasi dan automated tests sudah lulus).
+- M3B belum dimulai (menunggu persetujuan setelah M3A).
 - Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.
