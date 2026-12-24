@@ -8,7 +8,16 @@ Branch kerja: `phase-6a/native-ui-navigation`
 Commit implementasi: `f673b0e` (`feat(mobile): implement native tasks list, detail, and form`)
 Commit tests: `eb8e4ec` (`test(mobile): add task workflow regression coverage`)
 
-Status Delivery Gate M3A: **WAITING USER VERIFICATION** (implementasi dan seluruh verifikasi otomatis lulus; pengujian HP Android fisik M3A belum dikonfirmasi pengguna).
+Status Delivery Gate M3A: **GO (USER-VERIFIED PASS)**. Implementasi, verifikasi otomatis, dan pengujian HP Android fisik telah dikonfirmasi pengguna:
+- Physical Android QA: **51/51 PASS**.
+- Native task regression: **16/16 PASS**.
+- Error handling dan data recovery: **7/7 PASS**.
+- Runtime smoke test: **14/14 PASS**.
+- Perangkat: **Redmi 10C**; **Android 13**; **Expo Go 58.0.7**.
+- Seluruh skenario CRUD berhasil; simulasi gagal simpan berhasil; error banner tampil; draft tetap utuh; tidak ada false success snackbar; retry berhasil tanpa duplikasi; invalid task route menampilkan `ErrorState`; tidak ada crash.
+- Tidak ada bug yang dilaporkan. Screenshot belum diserahkan.
+
+Masukan pengguna untuk tahap berikutnya: pilihan pengingat tugas direvisi menjadi 3 jam, 6 jam, dan 1-3 hari sebelum tenggat, serta dilanjutkan dengan M3B Schedule & Subjects.
 
 ## 1. Ringkasan
 
@@ -121,7 +130,7 @@ Regression test:
 | 6 | Tandai selesai | Automated: `tandai selesai lalu buka kembali tugas` | PASS |
 | 7 | Buka kembali tugas | Automated: `tandai selesai lalu buka kembali tugas` | PASS |
 | 8 | Hapus tugas | Automated: `hapus tugas dan invalid task route` | PASS |
-| 9 | Batalkan konfirmasi hapus | Manual UI / static: tombol "Batal" pada `Alert` tidak memanggil `remove`; belum diuji di HP M3A | MANUAL (pending) |
+| 9 | Batalkan konfirmasi hapus | Manual UI: tombol "Batal" pada `Alert` tidak memanggil `remove` | USER-VERIFIED PASS (51/51 physical Android QA) |
 | 10 | Filter Semua/Aktif/Selesai | Automated: `filter Semua/Aktif/Selesai, grouping, sorting, dan status terlambat` | PASS |
 | 11 | Pengurutan deadline dan prioritas | Automated: test filter/grouping (t-future-1 sebelum t-future-2; prioritas tetap pada task) | PASS |
 | 12 | Status keterlambatan | Automated: test filter/grouping (section Terlambat) + `isOverdue` shared | PASS |
@@ -129,7 +138,7 @@ Regression test:
 | 14 | Ownership isolation | Automated: `ownership isolation: akun B tidak dapat membaca atau mengubah tugas A` | PASS |
 | 15 | Stable draft ID | Automated: `stable draft ID: simpan ulang dengan ID sama memperbarui baris yang sama` | PASS |
 | 16 | Failed save dan retry | Automated: `failed save + retry: tidak duplikasi dan tidak berubah menjadi sukses palsu` | PASS |
-| 17 | Tidak ada false success snackbar | Static + automated sebagian: `TaskForm`, `TasksScreen`, `taskDetail` hanya `notify` setelah `result === 'saved'`; test memastikan commit gagal menghasilkan `ok: false` dan `lastError`; tampilan snackbar di HP pending | STATIC + PARTIAL |
+| 17 | Tidak ada false success snackbar | Static + automated + manual UI: `TaskForm`, `TasksScreen`, `taskDetail` hanya `notify` setelah `result === 'saved'`; simulasi gagal simpan di HP menampilkan error banner tanpa snackbar sukses | USER-VERIFIED PASS (51/51 physical Android QA) |
 | 18 | Sinkronisasi Beranda dan Tugas melalui shared state | Automated: `Beranda dan Tugas membaca state bersama yang sama` | PASS |
 | 19 | Invalid task route | Automated: `hapus tugas dan invalid task route` + static: `TaskForm`/`taskDetail` menampilkan `ErrorState` untuk ID tidak ditemukan | PASS |
 | 20 | Demo data label | Automated: `demo data label: tugas contoh membawa isDemo dan demoBatchId` | PASS |
@@ -226,12 +235,18 @@ Catatan: Metro log sebelumnya sempat menampilkan error sementara saat file sedan
 
 ## 10. Native runtime verification
 
-Status: **WAITING USER VERIFICATION** untuk M3A.
+Status: **USER-VERIFIED PASS / GO** (konfirmasi pengguna, 24 Desember 2026).
 
-- M1/M2 sudah USER-VERIFIED PASS (28/28 PASS, smoke 14/14 PASS) menurut konfirmasi pengguna.
-- M3A belum diuji pengguna pada HP setelah perubahan terakhir; pengguna perlu membuka ulang aplikasi melalui `exp://192.168.18.21:8081`.
-- Tidak ada screenshot yang tersedia.
-- Detail perangkat (merek/model HP, versi Android, versi Expo Go) belum diserahkan dan tidak dicatat.
+- Physical Android QA: **51/51 PASS**.
+- Native task regression: **16/16 PASS**.
+- Error handling dan data recovery: **7/7 PASS**.
+- Runtime smoke test: **14/14 PASS**.
+- Perangkat: **Redmi 10C**; Android **13**; Expo Go **58.0.7**.
+- Seluruh skenario CRUD berhasil, termasuk tambah, detail, edit, hapus, batalkan hapus, complete, reopen, filter, prioritas, deadline, date/time picker, keyboard, snackbar, integrasi Beranda, light/dark/system theme, font scaling, back button, safe area, scroll, dan smoke test 14/14.
+- Simulasi gagal simpan berhasil: error banner tampil, draft utuh, tidak ada false success snackbar, retry berhasil tanpa duplikasi.
+- Invalid task route menampilkan `ErrorState`. Tidak ada crash atau red screen.
+- Screenshot: belum diserahkan.
+- Tidak ada bug yang dilaporkan pengguna.
 
 ## 11. Rencana M3B (belum diimplementasikan)
 
@@ -285,8 +300,8 @@ Dipertahankan:
 | Web baseline tetap lulus | PASS | 69/69 unit, 15/15 Auth Emulator, tsc 0, build 0, audit 0 |
 | Mobile TypeScript dan Expo Doctor lulus | PASS | `tsc --noEmit` 0; `expo-doctor` 20/20 |
 | Android bundle export berhasil | PASS | `.hbc` 2.7 MB, exit 0 |
-| Pengujian perangkat dikonfirmasi pengguna | **WAITING USER VERIFICATION** | Perlu checklist M3A pada HP via Expo Go |
+| Pengujian perangkat dikonfirmasi pengguna | PASS (USER-VERIFIED) | Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14; Redmi 10C, Android 13, Expo Go 58.0.7 |
 | Dokumentasi lengkap | PASS | report ini + checkpoint + inventory + plan |
 | Working tree bersih | PASS | setelah commit final |
 
-**Keputusan: WAITING USER VERIFICATION.** Implementasi dan verifikasi otomatis M3A lulus; GO final untuk M3A menunggu konfirmasi pengujian HP oleh pengguna. Tag `phase-6a-complete` tidak dibuat.
+**Keputusan: GO untuk M3A.** Implementasi, verifikasi otomatis, dan pengujian HP Android fisik dinyatakan lulus. Tag `phase-6a-complete` tidak dibuat karena M4 dan M5 belum selesai.

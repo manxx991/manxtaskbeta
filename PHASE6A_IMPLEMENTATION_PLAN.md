@@ -4,7 +4,7 @@ Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
 Baseline: branch `phase-5c/native-foundation`, commit `09184c13f4b4dfd67094ae9ebff570d3eec9c67e`, tag `phase-5c-complete`
 Branch kerja: `phase-6a/native-ui-navigation`
-Status: M1 dan M2 **GO** (disetujui pengguna 24 Desember 2026 setelah physical Android QA 28/28 PASS dan smoke 14/14 PASS). M3A **SELESAI** (implementasi + automated tests; menunggu verifikasi HP pengguna). M3B, M4, M5 direncanakan dan menunggu persetujuan.
+Status: M1 dan M2 **GO** (disetujui pengguna 24 Desember 2026 setelah physical Android QA 28/28 PASS dan smoke 14/14 PASS). M3A **GO** (physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14; Redmi 10C, Android 13, Expo Go 58.0.7). M3B sedang dikerjakan setelah approval M3A; M4 dan M5 menunggu persetujuan.
 
 ## 1. Tujuan dan batas
 
@@ -41,7 +41,7 @@ Batasan yang tetap berlaku:
 - Data seluruhnya dari `NativeStoreProvider` (shared core); data contoh memakai shared demo generator dan diberi label Contoh.
 - Bila state belum dapat dipicu adapter saat ini, gunakan development fixture yang jelas (bukan angka hardcoded).
 
-### M3A - Native Tasks Module (SELESAI, menunggu verifikasi HP)
+### M3A - Native Tasks Module (GO, USER-VERIFIED PASS)
 - Daftar tugas, filter status, tugas terlambat/mendatang/selesai, detail tugas, tambah/edit tugas, reminder preference UI. Bukti: `PHASE6A_M3A_REPORT.md`.
 
 ### M3B - Jadwal & Subjects Module (pending approval)

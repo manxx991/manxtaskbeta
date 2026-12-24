@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO (28/28 PASS, smoke 14/14 PASS); M3A SELESAI (implementasi + automated test, menunggu verifikasi HP)
+Status: M1/M2 GO; M3A GO (USER-VERIFIED PASS 51/51, Redmi 10C, Android 13, Expo Go 58.0.7); M3B in progress
 
 ## Baseline
 
@@ -25,7 +25,7 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 | --- | --- | --- |
 | M1 | Design System & UI Inventory | SELESAI: `NATIVE_UI_INVENTORY.md` (29 entri screen/route, komponen existing dan baru, aturan design system native) |
 | M2 | Beranda & App Navigation | SELESAI: Beranda native, header gradient, kelas berikutnya, tugas terdekat (toggle + snackbar), ringkasan keuangan, jadwal hari ini, tab bar + action sheet, Profil/Tema/Data contoh, 5 komponen baru, store demo actions. Verifikasi otomatis lulus; menunggu konfirmasi HP |
-| M3A | Native Tasks Module | SELESAI: daftar tugas `/tasks` (filter Semua/Aktif/Selesai, grouping Terlambat/Mendatang/Selesai, sorting shared rules), detail `/taskDetail?id=`, form tambah/edit `/new/task` (+ `?id=`), date/time picker native, reminder UI, fixture dev, 16 regression tests lulus. **Menunggu verifikasi pengguna di HP** |
+| M3A | Native Tasks Module | **GO (USER-VERIFIED PASS)**: daftar tugas `/tasks`, detail `/taskDetail?id=`, form tambah/edit `/new/task` (+ `?id=`), date/time picker native, reminder UI, fixture dev, 16 regression tests. Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M3B | Native Schedule & Subjects Module | PENDING APPROVAL (hanya rencana; tidak dikerjakan) |
 | M4 | Keuangan | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 | M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
@@ -62,9 +62,21 @@ Laporan lengkap: `PHASE6A_M1_M2_REPORT.md`.
 Commit: M1 `5effab3` (dokumen), M2 `a6cbc5c` (kode mobile), dokumentasi laporan pada commit setelahnya.
 Metro development server sengaja dipertahankan berjalan untuk pengujian pengguna: session `proc_930fa521bd9a`, PID wrapper 7768, node Metro PID 8064, `exp://192.168.18.21:8081`.
 
+## Persetujuan M3A (24 Desember 2026)
+
+- Physical Android QA: **51/51 PASS**.
+- Native task regression: **16/16 PASS**.
+- Error handling dan data recovery: **7/7 PASS**.
+- Runtime smoke test: **14/14 PASS**.
+- Perangkat: **Redmi 10C**; Android **13**; Expo Go **58.0.7**.
+- Seluruh skenario CRUD berhasil; simulasi gagal simpan berhasil; error banner tampil; draft tetap utuh; tidak ada false success snackbar; retry berhasil tanpa duplikasi; invalid task route menampilkan `ErrorState`; tidak ada crash.
+- Screenshot belum diserahkan; tidak ada bug yang dilaporkan.
+- Status: **M3A GO**.
+- Masukan pengguna: revisi pilihan pengingat tugas menjadi 3 jam, 6 jam, dan 1-3 hari sebelum tenggat.
+
 ## M3A - Native Tasks Module (24 Desember 2026)
 
-Status: **SELESAI (implementasi + verifikasi otomatis); WAITING USER VERIFICATION pada HP Android.**
+Status: **GO (USER-VERIFIED PASS)**. Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14; Redmi 10C, Android 13, Expo Go 58.0.7.
 
 Layar/route:
 - `S-03` `/tasks`: `mobile/src/app/(tabs)/tasks.tsx` - filter Semua/Aktif/Selesai, section Terlambat/Mendatang/Selesai, TaskRow, toggle via `toggleTaskDone` + snackbar hanya saat saved, header add, empty/no-match state.
@@ -101,6 +113,6 @@ Verifikasi M3A:
 
 - Tidak ada blocker untuk M1/M2 di level source/build.
 - M1/M2 sudah diverifikasi pengguna pada HP Android fisik: 28/28 PASS dan smoke 14/14 PASS.
-- M3A: menunggu verifikasi pengguna pada HP Android (implementasi dan automated tests sudah lulus).
-- M3B belum dimulai (menunggu persetujuan setelah M3A).
+- M3A sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7).
+- M3B: sedang diimplementasikan (Subject Management, Schedule, reminder revision); menunggu verifikasi pengguna pada HP Android.
 - Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.
