@@ -4,7 +4,7 @@ Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
 Baseline: branch `phase-5c/native-foundation`, commit `09184c13f4b4dfd67094ae9ebff570d3eec9c67e`, tag `phase-5c-complete`
 Branch kerja: `phase-6a/native-ui-navigation`
-Status: M1 dan M2 **GO** (physical Android QA 28/28 PASS, smoke 14/14 PASS). M3A **GO** (physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14; Redmi 10C, Android 13, Expo Go 58.0.7). M3B **SELESAI** (implementasi + automated tests; menunggu verifikasi HP). M4 dan M5 menunggu persetujuan.
+Status: M1 dan M2 **GO** (physical Android QA 28/28 PASS, smoke 14/14 PASS). M3A **GO** (physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14; Redmi 10C, Android 13, Expo Go 58.0.7). M3B **GO** (physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14; Redmi 10C, Android 13, Expo Go 58.0.7). M4A sedang dikerjakan; M4B/M4C dan M5 menunggu persetujuan.
 
 ## 1. Tujuan dan batas
 

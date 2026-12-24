@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (USER-VERIFIED PASS 51/51, Redmi 10C, Android 13, Expo Go 58.0.7); M3B SELESAI (implementasi + automated tests, menunggu verifikasi HP)
+Status: M1/M2 GO; M3A GO (USER-VERIFIED PASS 51/51, Redmi 10C, Android 13, Expo Go 58.0.7); M3B GO (USER-VERIFIED PASS 73/73, native regression 46/46, smoke 14/14, Redmi 10C, Android 13, Expo Go 58.0.7)
 
 ## Baseline
 
@@ -26,7 +26,7 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 | M1 | Design System & UI Inventory | SELESAI: `NATIVE_UI_INVENTORY.md` (29 entri screen/route, komponen existing dan baru, aturan design system native) |
 | M2 | Beranda & App Navigation | SELESAI: Beranda native, header gradient, kelas berikutnya, tugas terdekat (toggle + snackbar), ringkasan keuangan, jadwal hari ini, tab bar + action sheet, Profil/Tema/Data contoh, 5 komponen baru, store demo actions. Verifikasi otomatis lulus; menunggu konfirmasi HP |
 | M3A | Native Tasks Module | **GO (USER-VERIFIED PASS)**: daftar tugas `/tasks`, detail `/taskDetail?id=`, form tambah/edit `/new/task` (+ `?id=`), date/time picker native, reminder UI, fixture dev, 16 regression tests. Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
-| M3B | Native Schedule & Subjects Module | SELESAI (implementasi + automated tests): Subject Management (`/subjects`, `/subjectForm`), Schedule (`/schedule` harian/mingguan, week navigation, date strip), Detail (`/classDetail?id=`), Form (`/new/class` + `?id=`), reminder revision. 46 mobile tests lulus; menunggu verifikasi pengguna di HP |
+| M3B | Native Schedule & Subjects Module | **GO (USER-VERIFIED PASS)**: Subject Management (`/subjects`, `/subjectForm`), Schedule (`/schedule` harian/mingguan, week navigation, date strip), Detail (`/classDetail?id=`), Form (`/new/class` + `?id=`), reminder revision. Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M4 | Keuangan | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 | M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 
@@ -103,7 +103,7 @@ Verifikasi M3A:
 
 ## M3B - Native Schedule & Subjects + Revisi Pengingat (24 Desember 2026)
 
-Status: **SELESAI (implementasi + automated tests); WAITING USER VERIFICATION pada HP Android.**
+Status: **GO (USER-VERIFIED PASS)**. Physical Android QA 73/73 PASS, native regression 46/46, runtime smoke 14/14; Redmi 10C, Android 13, Expo Go 58.0.7. Seluruh fitur pengingat, mata pelajaran, jadwal, error recovery, integrasi antar modul, dan visual QA dinyatakan lulus oleh pengguna; tidak ada bug atau catatan tambahan; screenshot belum diserahkan.
 
 ### Revisi pengingat tugas
 - Shared source of truth: `src/core/reminders.ts`.
@@ -155,5 +155,5 @@ Status: **SELESAI (implementasi + automated tests); WAITING USER VERIFICATION pa
 - Tidak ada blocker untuk M1/M2 di level source/build.
 - M1/M2 sudah diverifikasi pengguna pada HP Android fisik: 28/28 PASS dan smoke 14/14 PASS.
 - M3A sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7).
-- M3B: implementasi + automated tests selesai; menunggu verifikasi pengguna pada HP Android (Redmi 10C, Android 13, Expo Go 58.0.7).
+- M3B sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7). Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen.
 - Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.

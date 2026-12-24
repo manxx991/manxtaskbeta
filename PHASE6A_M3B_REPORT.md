@@ -15,7 +15,7 @@ Commit:
 - Schedule date chip touch target: `4a163ed` (`fix(mobile): keep schedule date chips at 48 dp touch target`)
 - Dokumentasi ini: commit setelah `4a163ed`.
 
-Delivery Gate M3B: **WAITING USER VERIFICATION** (implementasi + seluruh automated verification lulus; physical Android QA M3B belum dikonfirmasi pengguna).
+Delivery Gate M3B: **GO (USER-VERIFIED PASS)**. Physical Android QA: **73/73 PASS**; native regression tests: **46/46 PASS**; runtime smoke test: **14/14 PASS**; perangkat **Redmi 10C**, Android **13**, Expo Go **58.0.7**; tidak ada bug atau catatan tambahan; screenshot belum diserahkan.
 
 ## 1. Finalisasi M3A
 
@@ -253,7 +253,25 @@ Metro development server final (dipertahankan untuk pengguna):
 
 ### 7.3 Physical Android QA (M3B)
 
-Status: **WAITING USER VERIFICATION**. Belum ada klaim physical Android PASS untuk M3B. Perangkat yang akan dipakai: Redmi 10C, Android 13, Expo Go 58.0.7 (server di atas).
+Status: **USER-VERIFIED PASS / GO** (konfirmasi pengguna, 24 Desember 2026).
+
+- Physical Android QA: **73/73 PASS**.
+- Native regression tests: **46/46 PASS**.
+- Runtime smoke test: **14/14 PASS**.
+- Perangkat: **Redmi 10C**; Android **13**; Expo Go **58.0.7**.
+- Seluruh pilihan pengingat tugas baru berfungsi.
+- Pengelolaan mata pelajaran berfungsi, termasuk arsip dan pemulihan subjek.
+- Referensi data lama tetap tersedia.
+- Agenda harian dan mingguan berfungsi; CRUD jadwal berfungsi.
+- Validasi waktu dan collision warning berfungsi.
+- Simulasi gagal simpan dan retry berfungsi.
+- Tidak ada false success snackbar.
+- Integrasi Beranda, Tugas, dan Jadwal berfungsi.
+- Light/dark/system theme berfungsi.
+- Tidak ada crash.
+- Tidak ada bug atau catatan tambahan.
+- Screenshot belum diserahkan; merek/model HP, versi Android, dan versi Expo Go di atas berasal dari laporan pengguna.
+- Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen.
 
 ## 8. Checklist Physical Android QA M3B
 
@@ -320,8 +338,8 @@ Sesuai `NATIVE_UI_INVENTORY.md`:
 | Seluruh baseline test lulus | PASS | web 69/69; auth 15/15; node smoke 14/14 |
 | Mobile TypeScript dan Expo Doctor lulus | PASS | `tsc --noEmit` exit 0; expo-doctor 20/20 |
 | Android export berhasil | PASS | `.hbc` 2.8 MB exit 0 |
-| Physical Android QA dikonfirmasi pengguna | **WAITING USER VERIFICATION** | Checklist bagian 8 |
+| Physical Android QA dikonfirmasi pengguna | PASS (USER-VERIFIED) | 73/73 physical Android QA, 46/46 native regression, 14/14 runtime smoke; Redmi 10C, Android 13, Expo Go 58.0.7; tidak ada bug/catatan tambahan |
 | Dokumentasi lengkap | PASS | report ini, checkpoint, inventory, plan, QA report, PRD/design |
 | Working tree bersih | PASS setelah commit final | `git status --short` kosong |
 
-**Keputusan: WAITING USER VERIFICATION.** Implementasi M3B dan verifikasi otomatis lulus; GO final M3B menunggu konfirmasi physical Android QA pengguna. Tag `phase-6a-complete` tidak dibuat karena M4 dan M5 belum selesai.
+**Keputusan: GO untuk M3B.** Implementasi, verifikasi otomatis, dan physical Android QA dinyatakan lulus. Tag `phase-6a-complete` tidak dibuat karena M4 dan M5 belum selesai.

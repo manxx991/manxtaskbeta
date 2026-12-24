@@ -22,7 +22,7 @@ Dokumen perencanaan:
 - `PHASE5C_REPORT.md` (hasil Phase 5C: Expo scaffold & native foundation, status GO)
 - `PHASE6A_M1_M2_REPORT.md` (hasil Phase 6A M1-M2: Beranda native & navigasi, M1/M2 GO)
 - `PHASE6A_M3A_REPORT.md` (hasil Phase 6A M3A: modul Tugas native, M3A GO)
-- `PHASE6A_M3B_REPORT.md` (hasil Phase 6A M3B: revisi reminder, Subjects, Schedule; menunggu verifikasi HP)
+- `PHASE6A_M3B_REPORT.md` (hasil Phase 6A M3B: revisi reminder, Subjects, Schedule; M3B GO)
 
 ## Prasyarat
 
