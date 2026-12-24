@@ -2,7 +2,7 @@
 
 Tanggal: 23 Desember 2026
 Tahap: Phase 5A (selesai) + Phase 5B - Core Extraction & Application Ports
-Status: IN PROGRESS
+Status: SELESAI (Phase 5B final, 24 Desember 2026)
 
 ## Phase 5B progress
 
@@ -12,7 +12,7 @@ Baseline Phase 5B: branch `phase-5/architecture-preparation`, commit awal `46fb8
 | --- | --- | --- |
 | 1. Pindahkan domain murni ke `src/core/` | SELESAI | 14 file dipindah via `git mv`; import diperbarui di 25 file; `npx tsc -b` exit 0; `npm test` 37/37 lulus; `npm run build` exit 0 (821ms). |
 | 2. Pisahkan `planCommit` dari persistensi | SELESAI | `src/core/commit.ts` (`planCommit` + `applyCommit` wrapper), `src/core/errors.ts` (`DomainRuleError`), 6 tes baru di `tests/phase5b.test.ts`; `npx tsc -b` exit 0; `npm test` 43/43 lulus. |
-| 3. Port konfigurasi auth (`AuthRuntimeConfig`) | SELESAI | `src/core/auth/config.ts` (`AuthRuntimeConfig`, `resolveAuthConfig`, `createConfigErrorAuth`, konstanta pesan), `src/lib/auth/index.ts` menjadi composition root web (`authRuntimeConfigFromEnv`), `src/lib/auth/firebase.ts` memakai `FirebaseRuntimeConfig`; 4 tes baru di `tests/phase5b.test.ts`; `npm test` 47/47; `npm run test:auth:emulator` 15/15 exit 0. |
+| 3. Port konfigurasi auth (`AuthRuntimeConfig`) | SELESAI | `src/core/auth/config.ts` (`AuthRuntimeConfig`, `resolveAuthConfig`, `createConfigErrorAuth`, konstanta pesan), `src/infrastructure/web/auth/index.ts` menjadi composition root web (`authRuntimeConfigFromEnv`), `src/infrastructure/web/auth/firebase.ts` memakai `FirebaseRuntimeConfig`; 4 tes baru di `tests/phase5b.test.ts`; `npm test` 47/47; `npm run test:auth:emulator` 15/15 exit 0. |
 | 4. Ekstrak command builder per modul | SELESAI | `src/core/commands/{task,subject,schedule,transaction,wallet,budget,profile}Commands.ts`; layar memakai command (tanpa logika mutasi inline); `src/store/store.tsx` belum diubah ke async; 8 tes command baru di `tests/phase5b.test.ts`; `npm test` 55/55; `npx tsc -b` exit 0. |
 | 5. `StorageRepository` async + concurrency | SELESAI | `src/application/ports.ts` (LoadResult, StorageRepository, KeyValueStore, SyncTransport, Clock, IdGenerator), `src/application/commitQueue.ts` (`CommitQueue` serial, generation sesi, retry intent, blocked guard), `src/infrastructure/web/storageRepository.ts` (`webStorageRepository`), `src/store/store.tsx` (store async + `saving`/`authConfigError`), `src/components/StorageNotice.tsx`; 12 tes concurrency/queue baru di `tests/phase5b.test.ts`; `npm test` 67/67; `npx tsc -b` exit 0; uji asap browser (akun baru, data contoh, gagal simpan, retry) lulus. |
 | 6. Token tema universal + tes sinkronisasi | SELESAI | `src/core/theme/tokens.ts` menambah `typography` (8 skala) dan `elevation` (4 tingkat); `src/index.css` menambah `--shadow-elevation-*`; `tests/tokens.test.ts` membandingkan warna, tipografi, spacing, radius, elevation TS vs CSS (lulus; terbukti gagal saat `--c-primary` diubah sementara); `npm test` 69/69. |
@@ -87,11 +87,12 @@ Phase 5B selesai. Berikutnya menunggu architectural review untuk Phase 5C: Nativ
 
 - `npm test` -> 69 tes, 69 lulus, 0 gagal, exit 0; boundary check PASS (49 file, 0 siklus).
 - `npx tsc -b` -> exit 0.
-- `npm run build` -> exit 0, 59 modules, built in 844ms.
+- `npm run build` -> exit 0, 71 modules, built in 270ms.
 - `npm audit` -> 0 vulnerabilities, exit 0.
 - `npm run lint` -> NOT CONFIGURED (missing script).
 - `npm run test:auth:emulator` -> 15 tes, 15 lulus, exit 0 (runs `+ Script exited successfully (code 0)`).
 - Browser: 240 sapuan rute x viewport x tema, 0 overflow, 0 error konsol; axe-core 60 rute+tema 0 violation; alur isolasi akun, storage failure, migrasi/backup, transfer/opening, demo, stable draft ID, keyboard/focus, guard produksi lulus.
+- Atribusi 10 item Phase 4 vs Phase 5B: `PHASE5B_REPORT.md` bagian 10.5; hasil 10 INHERITED FIX, 0 REGRESSION FIX, 0 NEW FIX.
 - Dokumentasi final: `PHASE5B_REPORT.md`, `ARCHITECTURE.md`, `ARCHITECTURE_AUDIT.md`, `PHASE5_IMPLEMENTATION_PLAN.md`, `README.md`, `QA_REPORT.md`, PRD 6.14, `design.md` 17.1.
 
 ## Blocker

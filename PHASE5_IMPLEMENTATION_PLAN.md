@@ -7,6 +7,8 @@ Baseline: commit `9c6d0f0dadbcbba6155b8cfa7a3a09d9962b5b10`, tag `phase-4-comple
 
 Status 24 Desember 2026: **Langkah 1-7 SELESAI** (commit `e0e1864`, `d946da5`, `58c0a92`, `03ec829`, `0d7b9f1`, `9c8e707`, `6583e63`), **Langkah 8-9 BELUM** (menunggu persetujuan Phase 5C/5D). Bukti lengkap: `PHASE5B_REPORT.md`.
 
+Catatan path: path `src/lib/*`, `src/types.ts`, dan `src/theme/tokens.ts` di bawah adalah kondisi baseline `9c6d0f0` sebelum perpindahan; struktur aktual setelah Phase 5B adalah `src/core/`, `src/application/`, `src/infrastructure/web/`, dan `src/store/` (lihat `PHASE5B_REPORT.md` bagian 2).
+
 Rencana ini mengikuti urutan aman: memindahkan dan menegaskan batas domain terlebih dahulu, lalu mengekstrak use case, lalu menyiapkan adapter asinkron, dan baru setelah itu membuat proyek Expo. Setiap langkah adalah satu commit terpisah pada branch sehingga dapat di-rollback dengan `git revert`.
 
 ## 1. Ringkasan urutan

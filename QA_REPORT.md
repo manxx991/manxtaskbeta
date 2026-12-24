@@ -1,6 +1,6 @@
 # QA_REPORT.md - ManxTask Phase 4: Verification, Hardening & Quality Gate
 
-> **Pembaruan Phase 5B (24 Desember 2026):** setelah laporan ini, Phase 5B mengimplementasikan shared core (`src/core`), command builder, `StorageRepository` asinkron + `CommitQueue`, token tema universal, dan port preview auth. Jumlah tes unit sekarang 69 (9 core + 26 phase4 + 32 phase5b + 2 tokens), Auth Emulator 15, boundary check PASS. Lihat `PHASE5B_REPORT.md` untuk bukti terbaru; isi laporan di bawah tetap menjadi catatan historis Phase 4.
+> **Pembaruan Phase 5B (24 Desember 2026):** setelah laporan ini, Phase 5B mengimplementasikan shared core (`src/core`), command builder, `StorageRepository` asinkron + `CommitQueue`, token tema universal, dan port preview auth. Jumlah tes unit sekarang 69 (9 core + 28 phase4 + 30 phase5b + 2 tokens), Auth Emulator 15, boundary check PASS. Lihat `PHASE5B_REPORT.md` untuk bukti terbaru; isi laporan di bawah tetap menjadi catatan historis Phase 4.
 
 Tanggal: 23 Desember 2026 (termasuk sesi finalisasi Phase 4)
 Proyek: `D:\ManxTask`

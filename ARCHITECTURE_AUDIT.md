@@ -12,6 +12,8 @@ Baseline:
 
 Tidak ada source aplikasi yang diubah selama audit ini. Seluruh temuan diambil dari isi file aktual, skrip import graph, `grep`, dan hasil perintah pada baseline commit.
 
+Catatan path: dokumen ini memotret kondisi baseline Phase 4 (`9c6d0f0`) sebelum pemindahan Phase 5B. Path seperti `src/lib/*`, `src/types.ts`, dan `src/theme/tokens.ts` di bawah adalah kondisi historis tersebut; struktur aktual setelah Phase 5B ada di `src/core/`, `src/application/`, `src/infrastructure/web/`, dan `src/store/` (lihat `PHASE5B_REPORT.md` bagian 2 dan `ARCHITECTURE.md`).
+
 ## 1. Ruang lingkup dan metode
 
 Yang dibaca:

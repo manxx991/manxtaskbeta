@@ -13,7 +13,9 @@ Dokumen perencanaan:
 
 - `PRD_Aplikasi_Pelajar_MVP_v0.1.md`
 - `design.md`
+- `ARCHITECTURE.md` (batas arsitektur, core, application, infrastructure)
 - `QA_REPORT.md` (hasil verifikasi Phase 4)
+- `PHASE5B_REPORT.md` (hasil implementasi dan verifikasi Phase 5B)
 
 ## Prasyarat
 
@@ -86,7 +88,7 @@ Adapter dipilih di `createAuthAdapter` (`src/infrastructure/web/auth/index.ts`):
 ## Menjalankan tes dan pemeriksaan
 
 ```bash
-npm test          # 69 tes unit (9 core + 26 phase4 + 32 phase5b + 2 tokens) + cek batas arsitektur
+npm test          # 69 tes unit (9 core + 28 phase4 + 30 phase5b + 2 tokens) + cek batas arsitektur
 npx tsc -b       # pemeriksaan tipe (tidak ada konfigurasi lint terpisah)
 npm run build   # build produksi
 npm audit       # pemeriksaan dependensi
