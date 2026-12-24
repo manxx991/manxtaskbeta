@@ -1,17 +1,8 @@
-import { useRouter } from 'expo-router';
-import { AppCard, AppText, ScreenContainer } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
+import { ScheduleForm } from '@/features/schedule/ScheduleForm';
 
 export default function NewClassScreen() {
-  const router = useRouter();
-  return (
-    <ScreenContainer title="Tambah jadwal" onBack={() => router.back()}>
-      <AppCard>
-        <AppText variant="titleMd">Formulir tambah jadwal</AppText>
-        <AppText variant="bodySm" color="secondary">
-          Belum diimplementasikan. Formulir jadwal dijadwalkan pada milestone M3 (menunggu
-          persetujuan).
-        </AppText>
-      </AppCard>
-    </ScreenContainer>
-  );
+  const params = useLocalSearchParams<{ id?: string }>();
+  const id = typeof params.id === 'string' && params.id.length > 0 ? params.id : undefined;
+  return <ScheduleForm classId={id} />;
 }

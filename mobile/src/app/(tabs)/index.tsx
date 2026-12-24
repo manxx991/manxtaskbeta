@@ -177,10 +177,14 @@ export default function HomeScreen() {
             <AppCard
               accessibilityLabel={
                 following
-                  ? `Kelas berikutnya ${followingName}, ${following.startLocalTime} sampai ${following.endLocalTime}. Buka jadwal.`
+                  ? `Kelas berikutnya ${followingName}, ${following.startLocalTime} sampai ${following.endLocalTime}. Buka detail jadwal.`
                   : 'Tidak ada kelas berikutnya. Buka jadwal.'
               }
-              onPress={() => router.navigate('/schedule')}
+              onPress={() =>
+                following
+                  ? router.push(`/classDetail?id=${encodeURIComponent(following.id)}`)
+                  : router.navigate('/schedule')
+              }
             >
               <View style={{ gap: spacing[1] }}>
                 <View
@@ -359,15 +363,23 @@ export default function HomeScreen() {
               ) : (
                 <AppCard padded={false}>
                   {todayClasses.map((item, index) => (
-                    <View
+                    <Pressable
                       key={item.id}
-                      style={{
-                        flexDirection: 'row',
-                        gap: spacing[3],
-                        padding: spacing[3],
-                        borderTopWidth: index === 0 ? 0 : 1,
-                        borderTopColor: colors.borderSubtle,
-                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Buka detail jadwal ${subjectName(state, item.subjectId) ?? 'Kelas'}`}
+                      onPress={() =>
+                        router.push(`/classDetail?id=${encodeURIComponent(item.id)}`)
+                      }
+                      style={({ pressed }) => [
+                        {
+                          flexDirection: 'row',
+                          gap: spacing[3],
+                          padding: spacing[3],
+                          borderTopWidth: index === 0 ? 0 : 1,
+                          borderTopColor: colors.borderSubtle,
+                          backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
+                        },
+                      ]}
                     >
                       <AppText variant="labelMd" color="secondary" style={{ width: 88 }}>
                         {item.startLocalTime}–{item.endLocalTime}
@@ -391,7 +403,8 @@ export default function HomeScreen() {
                             'Ruangan belum diisi'}
                         </AppText>
                       </View>
-                    </View>
+                      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                    </Pressable>
                   ))}
                 </AppCard>
               )}

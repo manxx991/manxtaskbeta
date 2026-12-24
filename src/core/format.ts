@@ -23,6 +23,11 @@ export function dayName(d: Date): string {
   return dayNames[d.getDay()];
 }
 
+/** Nama hari untuk nilai weekday domain (0 = Minggu ... 6 = Sabtu). */
+export function weekdayName(weekday: number): string {
+  return dayNames[weekday] ?? '';
+}
+
 export function dayNameShort(d: Date): string {
   return dayShort[d.getDay()];
 }
