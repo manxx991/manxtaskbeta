@@ -51,6 +51,9 @@ function RootNavigator() {
         <Stack.Screen name="classDetail" />
         <Stack.Screen name="subjects" />
         <Stack.Screen name="subjectForm" />
+        <Stack.Screen name="opening" />
+        <Stack.Screen name="transactions" />
+        <Stack.Screen name="transactionDetail" />
         <Stack.Screen name="new/task" />
         <Stack.Screen name="new/class" />
         <Stack.Screen name="new/transaction" />

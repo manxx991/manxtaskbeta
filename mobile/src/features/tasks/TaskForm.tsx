@@ -137,11 +137,9 @@ function TaskFormFields({ editing }: { editing?: Task }) {
     DateTimePickerAndroid.open({
       value: duePreview ?? new Date(),
       mode: 'date',
-      onChange: (event, selectedDate) => {
-        if (event.type === 'set' && selectedDate) {
-          setDueDate(localDateKey(selectedDate));
-          setErrors((prev) => ({ ...prev, deadline: undefined }));
-        }
+      onValueChange: (_event, selectedDate) => {
+        setDueDate(localDateKey(selectedDate));
+        setErrors((prev) => ({ ...prev, deadline: undefined }));
       },
     });
   };
@@ -151,11 +149,9 @@ function TaskFormFields({ editing }: { editing?: Task }) {
       value: duePreview ?? new Date(),
       mode: 'time',
       is24Hour: true,
-      onChange: (event, selectedDate) => {
-        if (event.type === 'set' && selectedDate) {
-          setDueTime(timeKey(selectedDate));
-          setErrors((prev) => ({ ...prev, deadline: undefined }));
-        }
+      onValueChange: (_event, selectedDate) => {
+        setDueTime(timeKey(selectedDate));
+        setErrors((prev) => ({ ...prev, deadline: undefined }));
       },
     });
   };

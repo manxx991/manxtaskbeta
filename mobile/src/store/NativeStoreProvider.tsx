@@ -22,6 +22,7 @@ import {
   createMemoryStorageRepository,
   type MemoryStorageRepository,
 } from '@/platform/memoryStorageRepository';
+import { buildFinanceFixture } from '@/features/finance/financeFixtures';
 
 export type SaveOutcome = 'saved' | 'failed';
 
@@ -45,6 +46,8 @@ export interface NativeStoreValue {
   dismissError: () => void;
   seedDemo: () => Promise<{ ok: boolean; message: string }>;
   removeDemo: () => Promise<{ ok: boolean; message: string }>;
+  /** Development fixture: controlled M4A finance data, only when owner has no finance data. */
+  loadFinanceFixture: () => Promise<{ ok: boolean; message: string }>;
   /** Development fixture: next repository.save call fails once (memory adapter only). */
   simulateNextSaveFailure: () => void;
 }
@@ -255,6 +258,21 @@ export function NativeStoreProvider({
     return { ok: true, message: `${plan.removed} entri contoh dihapus dari akun ini.` };
   }, [commitInternal]);
 
+  const loadFinanceFixtureAction = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    const queue = queueRef.current;
+    const owner = uidRef.current;
+    if (!queue) return { ok: false, message: 'Data belum selesai dimuat. Coba lagi sebentar.' };
+    if (!owner) return { ok: false, message: 'Masuk dulu sebelum memuat fixture keuangan.' };
+    const plan = buildFinanceFixture(queue.getRaw(), owner, new Date());
+    if (!plan.ok) return { ok: false, message: plan.reason };
+    const result = await commitInternal(() => plan.state);
+    if (!result.ok) return { ok: false, message: result.error ?? 'Fixture keuangan gagal disimpan.' };
+    return {
+      ok: true,
+      message: `Fixture keuangan M4A dimuat (${plan.added} entri + saldo awal). Semua bertanda Contoh.`,
+    };
+  }, [commitInternal]);
+
   const notify = useCallback((message: string) => {
     setSnackbar(message);
     globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
@@ -292,9 +310,10 @@ export function NativeStoreProvider({
       },
       seedDemo: loadDemo,
       removeDemo: dropDemo,
+      loadFinanceFixture: loadFinanceFixtureAction,
       simulateNextSaveFailure,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, commitInternal, update, retrySave, notify, loadDemo, dropDemo, simulateNextSaveFailure],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, commitInternal, update, retrySave, notify, loadDemo, dropDemo, loadFinanceFixtureAction, simulateNextSaveFailure],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;

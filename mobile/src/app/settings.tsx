@@ -31,10 +31,13 @@ export default function SettingsScreen() {
     notify,
     saving,
     simulateNextSaveFailure,
+    loadFinanceFixture,
   } = useNativeStore();
   const { resolvedTheme, preference, colors, spacing } = useTheme();
   const [demoError, setDemoError] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState(false);
+  const [fixtureError, setFixtureError] = useState<string | null>(null);
+  const [fixtureBusy, setFixtureBusy] = useState(false);
 
   const name = user?.displayName ?? 'Pengguna';
 
@@ -71,6 +74,32 @@ export default function SettingsScreen() {
           text: 'Hapus data contoh',
           style: 'destructive',
           onPress: () => void runDemoAction('remove'),
+        },
+      ],
+    );
+  };
+
+  const runFinanceFixture = async () => {
+    setFixtureError(null);
+    setFixtureBusy(true);
+    try {
+      const result = await loadFinanceFixture();
+      if (!result.ok) setFixtureError(result.message);
+      else notify(result.message);
+    } finally {
+      setFixtureBusy(false);
+    }
+  };
+
+  const confirmFinanceFixture = () => {
+    Alert.alert(
+      'Muat fixture keuangan M4A?',
+      'Fixture development berisi saldo awal Cash Rp200.000, Cashless Rp300.000, pemasukan Cashless Rp500.000, pengeluaran Cash Rp25.000, Cashless Rp50.000 dan Rp75.000, transfer internal Cash ke Cashless Rp50.000, serta anggaran Rp500.000. Hanya dapat dimuat bila akun belum memiliki data keuangan. Semua entri diberi tanda Contoh.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Muat fixture keuangan',
+          onPress: () => void runFinanceFixture(),
         },
       ],
     );
@@ -214,11 +243,35 @@ export default function SettingsScreen() {
               }}
             />
           ) : null}
+          {isDevelopmentMemory ? (
+            <AppButton
+              label="Muat fixture keuangan M4A (dev)"
+              variant="secondary"
+              fullWidth
+              loading={fixtureBusy}
+              disabled={fixtureBusy || saving}
+              onPress={confirmFinanceFixture}
+            />
+          ) : null}
+          {fixtureError ? (
+            <ErrorState
+              title="Fixture keuangan gagal dimuat"
+              message={fixtureError}
+              dismissLabel="Tutup"
+              onDismiss={() => setFixtureError(null)}
+            />
+          ) : null}
           <AppButton
             label="Buka detail tugas tidak ditemukan"
             variant="secondary"
             fullWidth
             onPress={() => router.push('/taskDetail?id=tidak-ada')}
+          />
+          <AppButton
+            label="Buka detail transaksi tidak ditemukan"
+            variant="secondary"
+            fullWidth
+            onPress={() => router.push('/transactionDetail?id=tidak-ada')}
           />
           <AppButton
             label="Buka smoke test core"

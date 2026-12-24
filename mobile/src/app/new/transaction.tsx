@@ -8,8 +8,8 @@ export default function NewTransactionScreen() {
       <AppCard>
         <AppText variant="titleMd">Formulir catat transaksi</AppText>
         <AppText variant="bodySm" color="secondary">
-          Belum diimplementasikan. Formulir transaksi dijadwalkan pada milestone M4 (menunggu
-          persetujuan).
+          Belum diimplementasikan. Formulir transaksi, transfer, kategori, dan anggaran dijadwalkan
+          pada milestone M4B/M4C.
         </AppText>
       </AppCard>
     </ScreenContainer>

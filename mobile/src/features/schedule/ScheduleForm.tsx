@@ -159,11 +159,9 @@ function ScheduleFormFields({ editing }: { editing?: WeeklyClass }) {
       value: timeStringToDate(start),
       mode: 'time',
       is24Hour: true,
-      onChange: (event, selectedDate) => {
-        if (event.type === 'set' && selectedDate) {
-          setStart(timeKey(selectedDate));
-          setErrors((prev) => ({ ...prev, start: undefined, end: undefined }));
-        }
+      onValueChange: (_event, selectedDate) => {
+        setStart(timeKey(selectedDate));
+        setErrors((prev) => ({ ...prev, start: undefined, end: undefined }));
       },
     });
   };
@@ -173,11 +171,9 @@ function ScheduleFormFields({ editing }: { editing?: WeeklyClass }) {
       value: timeStringToDate(end),
       mode: 'time',
       is24Hour: true,
-      onChange: (event, selectedDate) => {
-        if (event.type === 'set' && selectedDate) {
-          setEnd(timeKey(selectedDate));
-          setErrors((prev) => ({ ...prev, start: undefined, end: undefined }));
-        }
+      onValueChange: (_event, selectedDate) => {
+        setEnd(timeKey(selectedDate));
+        setErrors((prev) => ({ ...prev, start: undefined, end: undefined }));
       },
     });
   };
