@@ -1,17 +1,11 @@
-import { useRouter } from 'expo-router';
-import { AppCard, AppText, ScreenContainer } from '@/components';
+import { useLocalSearchParams } from 'expo-router';
+import { TransactionForm } from '@/features/finance/TransactionForm';
+import type { TransactionType } from '@manxtask/core/types';
 
 export default function NewTransactionScreen() {
-  const router = useRouter();
-  return (
-    <ScreenContainer title="Catat transaksi" onBack={() => router.back()}>
-      <AppCard>
-        <AppText variant="titleMd">Formulir catat transaksi</AppText>
-        <AppText variant="bodySm" color="secondary">
-          Belum diimplementasikan. Formulir transaksi, transfer, kategori, dan anggaran dijadwalkan
-          pada milestone M4B/M4C.
-        </AppText>
-      </AppCard>
-    </ScreenContainer>
-  );
+  const params = useLocalSearchParams<{ id?: string; type?: string }>();
+  const id = typeof params.id === 'string' && params.id.length > 0 ? params.id : undefined;
+  const initialType: TransactionType | undefined =
+    params.type === 'income' ? 'income' : params.type === 'expense' ? 'expense' : undefined;
+  return <TransactionForm transactionId={id} initialType={initialType} />;
 }

@@ -1,10 +1,12 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import {
+  AppButton,
   AppCard,
   AppText,
   ErrorState,
+  IconButton,
   ScreenContainer,
   StatusTag,
   TransactionTypeTag,
@@ -12,6 +14,7 @@ import {
 import { findFinanceDetail } from '@/features/finance/financeState';
 import { useNativeStore } from '@/store/NativeStoreProvider';
 import { useTheme } from '@/theme';
+import { deleteTransaction } from '@manxtask/core/commands/transactionCommands';
 import { categoryName, walletLabel } from '@manxtask/core/finance';
 import {
   formatDateShort,
@@ -19,6 +22,7 @@ import {
   formatSigned,
   formatTime,
 } from '@manxtask/core/format';
+import type { MoneyTransaction } from '@manxtask/core/types';
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   const { spacing } = useTheme();
@@ -43,8 +47,9 @@ export default function TransactionDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = typeof params.id === 'string' ? params.id : undefined;
-  const { state, uid } = useNativeStore();
+  const { state, uid, commit, notify } = useNativeStore();
   const { spacing } = useTheme();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const detail = findFinanceDetail(state, id, uid);
 
   if (!detail) {
@@ -60,6 +65,30 @@ export default function TransactionDetailScreen() {
     );
   }
 
+  const removeTransaction = async (target: MoneyTransaction) => {
+    setDeleteError(null);
+    const result = await commit((current) =>
+      deleteTransaction(current, target.id, new Date().toISOString()),
+    );
+    if (!result.ok) {
+      setDeleteError(result.error ?? 'Transaksi belum dapat dihapus.');
+      return;
+    }
+    notify('Transaksi dihapus');
+    router.replace('/money');
+  };
+
+  const confirmDelete = (target: MoneyTransaction) => {
+    Alert.alert(
+      'Hapus transaksi ini?',
+      `${formatSigned(target.amountMinor, target.type)} pada ${formatDateShort(target.occurredAt)} akan dihapus dari saldo dan laporan.`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Hapus', style: 'destructive', onPress: () => void removeTransaction(target) },
+      ],
+    );
+  };
+
   if (detail.kind === 'transaction') {
     const transaction = detail.transaction;
     const category = state.categories.find(
@@ -67,10 +96,26 @@ export default function TransactionDetailScreen() {
     );
     const categoryDisplay = category?.name ?? categoryName(state, transaction.categoryId);
     const categoryArchived = Boolean(category?.archivedAt);
-    const typeLabel = transaction.type === 'income' ? 'Pemasukan' : 'Pengeluaran';
 
     return (
-      <ScreenContainer title="Detail transaksi" onBack={() => router.back()}>
+      <ScreenContainer
+        title="Detail transaksi"
+        onBack={() => router.back()}
+        headerRight={
+          <View style={{ flexDirection: 'row' }}>
+            <IconButton
+              iconName="create-outline"
+              accessibilityLabel="Edit transaksi"
+              onPress={() => router.push(`/new/transaction?id=${encodeURIComponent(transaction.id)}`)}
+            />
+            <IconButton
+              iconName="trash-outline"
+              accessibilityLabel="Hapus transaksi"
+              onPress={() => confirmDelete(transaction)}
+            />
+          </View>
+        }
+      >
         <AppCard>
           <View style={{ gap: spacing[2] }}>
             <View
@@ -97,7 +142,9 @@ export default function TransactionDetailScreen() {
         <AppCard>
           <View style={{ gap: spacing[3] }}>
             <DetailRow label="Jenis">
-              <AppText variant="bodyMd">{typeLabel}</AppText>
+              <AppText variant="bodyMd">
+                {transaction.type === 'income' ? 'Pemasukan' : 'Pengeluaran'}
+              </AppText>
             </DetailRow>
             <DetailRow label="Nominal">
               <AppText variant="bodyMd">{formatRupiah(transaction.amountMinor)}</AppText>
@@ -122,9 +169,29 @@ export default function TransactionDetailScreen() {
           </View>
         </AppCard>
 
-        <AppText variant="bodySm" color="muted">
-          Detail hanya-baca. Edit dan hapus transaksi tersedia pada M4B.
-        </AppText>
+        {deleteError ? (
+          <ErrorState
+            title="Transaksi belum dapat dihapus"
+            message={deleteError}
+            dismissLabel="Tutup"
+            onDismiss={() => setDeleteError(null)}
+          />
+        ) : null}
+
+        <View style={{ gap: spacing[3] }}>
+          <AppButton
+            label="Edit transaksi"
+            variant="primary"
+            fullWidth
+            onPress={() => router.push(`/new/transaction?id=${encodeURIComponent(transaction.id)}`)}
+          />
+          <AppButton
+            label="Hapus transaksi"
+            variant="destructive"
+            fullWidth
+            onPress={() => confirmDelete(transaction)}
+          />
+        </View>
       </ScreenContainer>
     );
   }
@@ -185,7 +252,7 @@ export default function TransactionDetailScreen() {
       </AppCard>
 
       <AppText variant="bodySm" color="muted">
-        Detail hanya-baca. Edit dan hapus transaksi tersedia pada M4B.
+        Edit dan hapus transfer belum didukung oleh domain command saat ini.
       </AppText>
     </ScreenContainer>
   );
