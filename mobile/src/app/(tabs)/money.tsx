@@ -65,15 +65,6 @@ export default function MoneyScreen() {
         Semua nominal dalam Rupiah (IDR).
       </AppText>
 
-      <View style={{ flexDirection: 'row', gap: spacing[3] }}>
-        <WalletBalanceCard label="Cash" amountMinor={wallets.cash} iconName="cash-outline" />
-        <WalletBalanceCard
-          label="Cashless"
-          amountMinor={wallets.cashless}
-          iconName="card-outline"
-        />
-      </View>
-
       <AppCard>
         <View style={{ gap: spacing[1] }}>
           <View
@@ -85,7 +76,7 @@ export default function MoneyScreen() {
             }}
           >
             <AppText variant="labelMd" color="secondary">
-              Total saldo
+              Total saldo saat ini
             </AppText>
             {setup.isDemo ? <StatusTag label="Contoh" /> : null}
           </View>
@@ -96,34 +87,51 @@ export default function MoneyScreen() {
         </View>
       </AppCard>
 
-      <AppCard>
-        <View style={{ gap: spacing[3] }}>
+      <View style={{ gap: spacing[2] }}>
+        <AppText variant="labelMd" color="secondary">
+          Saldo dompet
+        </AppText>
+        <View style={{ flexDirection: 'row', gap: spacing[3] }}>
+          <WalletBalanceCard label="Cash" amountMinor={wallets.cash} iconName="cash-outline" />
+          <WalletBalanceCard
+            label="Cashless"
+            amountMinor={wallets.cashless}
+            iconName="card-outline"
+          />
+        </View>
+      </View>
+
+      <View style={{ gap: spacing[3] }}>
+        <SectionHeader title="Ringkasan bulanan" />
+
+        <AppCard>
           <MonthSelector
             value={period}
             onChange={setPeriod}
             currentValue={currentMonth}
-            label="Periode ringkasan"
+            label="Periode"
           />
-          <View style={{ flexDirection: 'row', gap: spacing[3] }}>
-            <FinanceSummaryCard
-              label={`Pemasukan ${monthLabel(period)}`}
-              value={formatSigned(income, 'income')}
-              tone="income"
-              iconName="arrow-down-outline"
-            />
-            <FinanceSummaryCard
-              label={`Pengeluaran ${monthLabel(period)}`}
-              value={formatSigned(expense, 'expense')}
-              tone="expense"
-              iconName="arrow-up-outline"
-            />
-          </View>
-          <AppText variant="bodySm" color="muted">
-            Pemasukan dan pengeluaran di atas hanya untuk periode {monthLabel(period)}. Transfer
-            internal tidak dihitung sebagai pemasukan atau pengeluaran.
-          </AppText>
-        </View>
-      </AppCard>
+        </AppCard>
+
+        <FinanceSummaryCard
+          label={`Pemasukan ${monthLabel(period)}`}
+          value={formatSigned(income, 'income')}
+          tone="income"
+          iconName="arrow-down-outline"
+        />
+
+        <FinanceSummaryCard
+          label={`Pengeluaran ${monthLabel(period)}`}
+          value={formatSigned(expense, 'expense')}
+          tone="expense"
+          iconName="arrow-up-outline"
+        />
+
+        <AppText variant="bodySm" color="muted">
+          Pemasukan dan pengeluaran di atas hanya untuk periode {monthLabel(period)}. Transfer
+          internal tidak dihitung sebagai pemasukan atau pengeluaran.
+        </AppText>
+      </View>
 
       {usage ? (
         <AppCard>
@@ -197,7 +205,7 @@ export default function MoneyScreen() {
           <AppText variant="bodySm" color="secondary">
             {setupExists
               ? `Saldo awal Cash ${formatRupiah(setup.openingCash)} • Cashless ${formatRupiah(setup.openingCashless)}${setup.startDate ? ` • mulai ${formatDateShort(`${setup.startDate}T00:00:00`)}` : ''}`
-              : 'Belum ada saldo awal pada akun ini.'}
+              : 'Belum ada saldo awal pada akun ini. Saldo awal bukan pemasukan bulanan.'}
           </AppText>
           <AppButton
             label="Atur saldo awal"
@@ -207,6 +215,27 @@ export default function MoneyScreen() {
           />
         </View>
       </AppCard>
+
+      <View style={{ gap: spacing[2] }}>
+        <AppButton
+          label="Catat transaksi"
+          variant="primary"
+          fullWidth
+          onPress={() => router.push('/new/transaction')}
+        />
+        <AppButton
+          label="Transfer antar-dompet"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/transfer')}
+        />
+        <AppButton
+          label="Kelola kategori"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/categories')}
+        />
+      </View>
 
       <View style={{ gap: spacing[3] }}>
         <SectionHeader
@@ -219,7 +248,13 @@ export default function MoneyScreen() {
           <AppCard>
             <EmptyState
               title="Belum ada transaksi"
-              message="Riwayat pemasukan, pengeluaran, dan transfer akan tampil di sini. Pencatatan transaksi tersedia pada M4B."
+              message="Riwayat pemasukan, pengeluaran, dan transfer akan tampil di sini."
+            />
+            <AppButton
+              label="Catat transaksi"
+              variant="primary"
+              fullWidth
+              onPress={() => router.push('/new/transaction')}
             />
           </AppCard>
         ) : (

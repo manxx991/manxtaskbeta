@@ -322,6 +322,8 @@ Komposisi terbaru mengikuti prototipe:
 
 Konten maksimum 390 dan tetap menyusut. Panel Beranda merupakan pengecualian yang membulat dan masuk ke area gradien. Layar kerja lain memakai panel biasa tanpa overlap. Angka berasal dari akun atau data contoh yang ditandai.
 
+Catatan implementasi native (24 Desember 2026, masukan pengguna): pada Beranda, **Saldo total** diletakkan pada baris tersendiri di atas **Pemasukan bulan ini** dan tidak digabung dalam baris yang sama.
+
 ### 10.3 Daftar dan detail tugas
 
 - Judul Tugas dan filter status/pelajaran.
@@ -363,6 +365,8 @@ Acuan aktif P20 memakai dua dompet berlabel Cash dan Cashless.
 6. Transaksi terbaru dan laporan bulanan.
 
 Saldo total adalah jumlah kedua kartu dan dipakai pada ringkasan Beranda/laporan yang sesuai. Keuangan tidak memakai hero gradien. Data belum lengkap tidak diganti saldo nol; label saldo, pengeluaran, dan selisih periode dibedakan.
+
+Catatan implementasi native (24 Desember 2026, masukan pengguna): urutan dashboard Keuangan adalah Total saldo saat ini (baris penuh), Cash/Cashless, Ringkasan bulanan (pemilihan periode, Pemasukan pada baris sendiri, Pengeluaran pada baris sendiri), ringkasan anggaran read-only, Saldo awal, aksi transaksi/transfer/kategori, lalu Transaksi terbaru. Saldo total saat ini tidak diberi label sebagai saldo historis periode terpilih.
 
 ### 10.7 Catat transaksi
 

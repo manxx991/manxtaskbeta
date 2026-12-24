@@ -284,7 +284,7 @@ export default function HomeScreen() {
                   </View>
                 </View>
 
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
+                <View style={{ gap: spacing[3] }}>
                   <Metric label="Saldo total" value={formatRupiah(totalBalance)} />
                   <Metric label="Pemasukan bulan ini" value={formatRupiah(income)} />
                   <Metric label="Pengeluaran bulan ini" value={formatRupiah(expense)} />

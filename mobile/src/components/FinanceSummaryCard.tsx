@@ -17,7 +17,7 @@ export function FinanceSummaryCard({ label, value, tone, iconName }: FinanceSumm
   const { colors, spacing } = useTheme();
   const color = tone === 'income' ? colors.success : colors.text;
   return (
-    <AppCard padded style={{ flex: 1 }}>
+    <AppCard padded>
       <View style={{ gap: spacing[1] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
           <Ionicons name={iconName} size={18} color={color} />
