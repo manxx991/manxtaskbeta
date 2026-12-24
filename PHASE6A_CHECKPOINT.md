@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (USER-VERIFIED PASS 51/51, Redmi 10C, Android 13, Expo Go 58.0.7); M3B in progress
+Status: M1/M2 GO; M3A GO (USER-VERIFIED PASS 51/51, Redmi 10C, Android 13, Expo Go 58.0.7); M3B SELESAI (implementasi + automated tests, menunggu verifikasi HP)
 
 ## Baseline
 
@@ -26,7 +26,7 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 | M1 | Design System & UI Inventory | SELESAI: `NATIVE_UI_INVENTORY.md` (29 entri screen/route, komponen existing dan baru, aturan design system native) |
 | M2 | Beranda & App Navigation | SELESAI: Beranda native, header gradient, kelas berikutnya, tugas terdekat (toggle + snackbar), ringkasan keuangan, jadwal hari ini, tab bar + action sheet, Profil/Tema/Data contoh, 5 komponen baru, store demo actions. Verifikasi otomatis lulus; menunggu konfirmasi HP |
 | M3A | Native Tasks Module | **GO (USER-VERIFIED PASS)**: daftar tugas `/tasks`, detail `/taskDetail?id=`, form tambah/edit `/new/task` (+ `?id=`), date/time picker native, reminder UI, fixture dev, 16 regression tests. Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
-| M3B | Native Schedule & Subjects Module | PENDING APPROVAL (hanya rencana; tidak dikerjakan) |
+| M3B | Native Schedule & Subjects Module | SELESAI (implementasi + automated tests): Subject Management (`/subjects`, `/subjectForm`), Schedule (`/schedule` harian/mingguan, week navigation, date strip), Detail (`/classDetail?id=`), Form (`/new/class` + `?id=`), reminder revision. 46 mobile tests lulus; menunggu verifikasi pengguna di HP |
 | M4 | Keuangan | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 | M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 
@@ -101,6 +101,47 @@ Verifikasi M3A:
 - Metro final (server dipertahankan): session `proc_6f5047e587de`, wrapper PID 11860, node Metro PID 10324, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.167.749 bytes); log `Android Bundled 21826ms node_modules\expo-router\entry.js (1393 modules)` tanpa error/warning.
 - Laporan lengkap: `PHASE6A_M3A_REPORT.md`.
 
+## M3B - Native Schedule & Subjects + Revisi Pengingat (24 Desember 2026)
+
+Status: **SELESAI (implementasi + automated tests); WAITING USER VERIFICATION pada HP Android.**
+
+### Revisi pengingat tugas
+- Shared source of truth: `src/core/reminders.ts`.
+- Opsi baru tugas: Nonaktif, 3 jam (180), 6 jam (360), 1 hari (1440), 2 hari (2880), 3 hari (4320) sebelum tenggat.
+- Legacy 15/30/60 menit tetap valid, tampil sebagai `(nilai lama)` saat edit, tidak dimigrasi otomatis, dan dipertahankan saat field lain diedit.
+- Opsi pengingat jadwal terpisah: Nonaktif, 5/15/30/60/120 menit; legacy 10 menit tetap tampil saat edit.
+- Form Tugas (web + native) dan detail menampilkan peringatan bila waktu pengingat sudah terlewati.
+- Tidak ada permintaan izin notifikasi atau penjadwalan notifikasi; tetap preferensi (Phase 7C).
+- Web TaskForm/TaskDetail/ScheduleScreens disinkronkan memakai shared `reminders.ts`.
+
+### Subject Management
+- `S-09` `/subjects`: daftar aktif + arsip, tambah, buka detail/edit.
+- `S-10` `/subjectForm?id=`: nama, nama guru/dosen, status aktif/arsip, usage tasks/classes, simpan, arsip/pulihkan, hapus dengan konfirmasi (hanya bila tidak dipakai).
+- Akses dari halaman Jadwal (ikon buku), Pengaturan, dan BottomSheet pemilih pelajaran pada form Tugas/Jadwal.
+
+### Schedule
+- `S-06` `/schedule`: tampilan Harian/Mingguan, week strip 7 tanggal (56 dp, scroll horizontal), navigasi minggu sebelumnya/berikutnya, tombol Hari ini, grouping Senin-Minggu, `ScheduleRow`, label Contoh, empty state.
+- `S-07` `/classDetail?id=`: detail subject/hari/jam/ruangan/pengajar/pengingat, label arsip, peringatan benturan, edit, hapus dengan konfirmasi, invalid/cross-owner state.
+- `S-08` `/new/class` (+ `?id=`): form reusable `ScheduleForm` dengan subject, hari, jam mulai/selesai via DateTimePickerAndroid, ruangan, guru/dosen, reminder; validasi, warning benturan dengan acknowledge, stable draft ID, retry-safe, dirty exit guard.
+- `src/core/format.ts`: tambah `weekdayName`.
+- Komponen baru: `PickerField`, `AppCheckbox`, `SubjectOptionRow`, `ScheduleRow`.
+
+### Verifikasi M3B
+- Web `npm test`: 69 tes, 69 lulus, exit 0; boundary check PASS 105 file (50 src + 55 mobile/src), 0 siklus.
+- Web `npx tsc -b`: exit 0.
+- Web `npm run build`: exit 0, 72 modules, `index-4N038dIu.css` 29.10 kB, `index-BByVYTBu.js` 370.86 kB, built in 233ms.
+- Web `npm audit`: 0 vulnerabilities, exit 0.
+- Auth Emulator: 15 tes, 15 lulus, exit 0.
+- Mobile `npx tsc --noEmit`: exit 0.
+- Mobile `npx expo-doctor`: 20/20 checks passed, exit 0.
+- Mobile `npx expo install --check`: Dependencies are up to date, exit 0.
+- Mobile `npx expo export --platform android`: exit 0, `_expo/static/js/android/entry-29bd9783615d1f81ce14e1b9a469ad64.hbc` (2.8 MB).
+- Mobile `npm audit`: 3 moderate vulnerabilities transitive `minimatch` (tidak berubah; tidak diperbaiki).
+- Mobile tests: tasks 16/16, reminders 10/10, subjects 9/9, schedule 11/11 (total 46, exit 0).
+- Node smoke harness: 14/14 PASS, exit 0.
+- Metro final (dipertahankan): session `proc_7a1630588975`, wrapper PID 14248, node Metro PID 13496, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.253.976 bytes); log `Android Bundled 8357ms node_modules\expo-router\entry.js (1407 modules)` tanpa error/warning.
+- Laporan lengkap: `PHASE6A_M3B_REPORT.md`.
+
 ## Environment
 
 - Windows 11, Node v24.21.0, npm 11.19.0, Git 2.53.0.windows.3.
@@ -114,5 +155,5 @@ Verifikasi M3A:
 - Tidak ada blocker untuk M1/M2 di level source/build.
 - M1/M2 sudah diverifikasi pengguna pada HP Android fisik: 28/28 PASS dan smoke 14/14 PASS.
 - M3A sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7).
-- M3B: sedang diimplementasikan (Subject Management, Schedule, reminder revision); menunggu verifikasi pengguna pada HP Android.
+- M3B: implementasi + automated tests selesai; menunggu verifikasi pengguna pada HP Android (Redmi 10C, Android 13, Expo Go 58.0.7).
 - Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.

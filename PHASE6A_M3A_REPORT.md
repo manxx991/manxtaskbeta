@@ -163,7 +163,7 @@ Keputusan: dipakai. Hasil `npx expo install --check` -> "Dependencies are up to 
 
 ## 7. Reminder UI
 
-- Opsi: Nonaktif, 15 menit, 30 menit, 60 menit (sama dengan prototipe web).
+- Opsi pada saat M3A: Nonaktif, 15, 30, 60 menit. **Direvisi 24 Desember 2026** menjadi Nonaktif, 180, 360, 1440, 2880, 4320 menit melalui shared `src/core/reminders.ts`; legacy 15/30/60 tetap terbaca. Lihat `PHASE6A_M3B_REPORT.md` bagian 2.
 - Disimpan pada `reminderLeadMinutes` di Task.
 - Jika aktif, form dan detail menampilkan peringatan: "Pengingat disimpan sebagai preferensi. Pengiriman notifikasi Android belum tersedia pada Phase 6A dan dijadwalkan pada Phase 7C."
 - Tidak ada permintaan izin notifikasi, tidak ada penjadwalan notifikasi, tidak ada dependency `expo-notifications` pada M3A.
