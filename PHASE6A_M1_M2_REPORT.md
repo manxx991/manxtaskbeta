@@ -138,7 +138,7 @@ File M1 (commit 5effab3):
 - `npx expo export --platform android`: exit 0, `_expo/static/js/android/entry-debfa8494149fcd96e57ad4ffff26108.hbc` (2.7 MB).
 - Node smoke harness (`scripts/smoke-node.ts`): 14/14 PASS, exit 0.
 - `npm audit` mobile: 3 moderate vulnerabilities transitive `minimatch` via `@expo/fingerprint`/`expo`; fix force menurunkan Expo ke 52 sehingga tidak dijalankan.
-- Metro development server: `cd mobile && npx expo start --go --lan --clear`, session `proc_930fa521bd9a`, PID 7768, Metro `exp://192.168.18.21:8081`; dev bundle via LAN HTTP 200 (6.090.590 bytes); Metro log `Android Bundled 25325ms node_modules\expo-router\entry.js (1372 modules)` tanpa error/warning.
+- Metro development server: `cd mobile && npx expo start --go --lan --clear`, session `proc_930fa521bd9a`, PID wrapper 7768, node Metro PID 8064, Metro `exp://192.168.18.21:8081`; dev bundle via LAN HTTP 200 (6.090.590 bytes); Metro log `Android Bundled 25325ms node_modules\expo-router\entry.js (1372 modules)` tanpa error/warning.
 
 Catatan: saat file diedit (hot reload), Metro sempat mencatat error sementara karena file route/komponen sedang diganti. Setelah semua file selesai, Metro di-restart bersih dengan `--clear` dan log final tidak menunjukkan error/warning.
 

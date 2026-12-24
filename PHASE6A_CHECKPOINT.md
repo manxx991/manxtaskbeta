@@ -41,12 +41,12 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 - Mobile `npx expo install --check`: Dependencies are up to date, exit 0.
 - Mobile `npx expo export --platform android`: exit 0, `_expo/static/js/android/entry-debfa8494149fcd96e57ad4ffff26108.hbc` (2.7 MB).
 - Mobile `npm audit`: 3 moderate vulnerabilities transitive `minimatch` (tidak berubah dari Phase 5C; tidak diperbaiki sesuai instruksi).
-- Metro development server (restart bersih dengan `--clear`): `proc_930fa521bd9a`, PID 7768, Metro `exp://192.168.18.21:8081`; dev bundle via LAN HTTP 200 (6.090.590 bytes), Metro log `Android Bundled 25325ms node_modules\expo-router\entry.js (1372 modules)` tanpa error/warning.
+- Metro development server (restart bersih dengan `--clear`): `proc_930fa521bd9a`, PID wrapper 7768, node Metro PID 8064, Metro `exp://192.168.18.21:8081`; dev bundle via LAN HTTP 200 (6.090.590 bytes), Metro log `Android Bundled 25325ms node_modules\expo-router\entry.js (1372 modules)` tanpa error/warning.
 - Runtime UI M2 di HP: **MENUNGGU KONFIRMASI PENGGUNA** (belum ada klaim native runtime PASS untuk M2).
 
 Laporan lengkap: `PHASE6A_M1_M2_REPORT.md`.
 Commit: M1 `5effab3` (dokumen), M2 `a6cbc5c` (kode mobile), dokumentasi laporan pada commit setelahnya.
-Metro development server sengaja dipertahankan berjalan untuk pengujian pengguna: session `proc_930fa521bd9a`, PID 7768, `exp://192.168.18.21:8081`.
+Metro development server sengaja dipertahankan berjalan untuk pengujian pengguna: session `proc_930fa521bd9a`, PID wrapper 7768, node Metro PID 8064, `exp://192.168.18.21:8081`.
 
 ## Environment
 
