@@ -15,6 +15,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { scanSvgDirectory } from './check-svg-security.mjs';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const srcRoot = join(projectRoot, 'src');
@@ -196,6 +197,17 @@ for (const [name] of graph) {
     failures.push(`${name}: nama file core tidak boleh diduplikasi di mobile/src`);
   }
 }
+
+// 9. Mobile hanya boleh memakai primitive SVG statis (Svg/Circle) dari root react-native-svg
+const svgScan = scanSvgDirectory(mobileRoot);
+for (const violation of svgScan.violations) {
+  failures.push(
+    `${violation.file}: pelanggaran SVG security guard [${violation.rule}] ${violation.detail}`,
+  );
+}
+notes.push(
+  `SVG security guard: ${svgScan.files.length} file mobile/src diperiksa, ${svgScan.violations.length} pelanggaran`,
+);
 
 notes.push(`Mobile: ${mobileFiles.length} file diperiksa; shared core via @manxtask/core dan @manxtask/application`);
 
