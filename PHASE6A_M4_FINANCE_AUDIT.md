@@ -228,3 +228,91 @@ M4A menambahkan `mobile/tests/finance.test.ts` (14 tes) untuk fixture M4A, selec
 - Edit/hapus transfer tidak dibuat karena tidak ada command domain; `TransferInput` belum mendukung `note`.
 - Dashboard `/money` menempatkan Total saldo saat ini pada kartu penuh terpisah dari ringkasan bulanan; Beranda menempatkan Saldo total, Pemasukan bulan ini, dan Pengeluaran bulan ini pada baris terpisah.
 - Regression M4B: `mobile/tests/m4b.test.ts` 19 tes, total mobile 79 tes lulus; web baseline tetap 69/69. Scenario A-E fixture menghasilkan nilai expected yang sama.
+
+## 15. Pembaruan M4C (25 Desember 2026)
+
+Status: implementasi selesai, seluruh verifikasi otomatis lulus, menunggu physical Android QA M4C dan architectural review. Laporan lengkap: `PHASE6A_M4C_REPORT.md`.
+
+### 15.1 Aggregate overflow
+
+Audit `assertWalletProjection` dan seluruh shared financial selectors menemukan:
+- Guard lama hanya memeriksa saldo Cash dan Cashless masing-masing. Dua dompet dapat sama-sama safe integer tetapi total `cash + cashless` tidak safe (mis. `openingCash = openingCashless = 4_504_000_000_000_000`).
+- `sumByType`, `expenseByCategory`, `budgetUsage` tidak memeriksa safe integer; agregat bulanan/kategori dapat melewati `Number.MAX_SAFE_INTEGER` walau saldo akhir aman.
+- `migrateState` menerima state persisted yang setiap barisnya valid tetapi agregatnya overflow.
+- `saveBudget` tidak memvalidasi owner, periode, atau nominal.
+- `transferWallet` tidak memvalidasi tanggal dan tidak menjalankan proyeksi agregat.
+- `budgetUsage.percent` dibatasi 100 sehingga persentase overbudget tidak pernah tampil.
+
+Perbaikan:
+- `src/core/money.ts`: tambah `validateAmountMinor(value)` dan konstanta pesan nominal shared.
+- `src/core/id.ts` + `src/core/format.ts`: tambah `isValidMonthKey(value)`.
+- `src/core/finance.ts`:
+  - `financialAggregateError(state, uid)` memeriksa nominal transaksi, total pemasukan/pengeluaran bulanan, dan total pengeluaran per kategori; `assertFinancialAggregates` melempar `DomainRuleError`.
+  - `assertWalletProjection` memeriksa per-dompet, total gabungan (`TOTAL_BALANCE_OVERFLOW_ERROR = 'Total saldo melebihi batas angka yang didukung'`), lalu agregat transaksi.
+  - `budgetProgress(usage)` menambah `percentActual` (tanpa batas 100, dua desimal), `percentBar` (0-100), `overAmount`; `BudgetUsage.percent` lama dipertahankan.
+- `src/core/commands/budgetCommands.ts`: `saveBudget` memvalidasi owner, `isValidMonthKey`, dan `validateAmountMinor`.
+- `src/core/commands/transactionCommands.ts`: memakai `validateAmountMinor`.
+- `src/core/commands/walletCommands.ts`: `transferWallet` memvalidasi tanggal dan memanggil `assertWalletProjection`.
+- `src/core/migrate.ts`: validasi load menolak state corrupt bila saldo/agregat tidak safe, tanpa menimpa data mentah.
+
+Test regresi: `mobile/tests/integrity.test.ts` (10 tes), termasuk reproduksi total, monthly income, monthly expense, category, migration, dan validasi `saveBudget`.
+
+### 15.2 Historical balance policy
+
+Shared core hanya memiliki saldo saat ini (`walletBalances`/`balanceOf`). `assertWalletProjection` memvalidasi proyeksi saldo akhir, bukan urutan kronologis per tanggal. Transaksi mundur diterima selama saldo akhir non-negatif. Kebijakan tidak diubah pada M4C; dicatat sebagai decision register D-1 dan laporan native tidak menampilkan saldo historis akhir bulan.
+
+### 15.3 Transfer limitations
+
+- Tidak ada command edit/hapus transfer.
+- `TransferInput` tidak memiliki `note`; `WalletTransfer.note?` belum dipakai command.
+- Tidak ada workaround transaksi pemasukan/pengeluaran.
+
+### 15.4 Ownership
+
+- Semua layar memakai state hasil `scopeState(raw, uid)`.
+- Filter `uid` opsional ditambahkan pada `transactionsOfMonth`, `budgetFor`, `budgetUsage`, `expenseByCategory`, `categoryName`.
+- Selector baru `monthlySummary`, `expenseCategoryBreakdown`, `weeklyTrendOfMonth`, `monthlyReportData` selalu memfilter `ownerUid`.
+- Test dua akun: `integrity.test.ts` dan `m4c.test.ts`.
+
+### 15.5 Budget lifecycle dan shared analytics
+
+- Budget: `saveBudget` membuat bila belum ada atau memperbarui baris yang sama berdasarkan `ownerUid` + `periodYearMonth`; tidak ada delete/deactivate, category budget, rollover, atau recurring.
+- Selector baru:
+  - `monthlySummary(state, yearMonth, uid?)` -> `{ periodYearMonth, income, expense, net, transactionCount }`.
+  - `budgetProgress(usage)` -> `{ limit, used, remaining, over, overAmount, percentActual, percentBar }`.
+  - `expenseCategoryBreakdown(state, yearMonth, uid?)` -> `{ categoryId, name, archived, total, percent }[]`.
+  - `weeklyTrendOfMonth(state, yearMonth, uid?)` -> bucket tanggal 1-7/8-14/15-21/22-28/29-akhir bulan.
+  - `monthlyReportData(state, yearMonth, uid?)` -> gabungan lengkap untuk layar laporan.
+- Formulir budget (`mobile/src/features/finance/budgetState.ts`): `validateBudgetDraft` memakai shared `parseAmount` + `isValidMonthKey`; `budgetStatus` menghasilkan label/status faktual (tanpa ambang 80% karena PRD tidak mendefinisikannya).
+- Form/route native: `/budget`, `/budgetForm`, `/report`; komponen `BudgetProgressCard`, `MonthlyReportSummary`, `FinancialTrendChart`, `CategoryBreakdownChart`, `CategoryBreakdownRow`.
+
+### 15.6 Chart dependency decision
+
+Tidak menambah dependency. Grafik memakai React Native `View` + `StyleSheet` + token tema:
+- `ProgressBar` existing untuk progress anggaran.
+- `FinancialTrendChart`: bar mingguan Pemasukan/Pengeluaran, label periode + satuan Rupiah, skala tertinggi, daftar nilai eksak, accessible summary, empty state.
+- `CategoryBreakdownChart`/`CategoryBreakdownRow`: bar horizontal + nama + nominal + persentase.
+- Alasan: Expo Go SDK 58/Hermes kompatibel, bundle tidak bertambah, tidak ada risiko audit dependency baru, dan kebutuhan visualisasi sederhana sudah tercapai.
+
+### 15.7 Decision register tambahan
+
+| ID | Topik | Status |
+| --- | --- | --- |
+| D-1 | Historical balance policy | Belum diputuskan; jangan ubah kebijakan tanpa persetujuan. |
+| D-2 | Transfer edit/hapus & catatan transfer | Tidak didukung domain; tidak dibuat workaround. |
+| D-3 | Ambang dekat batas 80% | Tidak diterapkan; PRD hanya mendefinisikan terlampaui. |
+| D-4 | Hapus/nonaktifkan anggaran | Tidak didukung `saveBudget`; tidak dibuat UI palsu. |
+| D-5 | Anggaran per kategori/rollover/recurring | Menunggu OQ-08; tidak dibuat. |
+| D-6 | Granularitas grafik tren | Mingguan dalam bulan terpilih. |
+| D-7 | Nilai anggaran nol | Ditolak saat simpan; data lama berlimit 0 tetap aman (persentase 0). |
+
+### 15.8 Verifikasi M4C
+
+- Web: `npm test` 69/69 PASS, boundary PASS 135 file (50 src + 85 mobile/src), 0 siklus; `tsc -b` exit 0; build exit 0; `npm audit` 0 vulnerabilities.
+- Auth Emulator: 15/15 PASS.
+- Mobile: `tsc --noEmit` exit 0; Expo Doctor 20/20; `expo install --check` up to date; Android export exit 0 (`entry-247e21819a79e611f8c9185ba3df93ab.hbc`, 2.9MB); `npm audit` 3 moderate transitive `minimatch` (dipertahankan).
+- Mobile tests: 113/113 PASS (tasks 16, reminders 10, subjects 9, schedule 11, finance 14, m4b 19, integrity 10, m4c 24).
+- Node smoke harness: 14/14 PASS.
+- Metro dipertahankan: session `proc_db4c7dede4df`, wrapper PID 1620, node Metro PID 5716, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.467.673 bytes), 1440 modules, tanpa WARN/ERROR.
+- Scenario A-F expected vs actual: lihat `PHASE6A_M4C_REPORT.md` bagian 11.
+- Physical Android QA M4C: **WAITING USER VERIFICATION**.

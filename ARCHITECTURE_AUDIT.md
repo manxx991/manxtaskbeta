@@ -421,3 +421,14 @@ Perubahan yang menjawab temuan audit:
 | TD-26 | Detail perangkat/screenshot runtime belum dicatat | P3 | Belum ada merek/model HP, versi Android, versi Expo Go, screenshot 14/14, atau nilai teks runtime | Bukti runtime mengandalkan konfirmasi pengguna + Metro log; tidak ada bukti visual tersimpan | Minta detail perangkat/screenshot bila diperlukan untuk arsip rilis |
 
 Catatan: daftar TD-01..TD-19 di bagian 5 tetap berlaku sebagai kondisi baseline `9c6d0f0`; status penyelesaiannya ada di `PHASE5B_REPORT.md`. Risiko TD-04, TD-13, TD-14, TD-15, TD-16, TD-18, TD-20, TD-21 masih terbuka seperti tercatat di `PHASE5B_REPORT.md` bagian 12.
+
+## 8.2 Pembaruan Phase 6A M4C (25 Desember 2026)
+
+- `src/core/finance.ts` menambah shared analytics selectors (`monthlySummary`, `budgetProgress`, `expenseCategoryBreakdown`, `weeklyTrendOfMonth`, `monthlyReportData`) dan aggregate guards (`financialAggregateError`, `assertFinancialAggregates`, perluasan `assertWalletProjection` untuk total saldo + agregat bulanan/kategori).
+- `src/core/money.ts` menambah `validateAmountMinor`; `src/core/id.ts` menambah `isValidMonthKey`; `src/core/format.ts` menambah `formatPercent`, `formatNet`, `monthShortName`.
+- `src/core/commands/budgetCommands.ts` memvalidasi owner, periode, dan nominal; `src/core/commands/walletCommands.ts` memvalidasi tanggal transfer dan proyeksi agregat.
+- `src/core/migrate.ts` menolak state persisted dengan saldo/agregat overflow sebagai corrupt tanpa menimpa data mentah.
+- Filter `uid` opsional ditambahkan pada `transactionsOfMonth`, `budgetFor`, `budgetUsage`, `expenseByCategory`, `categoryName`; selector analitik baru selalu owner-scoped.
+- Mobile menambah route `/budget`, `/budgetForm`, `/report` dan komponen `BudgetProgressCard`, `MonthlyReportSummary`, `FinancialTrendChart`, `CategoryBreakdownChart`, `CategoryBreakdownRow`. Tidak ada dependency baru; architecture boundary PASS 135 file, 0 siklus.
+- Tidak ada perubahan pada `src/application/*` dan tidak ada duplikasi shared core di `mobile/`.
+- Laporan lengkap: `PHASE6A_M4C_REPORT.md`; audit keuangan: `PHASE6A_M4_FINANCE_AUDIT.md` bagian 15.

@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C dikerjakan setelah finalisasi M4B
+Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C implementasi + automated tests selesai, menunggu physical Android QA pengguna dan architectural review
 
 ## Baseline
 
@@ -29,7 +29,7 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 | M3B | Native Schedule & Subjects Module | **GO (USER-VERIFIED PASS)**: Subject Management (`/subjects`, `/subjectForm`), Schedule (`/schedule` harian/mingguan, week navigation, date strip), Detail (`/classDetail?id=`), Form (`/new/class` + `?id=`), reminder revision. Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M4A | Native Finance Dashboard & Wallet | **GO (USER-VERIFIED PASS)**: `/money` dashboard, `/opening` saldo awal, `/transactions` riwayat, `/transactionDetail?id=` read-only, fixture keuangan dev, 14 finance tests. Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M4B | Native Transaction Management | **GO (USER-VERIFIED PASS)**: `/categories` & `/categoryForm`, transaksi `/new/transaction` (+ `?id=`), transfer `/transfer`, edit/hapus `/transactionDetail`, layout refinement, 19 M4B tests (total 79). Physical Android QA 101/101 PASS, native regression 79/79, smoke 14/14, akumulasi Phase 6A 321/321 (Redmi 10C, Android 13, Expo Go 58.0.7) |
-| M4C | Budget & Financial Analytics | PENDING APPROVAL (anggaran, laporan, grafik) |
+| M4C | Budget & Financial Analytics | **SELESAI implementasi + automated tests; WAITING USER VERIFICATION**: `/budget`, `/budgetForm`, `/report`, shared analytics selectors, aggregate guards, integrity 10 tests + m4c 24 tests (total 113). Physical Android QA M4C belum dikonfirmasi |
 | M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 
 ## Verifikasi M1/M2 (24 Desember 2026)
@@ -192,7 +192,7 @@ Verifikasi M4A:
 
 ## M4B - Native Transaction Management (24 Desember 2026)
 
-Status: **SELESAI (implementasi + automated tests); WAITING USER VERIFICATION pada HP Android.**
+Status: **GO (USER-VERIFIED PASS)**. Physical Android QA M4B 101/101 PASS, native regression 79/79, smoke 14/14, akumulasi Phase 6A 321/321; Redmi 10C, Android 13, Expo Go 58.0.7.
 
 ### Layout refinement (masukan pengguna M4A)
 - Dashboard `/money` mengikuti hierarki: Total saldo saat ini (baris penuh) -> Saldo dompet Cash/Cashless -> Ringkasan bulanan (pemilihan periode, Pemasukan, Pengeluaran pada baris masing-masing) -> Anggaran read-only -> Saldo awal -> aksi cepat -> Transaksi terbaru.
@@ -257,6 +257,52 @@ Architectural review menyatakan **M4B GO** berdasarkan hasil physical Android QA
 
 Dokumentasi approval M4B: `PHASE6A_M4B_REPORT.md` bagian 0, 12, dan 14.
 
+## M4C - Native Budget & Financial Analytics (25 Desember 2026)
+
+Status: **SELESAI implementasi + automated tests; WAITING USER VERIFICATION (physical Android QA M4C dan architectural review).** Tidak memulai M5.
+
+### Shared finance core
+- `src/core/money.ts`: `validateAmountMinor` + konstanta pesan nominal shared.
+- `src/core/id.ts` dan `src/core/format.ts`: `isValidMonthKey`, `formatPercent`, `formatNet`, `monthShortName`.
+- `src/core/finance.ts`:
+  - `financialAggregateError`/`assertFinancialAggregates`: nominal transaksi, total pemasukan/pengeluaran bulanan, dan total pengeluaran kategori harus safe integer.
+  - `assertWalletProjection`: per-dompet + total Cash + Cashless (`TOTAL_BALANCE_OVERFLOW_ERROR`) + agregat transaksi.
+  - Filter owner opsional untuk `transactionsOfMonth`, `budgetFor`, `budgetUsage`, `expenseByCategory`, `categoryName`.
+  - Selector baru: `budgetProgress`, `monthlySummary`, `expenseCategoryBreakdown`, `weeklyTrendOfMonth`, `monthlyReportData`.
+- `src/core/commands/budgetCommands.ts`: `saveBudget` memvalidasi owner, periode `YYYY-MM`, dan nominal shared; tetap satu anggaran per owner+periode.
+- `src/core/commands/walletCommands.ts`: `transferWallet` memvalidasi tanggal dan projection.
+- `src/core/migrate.ts`: state persisted dengan saldo/agregat overflow ditolak sebagai corrupt tanpa membuang data mentah.
+- `budgetUsage.percent` lama (0-100) dipertahankan; `budgetProgress` menyediakan `percentActual` tanpa batas 100, `percentBar` 0-100, dan `overAmount`.
+
+### Layar/route
+- `S-19` `/budget` (`mobile/src/app/budget.tsx`): MonthSelector, `BudgetProgressCard`, CTA atur/edit anggaran, catatan domain, `CategoryBreakdownChart`.
+- `S-20` `/budgetForm` (`mobile/src/app/budgetForm.tsx` + `mobile/src/features/finance/BudgetForm.tsx`): create/update anggaran, validasi, dirty exit, failed save recovery, stable draft ID, retry-safe.
+- `S-21` `/report` (`mobile/src/app/report.tsx`): MonthSelector, `MonthlyReportSummary`, `BudgetProgressCard`, `FinancialTrendChart`, `CategoryBreakdownChart`, empty state.
+- `S-11` `/money`: kartu anggaran memakai `BudgetProgressCard` + aksi `/budget`; tombol Laporan bulanan ke `/report`.
+- `S-01` Beranda: memakai `monthlySummary`, `budgetProgress`, menampilkan persentase aktual, bar 0-100, status overbudget/teks sisa.
+
+### Komponen baru
+`BudgetProgressCard`, `MonthlyReportSummary`, `FinancialTrendChart`, `CategoryBreakdownChart`, `CategoryBreakdownRow`.
+
+### Chart decision
+Tidak ada dependency baru. Grafik memakai React Native `View` + `StyleSheet` + shared theme tokens; Expo Go SDK 58/Hermes tetap kompatibel dan tidak ada vulnerability baru.
+
+### Verifikasi M4C
+- Web `npm test`: 69 tes, 69 lulus, exit 0; boundary check PASS 135 file (50 src + 85 mobile/src), 0 siklus.
+- Web `npx tsc -b`: exit 0.
+- Web `npm run build`: exit 0, 277ms.
+- Web `npm audit`: 0 vulnerabilities, exit 0.
+- Auth Emulator: 15/15, exit 0.
+- Mobile `npx tsc --noEmit`: exit 0.
+- Mobile `npx expo-doctor`: 20/20 checks passed, exit 0.
+- Mobile `npx expo install --check`: Dependencies are up to date, exit 0.
+- Mobile `npx expo export --platform android`: exit 0, `_expo/static/js/android/entry-247e21819a79e611f8c9185ba3df93ab.hbc` (2.9MB).
+- Mobile tests: 113/113 PASS (tasks 16, reminders 10, subjects 9, schedule 11, finance 14, m4b 19, integrity 10, m4c 24), exit 0.
+- Node smoke harness: 14/14 PASS, exit 0.
+- Mobile `npm audit`: 3 moderate transitive `minimatch` (dipertahankan, tidak di-fix).
+- Metro final (dipertahankan): session `proc_db4c7dede4df`, wrapper PID 1620, node Metro PID 5716, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.467.673 bytes); log `Android Bundled 7233ms node_modules\expo-router\entry.js (1440 modules)` tanpa WARN/ERROR.
+- Laporan lengkap: `PHASE6A_M4C_REPORT.md`; audit: `PHASE6A_M4_FINANCE_AUDIT.md` bagian 15.
+
 ## Environment
 
 - Windows 11, Node v24.21.0, npm 11.19.0, Git 2.53.0.windows.3.
@@ -266,6 +312,7 @@ Dokumentasi approval M4B: `PHASE6A_M4B_REPORT.md` bagian 0, 12, dan 14.
 - Mobile dependency: Expo SDK 58 (`expo` ~58.1.5), RN 0.88.2, React 19.3.0, Expo Router ~58.1.2, TypeScript ~6.0.3, `@react-native-community/datetimepicker` 9.2.1.
 - Metro development server final M4A: session `proc_9420a07b8729`, wrapper PID 5736, node Metro PID 10556, `exp://192.168.18.21:8081`.
 - Metro development server final M4B: session `proc_1f6fea4533a2`, wrapper PID 16652, node Metro PID 8376, `exp://192.168.18.21:8081`.
+- Metro development server final M4C: session `proc_db4c7dede4df`, wrapper PID 1620, node Metro PID 5716, `exp://192.168.18.21:8081` (dipertahankan untuk physical Android QA M4C).
 
 ## Blocker
 
@@ -275,4 +322,5 @@ Dokumentasi approval M4B: `PHASE6A_M4B_REPORT.md` bagian 0, 12, dan 14.
 - M3B sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7). Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen.
 - M4A sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14, akumulasi Phase 6A 220/220 (Redmi 10C, Android 13, Expo Go 58.0.7).
 - M4B sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 101/101 PASS, native regression 79/79, smoke 14/14, akumulasi Phase 6A 321/321 (Redmi 10C, Android 13, Expo Go 58.0.7); architectural review menyatakan M4B GO.
-- Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.
+- M4C: implementasi + automated verification selesai; menunggu physical Android QA pengguna (Redmi 10C, Android 13, Expo Go 58.0.7) dan architectural review. Checklist di `PHASE6A_M4C_REPORT.md` bagian 14.
+- Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS, screenshot M4A/M4B/M4C, edit/hapus transfer & catatan transfer, saldo historis per periode.

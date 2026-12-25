@@ -4,7 +4,7 @@ Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
 Baseline: branch `phase-5c/native-foundation`, commit `09184c13f4b4dfd67094ae9ebff570d3eec9c67e`, tag `phase-5c-complete`
 Branch kerja: `phase-6a/native-ui-navigation`
-Status: M1 dan M2 **GO** (28/28). M3A **GO** (51/51). M3B **GO** (73/73). M4A **GO** (68/68, akumulasi Phase 6A 220/220). M4B **GO** (101/101, akumulasi Phase 6A 321/321; Redmi 10C, Android 13, Expo Go 58.0.7). M4C sedang diimplementasikan; M5 menunggu persetujuan.
+Status: M1 dan M2 **GO** (28/28). M3A **GO** (51/51). M3B **GO** (73/73). M4A **GO** (68/68, akumulasi Phase 6A 220/220). M4B **GO** (101/101, akumulasi Phase 6A 321/321; Redmi 10C, Android 13, Expo Go 58.0.7). M4C implementasi + automated tests selesai, **menunggu physical Android QA pengguna dan architectural review**. M5 menunggu persetujuan M4C.
 
 ## 1. Tujuan dan batas
 
@@ -61,8 +61,15 @@ Batasan yang tetap berlaku:
 - Physical Android QA M4B: 101/101 PASS (akumulasi Phase 6A 321/321), native regression 79/79, smoke 14/14; Redmi 10C, Android 13, Expo Go 58.0.7.
 - Bukti: `PHASE6A_M4B_REPORT.md`; audit: `PHASE6A_M4_FINANCE_AUDIT.md`.
 
-### M4C - Budget & Financial Analytics (pending approval)
-- Manajemen anggaran, progress, overbudget warning, laporan bulanan, breakdown kategori, grafik pengeluaran.
+### M4C - Budget & Financial Analytics (SELESAI implementasi + automated tests; WAITING USER VERIFICATION)
+- Manajemen anggaran: `/budget` (MonthSelector, progress, CTA), `/budgetForm` (create/update), `saveBudget` + `budgetUsage` + `budgetProgress`.
+- Progress dan overbudget warning: persentase aktual tanpa batas 100, bar 0-100, status teks, nominal kelebihan; transaksi tidak diblokir.
+- Shared analytics: `monthlySummary`, `expenseCategoryBreakdown`, `weeklyTrendOfMonth`, `monthlyReportData`, `budgetProgress`, `financialAggregateError`/`assertFinancialAggregates`.
+- Laporan bulanan `/report`: pemilih bulan + Bulan ini, pemasukan, pengeluaran, net cash flow, ringkasan anggaran, grafik mingguan, breakdown kategori, empty state.
+- Grafik memakai React Native `View` + `StyleSheet` + theme tokens; tidak ada dependency chart baru.
+- Integrasi Beranda dan Keuangan memakai selector shared yang sama; layout M4B dipertahankan.
+- Bukti: `PHASE6A_M4C_REPORT.md`; audit: `PHASE6A_M4_FINANCE_AUDIT.md` bagian 15.
+- Physical Android QA M4C: **WAITING USER VERIFICATION**.
 
 ### M5 - Authentication UI & Final QA (pending approval)
 - Login, registrasi, password visibility, validasi, error/loading/session state, production guard.

@@ -390,6 +390,8 @@ Adaptasi layar Add Expense pada referensi:
 - Anggaran menampilkan batas, jumlah terpakai, sisa atau kelebihan.
 - Anggaran total dan per kategori menggunakan varian sesuai keputusan PRD.
 
+Catatan implementasi native M4C (25 Desember 2026): `/budget` menampilkan pemilih periode, `BudgetProgressCard` (batas, terpakai, sisa/kelebihan, persentase aktual, status teks, bar dibatasi 100%), dan rincian kategori. `/budgetForm` membuat/mengubah satu anggaran total per bulan; penghapusan anggaran belum didukung domain. `/report` menampilkan pemasukan, pengeluaran, selisih bersih (net cash flow), ringkasan anggaran, grafik mingguan pemasukan/pengeluaran, dan breakdown kategori. Grafik memakai React Native `View` + `StyleSheet` + token tema (tanpa library chart tambahan). Saldo saat ini tidak ditampilkan sebagai saldo akhir historis karena shared core belum memiliki saldo historis per periode.
+
 ### 10.9 Profil dan pengaturan
 
 Kelompok isi: akun, tampilan, pengingat, sinkronisasi, serta Muat data contoh dengan konfirmasi. Dialog menjelaskan data yang ditambahkan dan saldo awal yang diganti. Penanda contoh harus dapat dikenali pada entitas terkait.
