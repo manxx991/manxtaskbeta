@@ -17,14 +17,15 @@ import { useTheme } from '@/theme';
 import { toggleTaskDone } from '@manxtask/core/commands/taskCommands';
 import {
   balanceOf,
+  budgetProgress,
   budgetUsage,
+  monthlySummary,
   subjectName,
-  sumByType,
-  transactionsOfMonth,
   walletBalances,
 } from '@manxtask/core/finance';
 import {
   formatDateLong,
+  formatPercent,
   formatRupiah,
   greeting,
   monthKey,
@@ -63,18 +64,19 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const now = useNow(30_000);
-  const { state, user, update, notify, hasDemoData } = useNativeStore();
+  const { state, uid, user, update, notify, hasDemoData } = useNativeStore();
   const { colors, spacing, radius } = useTheme();
   const horizontal = width < 360 ? spacing[4] : spacing[5];
 
   const name = user?.displayName ?? 'Pengguna';
   const ym = monthKey(now);
-  const txs = transactionsOfMonth(state, ym);
-  const wallets = walletBalances(state);
-  const totalBalance = balanceOf(state);
-  const income = sumByType(txs, 'income');
-  const expense = sumByType(txs, 'expense');
-  const usage = budgetUsage(state, ym);
+  const summary = monthlySummary(state, ym, uid);
+  const wallets = walletBalances(state, uid);
+  const totalBalance = balanceOf(state, uid);
+  const income = summary.income;
+  const expense = summary.expense;
+  const usage = budgetUsage(state, ym, uid);
+  const progress = budgetProgress(usage);
   const following = nextClass(state, now);
   const allActiveTasks = activeTasks(state);
   const upcoming = homeUpcomingTasks(state);
@@ -301,7 +303,7 @@ export default function HomeScreen() {
                   </AppText>
                 )}
 
-                {usage ? (
+                {usage && progress ? (
                   <View style={{ gap: spacing[2] }}>
                     <View
                       style={{
@@ -315,18 +317,23 @@ export default function HomeScreen() {
                         Pemakaian anggaran
                       </AppText>
                       <AppText variant="bodySm" color={usage.over ? 'danger' : 'default'}>
-                        {usage.percent}%
+                        {formatPercent(progress.percentActual)}
                       </AppText>
                     </View>
                     <ProgressBar
-                      value={usage.percent}
-                      label="Pemakaian anggaran bulan ini"
+                      value={progress.percentBar}
+                      label={`Pemakaian anggaran ${monthLabel(ym)}: ${formatPercent(progress.percentActual)}`}
                       tone={usage.over ? 'danger' : 'primary'}
                     />
                     <AppText variant="bodySm" color={usage.over ? 'danger' : 'muted'}>
                       {usage.over
-                        ? `Terlampaui ${formatRupiah(usage.used - usage.limit)}`
-                        : `Sisa anggaran ${formatRupiah(usage.remaining)}`}
+                        ? `Terlampaui ${formatRupiah(progress.overAmount)}`
+                        : usage.used === usage.limit && usage.limit > 0
+                          ? 'Anggaran tepat terpakai; sisa Rp0'
+                          : `Sisa anggaran ${formatRupiah(usage.remaining)}`}
+                    </AppText>
+                    <AppText variant="labelSm" color="muted">
+                      Terpakai {formatRupiah(usage.used)} dari {formatRupiah(usage.limit)}
                     </AppText>
                   </View>
                 ) : (
@@ -339,7 +346,7 @@ export default function HomeScreen() {
                     }}
                   >
                     <AppText variant="bodySm" color="primary" style={{ flex: 1 }}>
-                      Belum ada anggaran bulan ini. Atur anggaran.
+                      Belum ada anggaran bulan ini. Buka Keuangan untuk mengatur.
                     </AppText>
                     <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                   </View>

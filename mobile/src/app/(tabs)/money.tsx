@@ -5,10 +5,10 @@ import {
   AppButton,
   AppCard,
   AppText,
+  BudgetProgressCard,
   EmptyState,
   FinanceSummaryCard,
   MonthSelector,
-  ProgressBar,
   ScreenContainer,
   SectionHeader,
   StatusTag,
@@ -20,9 +20,9 @@ import { useNativeStore, useNow } from '@/store/NativeStoreProvider';
 import { useTheme } from '@/theme';
 import {
   balanceOf,
+  budgetProgress,
   budgetUsage,
-  sumByType,
-  transactionsOfMonth,
+  monthlySummary,
   walletBalances,
 } from '@manxtask/core/finance';
 import {
@@ -45,10 +45,11 @@ export default function MoneyScreen() {
 
   const wallets = walletBalances(state, uid);
   const totalBalance = balanceOf(state, uid);
-  const periodTransactions = transactionsOfMonth(state, period);
-  const income = sumByType(periodTransactions, 'income');
-  const expense = sumByType(periodTransactions, 'expense');
-  const usage = budgetUsage(state, period);
+  const summary = monthlySummary(state, period, uid);
+  const income = summary.income;
+  const expense = summary.expense;
+  const usage = budgetUsage(state, period, uid);
+  const progress = budgetProgress(usage);
   const setup = walletSetupFor(state, uid);
   const setupExists =
     setup.openingCash !== 0 ||
@@ -133,56 +134,19 @@ export default function MoneyScreen() {
         </AppText>
       </View>
 
-      {usage ? (
-        <AppCard>
-          <View style={{ gap: spacing[2] }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: spacing[2],
-              }}
-            >
-              <AppText variant="titleMd" style={{ flex: 1 }}>
-                Anggaran {monthLabel(period)}
-              </AppText>
-              <AppText variant="labelMd" color={usage.over ? 'danger' : 'primary'}>
-                {usage.percent}%
-              </AppText>
-            </View>
-            <ProgressBar
-              value={usage.percent}
-              label={`Pemakaian anggaran ${monthLabel(period)}`}
-              tone={usage.over ? 'danger' : 'primary'}
-            />
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: spacing[2],
-                flexWrap: 'wrap',
-              }}
-            >
-              <AppText variant="bodySm" color="secondary">
-                Terpakai {formatRupiah(usage.used)} dari {formatRupiah(usage.limit)}
-              </AppText>
-              <AppText variant="labelSm" color={usage.over ? 'danger' : 'default'}>
-                {usage.over
-                  ? `Terlampaui ${formatRupiah(usage.used - usage.limit)}`
-                  : `Sisa ${formatRupiah(usage.remaining)}`}
-              </AppText>
-            </View>
-          </View>
-        </AppCard>
-      ) : (
-        <AppCard>
-          <AppText variant="bodySm" color="secondary">
-            Belum ada anggaran untuk {monthLabel(period)}. Pengaturan anggaran tersedia pada M4C.
-          </AppText>
-        </AppCard>
-      )}
+      <BudgetProgressCard
+        period={period}
+        usage={usage}
+        progress={progress}
+        action={
+          <AppButton
+            label={usage ? 'Kelola anggaran' : 'Atur anggaran'}
+            variant={usage ? 'secondary' : 'primary'}
+            fullWidth
+            onPress={() => router.push(`/budget?period=${encodeURIComponent(period)}`)}
+          />
+        }
+      />
 
       <AppCard>
         <View style={{ gap: spacing[3] }}>
@@ -234,6 +198,12 @@ export default function MoneyScreen() {
           variant="secondary"
           fullWidth
           onPress={() => router.push('/categories')}
+        />
+        <AppButton
+          label="Laporan bulanan"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push(`/report?period=${encodeURIComponent(period)}`)}
         />
       </View>
 
