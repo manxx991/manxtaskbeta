@@ -29,7 +29,8 @@
     "android": "expo start --android",
     "typecheck": "tsc --noEmit",
     "doctor": "npx expo-doctor",
-    "export:android": "expo export --platform android"
+    "export:android": "expo export --platform android",
+    "test:charts": "node scripts/chart-render-check.mjs"
   },
   "private": true
 }
