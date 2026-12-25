@@ -18,3 +18,8 @@ export function localDateKey(d: Date): string {
 export function monthKey(d: Date): string {
   return localDateKey(d).slice(0, 7);
 }
+
+/** True only for a valid YYYY-MM local period key (months 01-12). */
+export function isValidMonthKey(value: string): boolean {
+  return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+}

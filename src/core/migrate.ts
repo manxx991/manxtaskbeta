@@ -1,5 +1,10 @@
 import type { AppState, LegacyResidue, SyncOperation, User, WalletSetup } from './types';
 import { emptySettings, emptyState, emptyWalletSetup } from './types';
+import {
+  TOTAL_BALANCE_OVERFLOW_ERROR,
+  financialAggregateError,
+  walletBalances,
+} from './finance';
 
 /**
  * Migrasi data lokal ke schema v2 (dompet per pemilik). Fungsi murni dan idempoten:
@@ -225,6 +230,24 @@ export function migrateState(input: unknown, opts: { now?: string } = {}): Migra
 
   const invalid = validateRows(state);
   if (invalid) return fail(invalid);
+
+  // Aggregate overflow guard on load: persisted rows may each be valid yet their
+  // totals exceed Number.MAX_SAFE_INTEGER. Refuse to show silently rounded money.
+  const owners = new Set<string>();
+  for (const owner of Object.keys(state.walletSetupsByOwner)) owners.add(owner);
+  for (const key of BUSINESS_KEYS) for (const row of state[key]) if (row.ownerUid) owners.add(row.ownerUid);
+  for (const owner of owners) {
+    const wallets = walletBalances(state, owner);
+    if (!Number.isSafeInteger(wallets.cash) || !Number.isSafeInteger(wallets.cashless)) {
+      return fail('Saldo dompet melebihi batas angka yang didukung');
+    }
+    if (!Number.isSafeInteger(wallets.cash + wallets.cashless)) {
+      return fail(TOTAL_BALANCE_OVERFLOW_ERROR);
+    }
+    const aggregateError = financialAggregateError(state, owner);
+    if (aggregateError) return fail(aggregateError);
+  }
+
   if (arrayLengthMismatch(input, state)) return fail('Ada entri data yang tidak dapat dibaca');
   if (hasRows(state) === false && state.syncQueue.length === 0 && state.users.length === 0 && Object.keys(state.walletSetupsByOwner).length === 0 && !state.legacy) {
     return { state, changed: false, corrupt: false };

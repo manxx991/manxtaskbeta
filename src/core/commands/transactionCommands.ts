@@ -1,7 +1,7 @@
 import type { AppState, PaymentType, TransactionType } from '../types';
 import { assertWalletProjection } from '../finance';
 import { DomainRuleError } from '../errors';
-import { MAX_AMOUNT_MINOR } from '../money';
+import { AMOUNT_MAX_ERROR, validateAmountMinor } from '../money';
 import { upsertById } from '../upsert';
 
 export interface TransactionInput {
@@ -39,16 +39,13 @@ function assertValidTransactionInput(
   if (input.type !== 'income' && input.type !== 'expense') {
     throw new DomainRuleError('Jenis transaksi tidak valid');
   }
-  if (
-    typeof input.amountMinor !== 'number' ||
-    !Number.isFinite(input.amountMinor) ||
-    !Number.isSafeInteger(input.amountMinor) ||
-    input.amountMinor <= 0
-  ) {
-    throw new DomainRuleError('Nominal transaksi harus angka bulat lebih dari nol');
-  }
-  if (input.amountMinor > MAX_AMOUNT_MINOR) {
-    throw new DomainRuleError('Nominal melebihi batas 1.000.000.000.000');
+  const amount = validateAmountMinor(input.amountMinor);
+  if (!amount.ok) {
+    throw new DomainRuleError(
+      amount.error === AMOUNT_MAX_ERROR
+        ? amount.error
+        : 'Nominal transaksi harus angka bulat lebih dari nol',
+    );
   }
   if (input.paymentType !== 'cash' && input.paymentType !== 'cashless') {
     throw new DomainRuleError('Dompet transaksi tidak valid');

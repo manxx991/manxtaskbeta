@@ -65,6 +65,18 @@ export function monthShortLabel(yearMonth: string): string {
   return `${monthShort[m - 1]} ${y}`;
 }
 
+/** Nama bulan singkat tanpa tahun, untuk label grafik. */
+export function monthShortName(yearMonth: string): string {
+  const [, m] = yearMonth.split('-').map(Number);
+  return monthShort[m - 1] ?? '';
+}
+
+/** Persentase untuk presentasi; tidak pernah menghasilkan NaN atau Infinity. */
+export function formatPercent(value: number): string {
+  if (!Number.isFinite(value)) return '0%';
+  return `${value.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
+}
+
 export function todayLong(): string {
   return formatDateLong(new Date());
 }
@@ -81,4 +93,4 @@ export function greeting(d: Date): string {
   return 'Selamat malam';
 }
 
-export { localDateKey, monthKey } from './id';
+export { isValidMonthKey, localDateKey, monthKey } from './id';

@@ -54,9 +54,12 @@ export function transferWallet(
   const wallets = walletBalances(state, ownerUid);
   const problem = validateTransfer(wallets, input.fromWallet, input.toWallet, String(input.amountMinor));
   if (problem) throw new DomainRuleError(problem);
+  if (!input.occurredAt || Number.isNaN(new Date(input.occurredAt).getTime())) {
+    throw new DomainRuleError('Tanggal transfer tidak valid');
+  }
 
   const existing = state.transfers.find((transfer) => transfer.id === draftId);
-  return {
+  const next: AppState = {
     ...state,
     transfers: upsertById(state.transfers, {
       id: draftId,
@@ -69,4 +72,6 @@ export function transferWallet(
       occurredAt: input.occurredAt,
     }),
   };
+  assertWalletProjection(state, next, ownerUid);
+  return next;
 }
