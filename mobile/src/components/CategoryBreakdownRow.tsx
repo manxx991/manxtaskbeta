@@ -2,63 +2,66 @@ import { View } from 'react-native';
 import { formatPercent, formatRupiah } from '@manxtask/core/format';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
-import { ProgressBar } from './ProgressBar';
 
 export interface CategoryBreakdownRowProps {
   name: string;
   total: number;
   percent: number;
   archived?: boolean;
+  /** Warna penanda segmen donut (dari theme token). */
+  color: string;
 }
 
 /**
- * Satu baris rincian pengeluaran kategori: nama, nominal, persentase, dan bar distribusi.
- * Semua informasi tersedia sebagai teks (tidak hanya warna).
+ * Satu baris legenda/rincian pengeluaran kategori: penanda warna, nama, nominal, dan
+ * persentase. Semua informasi tersedia sebagai teks; warna hanya penanda tambahan.
  */
 export function CategoryBreakdownRow({
   name,
   total,
   percent,
   archived = false,
+  color,
 }: CategoryBreakdownRowProps) {
-  const { spacing } = useTheme();
+  const { spacing, radius } = useTheme();
   const displayName = archived ? `${name} (diarsipkan)` : name;
   return (
     <View
       accessible
       accessibilityLabel={`${displayName}: ${formatRupiah(total)}, ${formatPercent(percent)} dari total pengeluaran`}
-      style={{ gap: spacing[1] }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: spacing[2],
+      }}
     >
       <View
         style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: spacing[2],
+          width: 12,
+          height: 12,
+          borderRadius: radius.full,
+          backgroundColor: color,
+          marginTop: 4,
         }}
-      >
-        <AppText variant="bodyMd" style={{ flexShrink: 1 }}>
-          {displayName}
-        </AppText>
-        <AppText variant="labelMd" style={{ flexShrink: 1, textAlign: 'right' }}>
-          {formatRupiah(total)}
-        </AppText>
-      </View>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing[2],
-        }}
-      >
-        <View style={{ flex: 1 }}>
-          <ProgressBar
-            value={percent}
-            label={`Distribusi pengeluaran ${displayName}: ${formatPercent(percent)}`}
-          />
+      />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: spacing[2],
+          }}
+        >
+          <AppText variant="bodyMd" style={{ flexShrink: 1 }}>
+            {displayName}
+          </AppText>
+          <AppText variant="labelMd" style={{ flexShrink: 1, textAlign: 'right' }}>
+            {formatRupiah(total)}
+          </AppText>
         </View>
-        <AppText variant="labelSm" color="secondary" style={{ minWidth: 52, textAlign: 'right' }}>
-          {formatPercent(percent)}
+        <AppText variant="labelSm" color="secondary">
+          {formatPercent(percent)} dari total pengeluaran
         </AppText>
       </View>
     </View>

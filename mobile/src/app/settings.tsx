@@ -32,12 +32,15 @@ export default function SettingsScreen() {
     saving,
     simulateNextSaveFailure,
     loadFinanceFixture,
+    loadChartFixture,
   } = useNativeStore();
   const { resolvedTheme, preference, colors, spacing } = useTheme();
   const [demoError, setDemoError] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState(false);
   const [fixtureError, setFixtureError] = useState<string | null>(null);
   const [fixtureBusy, setFixtureBusy] = useState(false);
+  const [chartFixtureError, setChartFixtureError] = useState<string | null>(null);
+  const [chartFixtureBusy, setChartFixtureBusy] = useState(false);
 
   const name = user?.displayName ?? 'Pengguna';
 
@@ -89,6 +92,32 @@ export default function SettingsScreen() {
     } finally {
       setFixtureBusy(false);
     }
+  };
+
+  const runChartFixture = async () => {
+    setChartFixtureError(null);
+    setChartFixtureBusy(true);
+    try {
+      const result = await loadChartFixture();
+      if (!result.ok) setChartFixtureError(result.message);
+      else notify(result.message);
+    } finally {
+      setChartFixtureBusy(false);
+    }
+  };
+
+  const confirmChartFixture = () => {
+    Alert.alert(
+      'Muat fixture grafik M4C?',
+      'Fixture development mengisi bulan kalender sebelumnya: pemasukan Gaji Rp500.000 (minggu 1), pengeluaran Makanan Rp50.000 (minggu 2), Transportasi Rp30.000 (minggu 3), Pendidikan Rp20.000 (minggu 4), transfer internal Rp25.000, dan anggaran Rp200.000. Hanya dapat dimuat bila akun belum memiliki data keuangan. Semua entri diberi tanda Contoh.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Muat fixture grafik',
+          onPress: () => void runChartFixture(),
+        },
+      ],
+    );
   };
 
   const confirmFinanceFixture = () => {
@@ -259,6 +288,24 @@ export default function SettingsScreen() {
               message={fixtureError}
               dismissLabel="Tutup"
               onDismiss={() => setFixtureError(null)}
+            />
+          ) : null}
+          {isDevelopmentMemory ? (
+            <AppButton
+              label="Muat fixture grafik M4C (dev)"
+              variant="secondary"
+              fullWidth
+              loading={chartFixtureBusy}
+              disabled={chartFixtureBusy || saving}
+              onPress={confirmChartFixture}
+            />
+          ) : null}
+          {chartFixtureError ? (
+            <ErrorState
+              title="Fixture grafik gagal dimuat"
+              message={chartFixtureError}
+              dismissLabel="Tutup"
+              onDismiss={() => setChartFixtureError(null)}
             />
           ) : null}
           <AppButton

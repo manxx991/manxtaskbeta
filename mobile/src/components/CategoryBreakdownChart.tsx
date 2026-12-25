@@ -1,11 +1,18 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import type { ExpenseCategoryBreakdownItem } from '@manxtask/core/finance';
-import { formatRupiah, monthLabel } from '@manxtask/core/format';
+import { formatPercent, formatRupiah, monthLabel } from '@manxtask/core/format';
+import {
+  DONUT_COLOR_KEYS,
+  DONUT_PALETTE_SIZE,
+  donutSegments,
+} from '@/features/finance/analyticsState';
 import { useTheme } from '@/theme';
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
 import { CategoryBreakdownRow } from './CategoryBreakdownRow';
+import { EmptyState } from './EmptyState';
 
 export interface CategoryBreakdownChartProps {
   period: string;
@@ -14,9 +21,17 @@ export interface CategoryBreakdownChartProps {
   action?: ReactNode;
 }
 
+const DONUT_SIZE = 220;
+const DONUT_CENTER = DONUT_SIZE / 2;
+const DONUT_RADIUS = 88;
+const DONUT_STROKE = 22;
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
+
 /**
- * Distribusi pengeluaran per kategori: bar horizontal + nama + nominal + persentase,
- * urut nominal terbesar. Bila tidak ada pengeluaran, tampilkan keadaan kosong.
+ * Distribusi pengeluaran per kategori sebagai donut chart (react-native-svg) dengan
+ * total pengeluaran di tengah, lalu daftar legenda/rincian di bawahnya: nama kategori,
+ * nominal, dan persentase. Urutan dari nominal terbesar. Segmen dihitung dari proporsi
+ * aktual (bukan persentase yang sudah dibulatkan), sehingga kategori kecil tidak hilang.
  */
 export function CategoryBreakdownChart({
   period,
@@ -26,6 +41,19 @@ export function CategoryBreakdownChart({
 }: CategoryBreakdownChartProps) {
   const { colors, spacing } = useTheme();
   const periodLabel = monthLabel(period);
+  const segments = donutSegments(
+    items.map((item) => ({ categoryId: item.categoryId, total: item.total })),
+    totalExpense,
+  );
+  const summaryLabel =
+    items.length === 0
+      ? `Donut distribusi pengeluaran ${periodLabel}. Belum ada pengeluaran.`
+      : `Donut distribusi pengeluaran ${periodLabel}. Total ${formatRupiah(totalExpense)}. ${items
+          .map(
+            (item) =>
+              `${item.name}${item.archived ? ' (diarsipkan)' : ''} ${formatRupiah(item.total)} (${formatPercent(item.percent)})`,
+          )
+          .join(', ')}.`;
 
   return (
     <AppCard>
@@ -37,23 +65,100 @@ export function CategoryBreakdownChart({
           </AppText>
         </View>
 
-        {items.length === 0 ? (
-          <AppText variant="bodySm" color="secondary">
-            Belum ada pengeluaran pada {periodLabel}.
-          </AppText>
+        {items.length === 0 || segments.length === 0 ? (
+          <EmptyState
+            title="Belum ada pengeluaran"
+            message={`Donut dan rincian kategori akan tampil setelah ada pengeluaran pada ${periodLabel}.`}
+          />
         ) : (
           <>
-            <View style={{ gap: spacing[3] }}>
-              {items.map((item) => (
-                <CategoryBreakdownRow
-                  key={item.categoryId}
-                  name={item.name}
-                  total={item.total}
-                  percent={item.percent}
-                  archived={item.archived}
-                />
-              ))}
+            <View style={{ alignItems: 'center', paddingVertical: spacing[2] }}>
+              <View
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel={summaryLabel}
+                style={{
+                  width: DONUT_SIZE,
+                  height: DONUT_SIZE,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Svg width={DONUT_SIZE} height={DONUT_SIZE} viewBox={`0 0 ${DONUT_SIZE} ${DONUT_SIZE}`}>
+                  <Circle
+                    cx={DONUT_CENTER}
+                    cy={DONUT_CENTER}
+                    r={DONUT_RADIUS}
+                    fill="none"
+                    stroke={colors.surfaceMuted}
+                    strokeWidth={DONUT_STROKE}
+                  />
+                  {segments.map((segment) => {
+                    const dash = segment.fraction * DONUT_CIRCUMFERENCE;
+                    if (dash <= 0) return null;
+                    const dashArray =
+                      segment.fraction >= 1
+                        ? [DONUT_CIRCUMFERENCE, DONUT_CIRCUMFERENCE]
+                        : [dash, Math.max(0, DONUT_CIRCUMFERENCE - dash)];
+                    return (
+                      <Circle
+                        key={segment.categoryId}
+                        cx={DONUT_CENTER}
+                        cy={DONUT_CENTER}
+                        r={DONUT_RADIUS}
+                        fill="none"
+                        stroke={colors[segment.colorKey]}
+                        strokeWidth={DONUT_STROKE}
+                        strokeDasharray={dashArray}
+                        strokeDashoffset={-segment.startFraction * DONUT_CIRCUMFERENCE}
+                        transform={`rotate(-90 ${DONUT_CENTER} ${DONUT_CENTER})`}
+                      />
+                    );
+                  })}
+                </Svg>
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: 36,
+                  }}
+                >
+                  <AppText variant="labelSm" color="muted" align="center">
+                    Total pengeluaran
+                  </AppText>
+                  <AppText variant="labelMd" align="center">
+                    {formatRupiah(totalExpense)}
+                  </AppText>
+                </View>
+              </View>
             </View>
+
+            <View style={{ gap: spacing[3] }}>
+              {items.map((item, index) => {
+                const segment = segments.find(
+                  (row) => row.categoryId === item.categoryId,
+                );
+                const colorKey =
+                  segment?.colorKey ?? DONUT_COLOR_KEYS[index % DONUT_PALETTE_SIZE];
+                return (
+                  <CategoryBreakdownRow
+                    key={item.categoryId}
+                    name={item.name}
+                    total={item.total}
+                    percent={item.percent}
+                    archived={item.archived}
+                    color={colors[colorKey]}
+                  />
+                );
+              })}
+            </View>
+
             <View style={{ height: 1, backgroundColor: colors.borderSubtle }} />
             <View
               style={{
@@ -71,8 +176,9 @@ export function CategoryBreakdownChart({
               </AppText>
             </View>
             <AppText variant="labelSm" color="muted">
-              Persentase dibulatkan untuk tampilan; total nominal kategori sama dengan total
-              pengeluaran periode. Transfer internal dan saldo awal tidak termasuk.
+              Persentase dibulatkan untuk tampilan; segmen donut memakai proporsi aktual.
+              Total nominal kategori sama dengan total pengeluaran periode. Transfer internal
+              dan saldo awal tidak termasuk.
             </AppText>
           </>
         )}

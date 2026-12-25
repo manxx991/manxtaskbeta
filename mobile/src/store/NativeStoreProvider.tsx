@@ -22,7 +22,7 @@ import {
   createMemoryStorageRepository,
   type MemoryStorageRepository,
 } from '@/platform/memoryStorageRepository';
-import { buildFinanceFixture } from '@/features/finance/financeFixtures';
+import { buildChartFixture, buildFinanceFixture } from '@/features/finance/financeFixtures';
 
 export type SaveOutcome = 'saved' | 'failed';
 
@@ -48,6 +48,8 @@ export interface NativeStoreValue {
   removeDemo: () => Promise<{ ok: boolean; message: string }>;
   /** Development fixture: controlled M4A finance data, only when owner has no finance data. */
   loadFinanceFixture: () => Promise<{ ok: boolean; message: string }>;
+  /** Development fixture: deterministic M4C.1 chart data for the previous month. */
+  loadChartFixture: () => Promise<{ ok: boolean; message: string }>;
   /** Development fixture: next repository.save call fails once (memory adapter only). */
   simulateNextSaveFailure: () => void;
 }
@@ -273,6 +275,21 @@ export function NativeStoreProvider({
     };
   }, [commitInternal]);
 
+  const loadChartFixtureAction = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    const queue = queueRef.current;
+    const owner = uidRef.current;
+    if (!queue) return { ok: false, message: 'Data belum selesai dimuat. Coba lagi sebentar.' };
+    if (!owner) return { ok: false, message: 'Masuk dulu sebelum memuat fixture grafik.' };
+    const plan = buildChartFixture(queue.getRaw(), owner, new Date());
+    if (!plan.ok) return { ok: false, message: plan.reason };
+    const result = await commitInternal(() => plan.state);
+    if (!result.ok) return { ok: false, message: result.error ?? 'Fixture grafik gagal disimpan.' };
+    return {
+      ok: true,
+      message: `Fixture grafik M4C dimuat (${plan.added} entri + saldo awal) untuk bulan lalu. Semua bertanda Contoh.`,
+    };
+  }, [commitInternal]);
+
   const notify = useCallback((message: string) => {
     setSnackbar(message);
     globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
@@ -311,9 +328,10 @@ export function NativeStoreProvider({
       seedDemo: loadDemo,
       removeDemo: dropDemo,
       loadFinanceFixture: loadFinanceFixtureAction,
+      loadChartFixture: loadChartFixtureAction,
       simulateNextSaveFailure,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, commitInternal, update, retrySave, notify, loadDemo, dropDemo, loadFinanceFixtureAction, simulateNextSaveFailure],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, commitInternal, update, retrySave, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, simulateNextSaveFailure],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;
