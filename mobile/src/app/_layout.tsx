@@ -60,6 +60,7 @@ function RootNavigator() {
         <Stack.Screen name="budget" />
         <Stack.Screen name="budgetForm" />
         <Stack.Screen name="report" />
+        <Stack.Screen name="chartProbe" />
         <Stack.Screen name="new/task" />
         <Stack.Screen name="new/class" />
         <Stack.Screen name="new/transaction" />

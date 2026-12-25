@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import type { WeeklyTrendBucket } from '@manxtask/core/finance';
 import {
@@ -56,6 +57,7 @@ const Y_AXIS_STEPS_LARGE_FONT = 2;
 export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProps) {
   const { colors, spacing } = useTheme();
   const { fontScale } = useWindowDimensions();
+  const [plotWidth, setPlotWidth] = useState(0);
   const dataMax = trendScaleMax(buckets);
   const axisMax = niceAxisMax(dataMax);
   const ticks = trendGridValues(
@@ -67,8 +69,8 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
   const periodLabel = monthLabel(period);
 
   return (
-    <AppCard>
-      <View style={{ gap: spacing[3] }}>
+    <AppCard testID="financial-trend-chart">
+      <View style={{ gap: spacing[3], alignSelf: 'stretch' }}>
         <View style={{ gap: spacing[1] }}>
           <AppText variant="titleMd">Grafik aktivitas keuangan</AppText>
           <AppText variant="bodySm" color="secondary">
@@ -112,7 +114,13 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
                 ))}
               </View>
 
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View
+                style={{ flex: 1, minWidth: 0 }}
+                onLayout={(event) => {
+                  const nextWidth = Math.round(event.nativeEvent.layout.width);
+                  setPlotWidth((previous) => (previous === nextWidth ? previous : nextWidth));
+                }}
+              >
                 <View
                   accessible
                   accessibilityRole="image"
@@ -120,8 +128,10 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
                   style={{ height: CHART_HEIGHT, position: 'relative' }}
                 >
                   {ticks.map((value, index) => {
-                    const bottomPercent =
-                      ticks.length > 1 ? (index / (ticks.length - 1)) * 100 : 0;
+                    const bottomPx =
+                      ticks.length > 1
+                        ? (index / (ticks.length - 1)) * CHART_HEIGHT
+                        : 0;
                     return (
                       <View
                         key={`grid-${value}-${index}`}
@@ -130,7 +140,7 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
                           position: 'absolute',
                           left: 0,
                           right: 0,
-                          bottom: `${bottomPercent}%`,
+                          bottom: bottomPx,
                           height: 1,
                           backgroundColor:
                             index === 0 ? colors.borderControl : colors.borderSubtle,
@@ -166,6 +176,7 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
                             style={{
                               width: 12,
                               height: incomeHeight,
+                              flexShrink: 0,
                               borderTopLeftRadius: 6,
                               borderTopRightRadius: 6,
                               backgroundColor: colors.success,
@@ -175,6 +186,7 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
                             style={{
                               width: 12,
                               height: expenseHeight,
+                              flexShrink: 0,
                               borderTopLeftRadius: 6,
                               borderTopRightRadius: 6,
                               backgroundColor: colors.primary,
@@ -207,6 +219,13 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
             <AppText variant="labelSm" color="muted">
               Skala sumbu Y maksimum {formatRupiah(axisMax)}. Angka pasti per minggu:
             </AppText>
+
+            {__DEV__ ? (
+              <AppText variant="labelSm" color="muted">
+                Diagnostik dev: lebar plot {plotWidth} dp, tinggi {CHART_HEIGHT} dp,{' '}
+                {buckets.length} minggu, skala maks {axisMax}.
+              </AppText>
+            ) : null}
 
             <View style={{ gap: spacing[1] }}>
               {buckets.map((bucket) => (

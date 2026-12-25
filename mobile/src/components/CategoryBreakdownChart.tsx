@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import type { ExpenseCategoryBreakdownItem } from '@manxtask/core/finance';
@@ -41,6 +42,7 @@ export function CategoryBreakdownChart({
 }: CategoryBreakdownChartProps) {
   const { colors, spacing } = useTheme();
   const periodLabel = monthLabel(period);
+  const [donutWidth, setDonutWidth] = useState(0);
   const segments = donutSegments(
     items.map((item) => ({ categoryId: item.categoryId, total: item.total })),
     totalExpense,
@@ -56,8 +58,8 @@ export function CategoryBreakdownChart({
           .join(', ')}.`;
 
   return (
-    <AppCard>
-      <View style={{ gap: spacing[3] }}>
+    <AppCard testID="category-breakdown-chart">
+      <View style={{ gap: spacing[3], alignSelf: 'stretch' }}>
         <View style={{ gap: spacing[1] }}>
           <AppText variant="titleMd">Pengeluaran per kategori</AppText>
           <AppText variant="bodySm" color="secondary">
@@ -77,6 +79,10 @@ export function CategoryBreakdownChart({
                 accessible
                 accessibilityRole="image"
                 accessibilityLabel={summaryLabel}
+                onLayout={(event) => {
+                  const nextWidth = Math.round(event.nativeEvent.layout.width);
+                  setDonutWidth((previous) => (previous === nextWidth ? previous : nextWidth));
+                }}
                 style={{
                   width: DONUT_SIZE,
                   height: DONUT_SIZE,
@@ -90,16 +96,17 @@ export function CategoryBreakdownChart({
                     cy={DONUT_CENTER}
                     r={DONUT_RADIUS}
                     fill="none"
-                    stroke={colors.surfaceMuted}
+                    stroke={colors.progressTrack}
                     strokeWidth={DONUT_STROKE}
                   />
                   {segments.map((segment) => {
                     const dash = segment.fraction * DONUT_CIRCUMFERENCE;
                     if (dash <= 0) return null;
+                    const gap = Math.max(0, DONUT_CIRCUMFERENCE - dash);
                     const dashArray =
                       segment.fraction >= 1
-                        ? [DONUT_CIRCUMFERENCE, DONUT_CIRCUMFERENCE]
-                        : [dash, Math.max(0, DONUT_CIRCUMFERENCE - dash)];
+                        ? `${DONUT_CIRCUMFERENCE} ${DONUT_CIRCUMFERENCE}`
+                        : `${dash} ${gap}`;
                     return (
                       <Circle
                         key={segment.categoryId}
@@ -110,7 +117,11 @@ export function CategoryBreakdownChart({
                         stroke={colors[segment.colorKey]}
                         strokeWidth={DONUT_STROKE}
                         strokeDasharray={dashArray}
-                        strokeDashoffset={-segment.startFraction * DONUT_CIRCUMFERENCE}
+                        strokeDashoffset={
+                          segment.startFraction > 0
+                            ? -segment.startFraction * DONUT_CIRCUMFERENCE
+                            : undefined
+                        }
                         transform={`rotate(-90 ${DONUT_CENTER} ${DONUT_CENTER})`}
                       />
                     );
@@ -180,6 +191,11 @@ export function CategoryBreakdownChart({
               Total nominal kategori sama dengan total pengeluaran periode. Transfer internal
               dan saldo awal tidak termasuk.
             </AppText>
+            {__DEV__ ? (
+              <AppText variant="labelSm" color="muted">
+                Diagnostik dev: donut {donutWidth} dp, {segments.length} segmen.
+              </AppText>
+            ) : null}
           </>
         )}
 

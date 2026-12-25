@@ -309,6 +309,12 @@ export default function SettingsScreen() {
             />
           ) : null}
           <AppButton
+            label="Buka probe grafik (dev)"
+            variant="secondary"
+            fullWidth
+            onPress={() => router.push('/chartProbe')}
+          />
+          <AppButton
             label="Buka detail tugas tidak ditemukan"
             variant="secondary"
             fullWidth

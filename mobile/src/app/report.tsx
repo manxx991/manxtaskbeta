@@ -61,6 +61,13 @@ export default function ReportScreen() {
         }
       />
 
+      {__DEV__ && report.isEmpty ? (
+        <AppText variant="labelSm" color="muted">
+          Mode development: fixture grafik M4C mengisi bulan kalender sebelumnya. Pilih bulan
+          tersebut pada pemilih periode di atas bila baru memuat fixture.
+        </AppText>
+      ) : null}
+
       <BudgetProgressCard
         period={period}
         usage={report.budget}

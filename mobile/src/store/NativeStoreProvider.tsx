@@ -22,7 +22,8 @@ import {
   createMemoryStorageRepository,
   type MemoryStorageRepository,
 } from '@/platform/memoryStorageRepository';
-import { buildChartFixture, buildFinanceFixture } from '@/features/finance/financeFixtures';
+import { buildChartFixture, buildFinanceFixture, chartFixturePeriod } from '@/features/finance/financeFixtures';
+import { monthLabel } from '@manxtask/core/format';
 
 export type SaveOutcome = 'saved' | 'failed';
 
@@ -280,13 +281,15 @@ export function NativeStoreProvider({
     const owner = uidRef.current;
     if (!queue) return { ok: false, message: 'Data belum selesai dimuat. Coba lagi sebentar.' };
     if (!owner) return { ok: false, message: 'Masuk dulu sebelum memuat fixture grafik.' };
-    const plan = buildChartFixture(queue.getRaw(), owner, new Date());
+    const now = new Date();
+    const plan = buildChartFixture(queue.getRaw(), owner, now);
     if (!plan.ok) return { ok: false, message: plan.reason };
     const result = await commitInternal(() => plan.state);
     if (!result.ok) return { ok: false, message: result.error ?? 'Fixture grafik gagal disimpan.' };
+    const periodLabel = monthLabel(chartFixturePeriod(now));
     return {
       ok: true,
-      message: `Fixture grafik M4C dimuat (${plan.added} entri + saldo awal) untuk bulan lalu. Semua bertanda Contoh.`,
+      message: `Fixture grafik M4C dimuat untuk ${periodLabel} (${plan.added} entri + saldo awal). Buka Laporan bulanan lalu pilih ${periodLabel}. Semua bertanda Contoh.`,
     };
   }, [commitInternal]);
 
