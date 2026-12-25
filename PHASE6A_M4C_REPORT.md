@@ -30,6 +30,17 @@ M4C.1 memperbaiki visualisasi:
 
 Status setelah M4C.1: implementasi + seluruh verifikasi otomatis lulus; **WAITING USER VERIFICATION** untuk 13 item physical QA yang belum dikonfirmasi dan targeted visual regression QA. M4C belum GO; M5 belum dimulai.
 
+### Pembaruan M4C.2 - Physical Android Chart Rendering Bug Fix (25 Desember 2026)
+
+- Hasil physical Android QA M4C.1: **83/96 PASS**, **13 skenario belum dikonfirmasi** (pending verification, bukan failed tests), native regression 113/113, web 69/69, Auth 15/15, smoke 14/14, Expo Doctor 20/20 (Redmi 10C, Android 13, Expo Go 58.0.7).
+- User feedback: "Bar chart dan donut chart belum tampil." Status M4C: **NO-GO FOR FINAL APPROVAL**.
+- ADB tidak tersedia (`adb: command not found`, tidak ada Android SDK), sehingga tidak ada screenshot/UI hierarchy/logcat perangkat.
+- Investigasi: wiring `ReportScreen -> monthlyReportData -> FinancialTrendChart/CategoryBreakdownChart` benar; bundle Metro memuat komponen terbaru dan `react-native-svg`; tidak ditemukan NaN/Infinity/zero-size pada source. Metro M4C.1 berjalan sejak 10:04:09 sebelum commit M4C.1 (10:56:54) dan sebelum `react-native-svg` dipasang, tanpa restart `--clear`. Fixture grafik mengisi bulan kalender sebelumnya sedangkan laporan default bulan berjalan.
+- Perbaikan: clean restart Metro `--clear`, hardening grid lines numeric dp dan `flexShrink`/`alignSelf`/testID/`onLayout` diagnostics pada chart, track donut `progressTrack` + dasharray string + dashoffset kondisional, pesan fixture menyebut periode aktual, hint dev laporan kosong, route dev `/chartProbe` (production guard `__DEV__`), static SVG guard `scripts/check-svg-security.mjs` + negative test 4/4, dan component rendering check `mobile/scripts/chart-render-check.mjs` (`npm run test:charts`).
+- Verifikasi M4C.2: web 69/69; boundary 136 file 0 siklus + SVG guard 86 file 0 pelanggaran; Auth 15/15; mobile tests 127/127; chart render check PASS; mobile tsc 0; Expo Doctor 20/20; `expo install --check` up to date; Android export exit 0 (`entry-b5f9983ff4d9e220ddbeb7a04ea75b93.hbc`, 3.119.766 bytes); smoke 14/14; mobile npm audit 7 vulnerabilities (5 moderate, 2 high); production sourcemap 1.406 source, 113 `react-native-svg`, 0 package terdampak.
+- Metro dipertahankan: session `proc_3746fa5ca923`, wrapper PID 7600, node Metro PID 672, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.834.063 bytes, 1554 modules).
+- Status: **WAITING USER VERIFICATION**. Panduan 13 item pending + targeted visual regression QA dan seluruh bukti ada di `PHASE6A_M4C_REFINEMENT_REPORT.md` dan `PHASE6A_M4C_RENDERING_FIX_REPORT.md`.
+
 ## 1. Baseline check sebelum perubahan
 
 Dijalankan 25 Desember 2026 pada branch `phase-6a/native-ui-navigation`, HEAD `603a60a4389b8452569ffb6d44bdad5db8c65e0c`, working tree bersih:

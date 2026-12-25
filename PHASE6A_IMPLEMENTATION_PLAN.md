@@ -71,6 +71,7 @@ Batasan yang tetap berlaku:
 - Fixture development deterministic: Pengaturan -> Diagnostik pengembangan -> "Muat fixture grafik M4C (dev)" (batch `m4c-chart-fixture-v1`, bulan kalender sebelumnya).
 - Bukti: `PHASE6A_M4C_REFINEMENT_REPORT.md`; audit: `PHASE6A_M4_FINANCE_AUDIT.md` bagian 15.
 - Physical Android QA M4C: **WAITING USER VERIFICATION** (83/96 PASS; 13 belum dikonfirmasi; targeted visual regression QA belum).
+- M4C.2 update: physical QA M4C.1 melaporkan "Bar chart dan donut chart belum tampil" -> NO-GO FOR FINAL APPROVAL. M4C.2 hardening chart, clean Metro restart `--clear`, dev probe `/chartProbe`, SVG static guard + negative test, component render check `npm run test:charts`. Automated verification sekarang: web 69/69, mobile 127/127, auth 15/15, smoke 14/14, Expo Doctor 20/20, Android export exit 0. Physical QA M4C.2 masih pending. Detail: `PHASE6A_M4C_RENDERING_FIX_REPORT.md`.
 
 ### M5 - Authentication UI & Final QA (pending approval)
 - Login, registrasi, password visibility, validasi, error/loading/session state, production guard.

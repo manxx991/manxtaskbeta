@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C UI REFINEMENT REQUIRED -> M4C.1 refinement selesai, physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending, bukan failed); M4C.1 security review selesai (rekomendasi temporary risk acceptance + API restriction, menunggu architectural review); **WAITING USER VERIFICATION** dan architectural review
+Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C UI REFINEMENT REQUIRED -> M4C.1 refinement selesai -> physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending, bukan failed) -> M4C.1 security review Opsi C disetujui + static SVG guard -> M4C.2 chart rendering fix selesai; **WAITING USER VERIFICATION** dan architectural review
 
 ## Baseline
 
@@ -29,7 +29,7 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 | M3B | Native Schedule & Subjects Module | **GO (USER-VERIFIED PASS)**: Subject Management (`/subjects`, `/subjectForm`), Schedule (`/schedule` harian/mingguan, week navigation, date strip), Detail (`/classDetail?id=`), Form (`/new/class` + `?id=`), reminder revision. Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M4A | Native Finance Dashboard & Wallet | **GO (USER-VERIFIED PASS)**: `/money` dashboard, `/opening` saldo awal, `/transactions` riwayat, `/transactionDetail?id=` read-only, fixture keuangan dev, 14 finance tests. Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M4B | Native Transaction Management | **GO (USER-VERIFIED PASS)**: `/categories` & `/categoryForm`, transaksi `/new/transaction` (+ `?id=`), transfer `/transfer`, edit/hapus `/transactionDetail`, layout refinement, 19 M4B tests (total 79). Physical Android QA 101/101 PASS, native regression 79/79, smoke 14/14, akumulasi Phase 6A 321/321 (Redmi 10C, Android 13, Expo Go 58.0.7) |
-| M4C | Budget & Financial Analytics | **UI REFINEMENT REQUIRED -> M4C.1 selesai implementasi + automated tests; WAITING USER VERIFICATION**: Physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending verification, bukan failed). Refinement: grouped vertical bar chart (`FinancialTrendChart`), donut chart (`CategoryBreakdownChart` + `react-native-svg@15.16.0`), progress bar anggaran dipertahankan. Mobile tests 123/123 (m4c-chart 10 test baru), web 69/69, smoke 14/14. 13 item pending + targeted visual regression QA menunggu pengguna |
+| M4C | Budget & Financial Analytics | **NO-GO FOR FINAL APPROVAL -> M4C.2 chart rendering fix selesai; WAITING USER VERIFICATION**: Physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending verification, bukan failed); user feedback "Bar chart dan donut chart belum tampil". M4C.2: Metro clean restart `--clear`, hardening grouped vertical bar dan donut, dev probe `/chartProbe`, static SVG guard + negative test, component render check `npm run test:charts`. Automated: web 69/69, mobile 127/127, auth 15/15, smoke 14/14, Expo Doctor 20/20, Android export exit 0. Physical QA M4C.2 belum dikonfirmasi |
 | M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 
 ## Verifikasi M1/M2 (24 Desember 2026)
@@ -360,6 +360,48 @@ Status: **audit dan rekomendasi selesai; menunggu architectural review.** Tidak 
 - Remediation: tidak ada patch non-breaking pada Expo SDK 58 (`react-native-svg@15.16.2` masih `css-select ^5.1.0`; `css-select@5.2.2` butuh `css-what ^6.1.0`/`domutils ^3.0.1`; `@expo/fingerprint@0.22.0` butuh `minimatch ^10.2.6`). Override semver-major tidak direkomendasikan tanpa bukti kompatibilitas. Rekomendasi: **Opsi C (pembatasan API + temporary risk acceptance + monitoring)**, fallback Opsi D (donut `View` tanpa dependency) bila audit harus bersih.
 - Kesimpulan: **bukan release blocker untuk kondisi saat ini**, tetapi risiko tidak diklaim nol dan `npm audit` tetap exit 1. Detail lengkap: `PHASE6A_M4C_SECURITY_REVIEW.md`.
 
+## M4C.2 - Physical Android Chart Rendering Bug Fix (25 Desember 2026)
+
+Status: **implementasi + automated verification selesai; WAITING USER VERIFICATION** untuk physical Android QA M4C.2 (13 item pending + targeted visual regression QA). M4C tetap **NO-GO FOR FINAL APPROVAL**; M5 tidak dimulai.
+
+### Hasil physical QA M4C pertama (sebelum M4C.2)
+- **83/96 PASS**; **13 skenario belum dikonfirmasi** (pending verification, bukan failed tests).
+- Native regression 113/113, web 69/69, Auth Emulator 15/15, smoke 14/14, Expo Doctor 20/20.
+- Perangkat: Redmi 10C, Android 13, Expo Go 58.0.7.
+- User feedback: "Bar chart dan donut chart belum tampil."
+
+### Investigasi perangkat
+- `adb` tidak tersedia (`which adb` -> not found; tidak ada `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`), sehingga tidak ada screenshot/UI hierarchy/logcat yang dapat diambil.
+- Metro M4C.1 berjalan sejak 10:04:09 WIB sebelum commit M4C.1 (10:56:54) dan sebelum `react-native-svg` dipasang; belum pernah restart `--clear`.
+- Fixture grafik mengisi bulan kalender sebelumnya, laporan default membuka bulan berjalan.
+- Wiring `ReportScreen -> monthlyReportData -> FinancialTrendChart/CategoryBreakdownChart` terverifikasi benar; tidak ada stale import/komponen lama.
+
+### Perbaikan
+- Metro di-restart bersih dengan `npx expo start --go --lan --clear`.
+- `FinancialTrendChart`: grid lines numerik dp, `alignSelf: 'stretch'`, bar `flexShrink: 0`, `testID`, `onLayout` diagnostic dev.
+- `CategoryBreakdownChart`: track `progressTrack`, `strokeDasharray` string, `strokeDashoffset` hanya bila > 0, `testID`, `onLayout` diagnostic dev.
+- `BudgetProgressCard` dan financial rules tidak diubah.
+- Fixture message menyebut periode aktual; hint dev pada laporan kosong.
+- `/chartProbe` development-only (production guard `__DEV__`) dengan Probe A/B/C; tombol di Pengaturan.
+- Static SVG guard `scripts/check-svg-security.mjs` + integrasi `scripts/check-boundaries.mjs` + negative test `mobile/tests/svg-security-guard.test.ts`.
+- Component rendering check `mobile/scripts/chart-render-check.mjs` (`npm run test:charts`).
+
+### Verifikasi M4C.2
+- Web `npm test`: 69/69 PASS; boundary 136 file, 0 siklus; SVG security guard 86 file mobile/src, 0 pelanggaran; exit 0.
+- Web `npx tsc -b`: exit 0; `npm run build`: exit 0 (232ms); `npm audit`: 0 vulnerabilities.
+- Auth Emulator: 15/15, exit 0.
+- Mobile `npx tsc --noEmit`: exit 0.
+- Mobile `npx expo-doctor`: 20/20 checks passed, exit 0.
+- Mobile `npx expo install --check`: Dependencies are up to date, exit 0.
+- Mobile `npx expo export --platform android`: exit 0, `_expo/static/js/android/entry-b5f9983ff4d9e220ddbeb7a04ea75b93.hbc` (3.119.766 bytes / 3.1MB).
+- Mobile tests: **127/127 PASS** (tasks 16, reminders 10, subjects 9, schedule 11, finance 14, m4b 19, m4c 24, m4c-chart 10, svg-security-guard 4), exit 0.
+- Component render check (`npm run test:charts`): PASS.
+- Node smoke harness: 14/14 PASS, exit 0.
+- Mobile `npm audit`: 7 vulnerabilities (5 moderate, 2 high), transitive `minimatch` existing + `css-what`/`domutils` via `react-native-svg/css-select`; tidak di-fix.
+- Production sourcemap audit: 1.406 source, 113 `react-native-svg`, 0 `css-select`/`css-what`/`domutils`/`css-tree`/`minimatch`/`react-native-svg/src/css`.
+- Metro final (dipertahankan): session `proc_3746fa5ca923`, wrapper PID 7600, node Metro PID 672, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.834.063 bytes); log `Android Bundled 8047ms node_modules\expo-router\entry.js (1554 modules)` tanpa WARN/ERROR.
+- Laporan lengkap: `PHASE6A_M4C_RENDERING_FIX_REPORT.md`.
+
 ## Environment
 
 - Windows 11, Node v24.21.0, npm 11.19.0, Git 2.53.0.windows.3.
@@ -369,7 +411,8 @@ Status: **audit dan rekomendasi selesai; menunggu architectural review.** Tidak 
 - Mobile dependency: Expo SDK 58 (`expo` ~58.1.5), RN 0.88.2, React 19.3.0, Expo Router ~58.1.2, TypeScript ~6.0.3, `@react-native-community/datetimepicker` 9.2.1, `react-native-svg` 15.16.0 (M4C.1).
 - Metro development server final M4A: session `proc_9420a07b8729`, wrapper PID 5736, node Metro PID 10556, `exp://192.168.18.21:8081`.
 - Metro development server final M4B: session `proc_1f6fea4533a2`, wrapper PID 16652, node Metro PID 8376, `exp://192.168.18.21:8081`.
-- Metro development server final M4C: session `proc_db4c7dede4df`, wrapper PID 1620, node Metro PID 5716, `exp://192.168.18.21:8081` (dipertahankan untuk physical Android QA M4C).
+- Metro development server final M4C: session `proc_db4c7dede4df`, wrapper PID 1620, node Metro PID 5716, `exp://192.168.18.21:8081` (dihentikan saat M4C.2; diganti server bersih).
+- Metro development server final M4C.2 (bersih, dipertahankan): session `proc_3746fa5ca923`, wrapper PID 7600, node Metro PID 672, `exp://192.168.18.21:8081`; dev bundle 6.834.063 bytes, 1554 modules.
 
 ## Blocker
 
@@ -379,5 +422,5 @@ Status: **audit dan rekomendasi selesai; menunggu architectural review.** Tidak 
 - M3B sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7). Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen.
 - M4A sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14, akumulasi Phase 6A 220/220 (Redmi 10C, Android 13, Expo Go 58.0.7).
 - M4B sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 101/101 PASS, native regression 79/79, smoke 14/14, akumulasi Phase 6A 321/321 (Redmi 10C, Android 13, Expo Go 58.0.7); architectural review menyatakan M4B GO.
-- M4C: implementasi + automated verification M4C.1 selesai; physical Android QA M4C pertama 83/96 PASS, 13 skenario belum dikonfirmasi (pending verification, bukan failed), menunggu konfirmasi pengguna untuk 13 item tersebut dan targeted visual regression QA (Redmi 10C, Android 13, Expo Go 58.0.7); architectural review M4C belum selesai. Checklist di `PHASE6A_M4C_REFINEMENT_REPORT.md` bagian 9-10.
+- M4C: implementasi M4C.2 dan seluruh automated verification selesai; physical Android QA M4C pertama 83/96 PASS, 13 skenario belum dikonfirmasi (pending verification, bukan failed), menunggu konfirmasi pengguna untuk 13 item tersebut + targeted visual regression QA (Redmi 10C, Android 13, Expo Go 58.0.7); architectural review M4C belum selesai. Checklist di `PHASE6A_M4C_RENDERING_FIX_REPORT.md` bagian 11-12. Tidak ada screenshot perangkat karena ADB tidak tersedia.
 - Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS, screenshot M4A/M4B/M4C, edit/hapus transfer & catatan transfer, saldo historis per periode.

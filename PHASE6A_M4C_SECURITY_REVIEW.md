@@ -5,7 +5,17 @@ Tanggal: 25 Desember 2026
 Tahap: Phase 6A M4C.1 - Dependency Security Review
 Branch: `phase-6a/native-ui-navigation`
 Baseline: `d7a65601dc3450ee08186ecfefd379864948c32d` (`docs: record phase 6A M4C.1 chart refinement and pending QA`)
-Status: **Audit dan rekomendasi selesai; menunggu architectural review. Tidak ada perubahan dependency atau source pada tahap ini.** M4C tetap **WAITING USER VERIFICATION** dan M5 tidak dimulai.
+Status: **Audit dan rekomendasi selesai; Opsi C - Temporary Risk Acceptance DISETUJUI architectural review (25 Desember 2026). Static SVG guard dan negative test sudah diimplementasikan pada M4C.2.** Tidak ada perubahan dependency (`react-native-svg@15.16.0` dipertahankan). M4C tetap **WAITING USER VERIFICATION** dan M5 tidak dimulai.
+
+## Pembaruan M4C.2 (25 Desember 2026)
+
+- Architectural review menyetujui Opsi C dengan syarat: hanya primitive SVG statis yang diperlukan, tanpa `SvgXml`/`SvgUri`/`SvgCss`/`SvgWithCss`/`react-native-svg/css`, tanpa SVG/XML/CSS dari pengguna, tanpa override dependency, tanpa `npm audit fix --force`, tanpa downgrade Expo.
+- Guard statis diimplementasikan di `scripts/check-svg-security.mjs` dan dijalankan otomatis dari `scripts/check-boundaries.mjs` (bagian 9, bagian dari `npm test`). Guard mengizinkan hanya `Svg` dan `Circle` dari root `react-native-svg`.
+- Negative test ada di `mobile/tests/svg-security-guard.test.ts` (4 tes): allowed `Svg`/`Circle`, seluruh named import terlarang, subpaket css/require/JSX, komentar diabaikan, dan CLI exit 1 pada folder berisi pelanggaran.
+- Hasil guard pada source aktual: `PASS: SVG security guard aman (86 file .ts/.tsx diperiksa; hanya Svg/Circle statis diizinkan).`
+- Re-audit production bundle M4C.2: production sourcemap `entry-9a68e8359f275243b89a864bef3cee1a.js.map` memiliki 1.406 source; 113 `react-native-svg`; **0** source `css-select`, `css-what`, `domutils`, `css-tree`, `minimatch`, atau `react-native-svg/src/css`. Production JS 2.029.192 bytes; Hermes bytecode 3.119.766 bytes. Dev bundle juga 0 untuk package tersebut.
+- Dependency tidak berubah dan `npm audit` mobile tetap 7 findings (5 moderate, 2 high) dari 11 advisory unik. Ini tetap temporary risk acceptance, bukan pernyataan bebas kerentanan.
+- Detail M4C.2: `PHASE6A_M4C_RENDERING_FIX_REPORT.md`.
 
 ## 1. Ringkasan eksekutif
 

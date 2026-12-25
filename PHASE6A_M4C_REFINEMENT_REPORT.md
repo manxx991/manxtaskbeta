@@ -14,6 +14,24 @@ Commit implementasi M4C.1:
 
 Delivery Gate M4C.1: **WAITING USER VERIFICATION**. Refinement selesai dan seluruh verifikasi otomatis lulus; 13 item physical QA M4C yang belum dikonfirmasi serta targeted visual regression QA M4C.1 menunggu pengguna. M4C belum GO dan M5 belum dimulai. Tag `phase-6a-complete` tidak dibuat.
 
+## Pembaruan M4C.2 - Physical Android Chart Rendering Bug Fix (25 Desember 2026)
+
+- Hasil physical Android QA M4C.1: **83/96 PASS**, **13 skenario belum dikonfirmasi** (pending verification, bukan failed tests), native regression 113/113, web 69/69, Auth Emulator 15/15, smoke 14/14, Expo Doctor 20/20 (Redmi 10C, Android 13, Expo Go 58.0.7).
+- User feedback: "Bar chart dan donut chart belum tampil." Status M4C: **NO-GO FOR FINAL APPROVAL**.
+- ADB wireless/Android automation tidak tersedia di mesin pengembangan (`adb: command not found`, tidak ada Android SDK), sehingga tidak ada screenshot/UI hierarchy/logcat perangkat yang dapat diambil.
+- Audit menemukan: Metro yang dipakai saat M4C.1 diserahkan berjalan sejak 10:04:09 WIB, sebelum commit M4C.1 (10:56:54) dan sebelum `react-native-svg` dipasang, dan belum pernah di-restart `--clear`. Selain itu fixture grafik mengisi bulan kalender sebelumnya, sementara laporan default membuka bulan berjalan.
+- Perbaikan M4C.2:
+  - Metro di-restart bersih dengan `npx expo start --go --lan --clear` (session `proc_3746fa5ca923`, wrapper PID 7600, node PID 672, `exp://192.168.18.21:8081`, dev bundle 6.834.063 bytes, 1554 modules, tanpa WARN/ERROR).
+  - `FinancialTrendChart`: grid lines memakai posisi numerik dp (bukan percentage string), container stretch eksplisit, bar `flexShrink: 0`, `testID="financial-trend-chart"`, dan `onLayout` diagnostic dev (lebar plot, tinggi, jumlah minggu, skala).
+  - `CategoryBreakdownChart`: track donut memakai `progressTrack`, `strokeDasharray` string, `strokeDashoffset` hanya bila > 0, `testID="category-breakdown-chart"`, dan `onLayout` diagnostic dev (lebar donut, jumlah segmen).
+  - Pesan sukses fixture menyebut periode aktual (mis. November 2026); `ReportScreen` menampilkan hint dev saat periode kosong.
+  - `/chartProbe` development-only (production guard `__DEV__`) dengan Probe A View, Probe B Svg+Circle, Probe C donut 50/30/20; tombol "Buka probe grafik (dev)" di Pengaturan.
+  - `scripts/check-svg-security.mjs`: static guard `Svg`/`Circle` saja, melarang `react-native-svg/css`, `SvgXml`, `SvgUri`, `SvgCss`, `SvgWithCss`, `LocalSvg`, `WithLocalSvg`, `inlineStyles`, serta named import lain dari `react-native-svg`. Terintegrasi ke `scripts/check-boundaries.mjs` (dijalankan `npm test`) dan memiliki negative tests di `mobile/tests/svg-security-guard.test.ts` (4 tes, termasuk CLI exit 1 untuk pelanggaran).
+  - `mobile/scripts/chart-render-check.mjs` (`npm run test:charts`): component rendering check yang me-mount `ReportScreen` dan chart dengan mock primitif React Native tetapi `react-native-svg` asli; memverifikasi wiring, bar heights 140/14/8/6 dp, 4 circle donut, light/dark, empty, one/many category, invalid data, large amount.
+- Architectural review menyetujui **Opsi C - Temporary Risk Acceptance** untuk `react-native-svg@15.16.0`; guard statis dan negative test sudah diimplementasikan. Risiko tetap tidak diklaim nol (`npm audit` mobile: 7 findings / 11 advisory unik).
+- Verifikasi M4C.2: web 69/69, boundary 136 file 0 siklus + SVG guard 86 file 0 pelanggaran; Auth 15/15; mobile tests 127/127 (termasuk svg-security-guard 4); chart render check PASS; mobile `tsc --noEmit` 0; Expo Doctor 20/20; `expo install --check` up to date; Android export exit 0 (`entry-b5f9983ff4d9e220ddbeb7a04ea75b93.hbc`, 3.119.766 bytes); smoke 14/14; mobile audit 7 vulnerabilities (5 moderate, 2 high); production sourcemap 1.406 source, 113 `react-native-svg`, 0 package terdampak.
+- Status: **WAITING USER VERIFICATION** untuk 13 item pending + targeted visual regression QA. Detail lengkap, panduan QA, dan bukti ada di `PHASE6A_M4C_RENDERING_FIX_REPORT.md`.
+
 ## 1. Konteks physical Android QA M4C dan user feedback
 
 Hasil physical Android QA M4C sebelum refinement (dilaporkan pengguna):
