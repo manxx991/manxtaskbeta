@@ -17,6 +17,19 @@ Commit implementasi M4C:
 
 Delivery Gate M4C: **WAITING USER VERIFICATION** (implementasi dan seluruh verifikasi otomatis lulus; physical Android QA M4C dan architectural review belum dikonfirmasi). Tag `phase-6a-complete` tidak dibuat karena M5 belum selesai.
 
+## Pembaruan M4C.1 - Financial Chart Visualization Refinement (25 Desember 2026)
+
+Physical Android QA M4C pertama: **83/96 PASS**, **13 skenario belum dikonfirmasi** (pending verification, bukan failed tests), native regression 113/113, web 69/69, Auth Emulator 15/15, smoke 14/14, Expo Doctor 20/20 (Redmi 10C, Android 13, Expo Go 58.0.7). User feedback: "Hanya muncul grafik garis atau batang ke samping kanan, seperti progres bar."
+
+M4C.1 memperbaiki visualisasi:
+- `FinancialTrendChart` menjadi grouped vertical bar chart lengkap: sumbu X minggu, sumbu Y Rupiah dengan skala rapi, grid lines ringan, dua bar berdampingan per minggu (pemasukan/pengeluaran), legend, label minggu, daftar nominal eksak, accessible summary, empty state.
+- `CategoryBreakdownChart` menjadi donut chart `react-native-svg@15.16.0` (versi bundled Expo SDK 58, dipasang dengan `npx expo install react-native-svg`) dengan total di tengah, legenda nama/nominal/persentase, archived/missing category tetap tertangani.
+- `BudgetProgressCard` dan progress bar anggaran tidak diubah.
+- Fixture deterministic baru: Pengaturan -> Diagnostik pengembangan -> "Muat fixture grafik M4C (dev)" (bulan kalender sebelumnya).
+- Detail lengkap, dependency decision, audit npm, dan panduan 13 item pending: `PHASE6A_M4C_REFINEMENT_REPORT.md`.
+
+Status setelah M4C.1: implementasi + seluruh verifikasi otomatis lulus; **WAITING USER VERIFICATION** untuk 13 item physical QA yang belum dikonfirmasi dan targeted visual regression QA. M4C belum GO; M5 belum dimulai.
+
 ## 1. Baseline check sebelum perubahan
 
 Dijalankan 25 Desember 2026 pada branch `phase-6a/native-ui-navigation`, HEAD `603a60a4389b8452569ffb6d44bdad5db8c65e0c`, working tree bersih:
@@ -234,16 +247,17 @@ Jaminan:
 
 Evaluasi kebutuhan:
 - Existing component `ProgressBar` (View + StyleSheet) sudah ada untuk progress anggaran.
-- Tidak ada dependency chart/SVG di `mobile/package.json` (`react-native-svg` tidak terpasang).
+- Evaluasi dependency (keputusan awal M4C): tidak ada dependency chart/SVG di `mobile/package.json` (`react-native-svg` tidak terpasang).
+- **Diperbarui pada M4C.1 (25 Desember 2026):** setelah physical QA menilai visualisasi kurang sesuai, `react-native-svg@15.16.0` dipasang via `npx expo install react-native-svg` untuk donut chart. Versi ini adalah versi bundled Expo SDK 58 (`bundledNativeModules.json`), MIT, kompatibel Expo Go 58.0.7. Audit mobile berubah dari 3 moderate menjadi 7 vulnerabilities (5 moderate, 2 high) pada transitive `css-select`/`css-what`/`domutils`; tidak ada fix non-breaking upstream, `npm audit fix --force` tidak dijalankan. Detail dan evaluasi alternatif ada di `PHASE6A_M4C_REFINEMENT_REPORT.md` bagian 5.
 - Kandidat library chart React Native umumnya membutuhkan `react-native-svg` (atau Skia); keduanya membutuhkan konfigurasi native/development build pada sebagian versi dan menambah bundle/audit permukaan.
-- Karena visualisasi yang dibutuhkan adalah batang sederhana (progress, distribusi kategori, tren mingguan), dipilih **React Native `View` + `StyleSheet`**, tanpa dependency baru. Konsekuensinya: tidak ada perubahan `package.json`/`package-lock.json`, Expo Go SDK 58 tetap kompatibel, Hermes tetap aman, bundle tidak bertambah library chart, dan tidak ada vulnerability baru.
-- `npx expo install --check` tetap `Dependencies are up to date`; Expo Doctor 20/20; Android export berhasil.
+- Grouped vertical bar chart tetap memakai **React Native `View` + `StyleSheet`**. Donut chart memakai `react-native-svg` untuk arc yang akurat. WebView/HTML canvas dan library chart besar tetap tidak dipakai.
 
 Komponen:
-- `BudgetProgressCard`: progress bar 0-100 + persentase aktual + status teks + batas/terpakai/sisa/kelebihan.
-- `FinancialTrendChart`: grafik batang berkelompok per minggu untuk Pemasukan (warna `success`) dan Pengeluaran (warna `primary`), label periode, satuan Rupiah, skala tertinggi, record accessibility yang merangkum total, daftar nilai eksak per minggu, dan empty chart state. Tinggi bar dihitung `trendBarHeight(value, max, 96)`; nilai 0/NaN/Infinity/max 0 menghasilkan 0 tanpa NaN pada koordinat.
-- `CategoryBreakdownChart` + `CategoryBreakdownRow`: bar horizontal proporsional terhadap persentase total, label teks nama/amount/percent, accessibility label per baris.
-- Data grafik selalu berasal dari `monthlyReportData` (transaksi aktual). Tidak ada data chart hardcoded pada production UI. Fixture hanya ada pada jalur development `buildFinanceFixture` di Pengaturan dan hanya dimuat bila akun belum punya data keuangan.
+- `BudgetProgressCard`: progress bar 0-100 + persentase aktual + status teks + batas/terpakai/sisa/kelebihan (tidak diubah pada M4C.1).
+- `FinancialTrendChart` (M4C.1): grouped vertical bar chart mingguan dengan sumbu X rentang tanggal, sumbu Y Rupiah (`niceAxisMax` + `trendGridValues` + `formatCompactRupiah`), 5 grid lines ringan, dua bar berdampingan 12 dp per minggu, legend periode/satuan, skala maksimum, record accessibility total, daftar nilai eksak per minggu, dan empty chart state. Tinggi bar dihitung `trendBarHeight(value, axisMax, 140)`; nilai 0/NaN/Infinity/max 0 menghasilkan 0 tanpa NaN pada koordinat.
+- `CategoryBreakdownChart` + `CategoryBreakdownRow` (M4C.1): donut chart 220 dp (`react-native-svg`) dengan total di tengah, segmen proporsional dihitung `donutSegments` dari proporsi aktual (bukan persentase yang sudah dibulatkan), legenda berisi penanda warna, nama, nominal, persentase, label arsip, dan accessibility label per baris.
+- Data grafik selalu berasal dari `monthlyReportData` (transaksi aktual). Tidak ada data chart hardcoded pada production UI. Fixture hanya ada pada jalur development `buildFinanceFixture`/`buildChartFixture` di Pengaturan dan hanya dimuat bila akun belum punya data keuangan.
+- Deterministic chart QA fixture (M4C.1): `buildChartFixture` mengisi bulan kalender sebelumnya dengan pemasukan Gaji Rp500.000 (minggu 1), pengeluaran Makanan Rp50.000 (minggu 2), Transportasi Rp30.000 (minggu 3), Pendidikan Rp20.000 (minggu 4), transfer internal Rp25.000, dan anggaran Rp200.000. Expected: pemasukan Rp500.000, pengeluaran Rp100.000, net Rp400.000, budget 50%, kategori 50/30/20. Detail di `PHASE6A_M4C_REFINEMENT_REPORT.md` bagian 6.
 
 Alasan pemilihan granularitas mingguan: PRD tidak menetapkan granularitas harian/mingguan, design.md 10.8 mensyaratkan rangkaian tanggal yang benar dan label periode, dan layar laporan bersifat bulanan. Bucket mingguan tanggal 1-7, 8-14, 15-21, 22-28, 29-akhir bulan menjaga label terbaca pada layar 360 dp dan tetap menjawab pertanyaan "kapan pemasukan/pengeluaran terjadi dalam bulan ini". Semua nilai eksak juga ditampilkan sebagai daftar teks.
 
@@ -363,7 +377,9 @@ File baru:
 | 37 | Chart rendering | Helper murni (`barWidthPercent`, `trendBarHeight`, `trendScaleMax`) dan data trend diuji automated; rendering komponen React Native di perangkat = manual/static | Automated + manual | Automated PASS; HP pending |
 | 38 | Historical balance policy | `kebijakan saldo historis saat ini...` (dokumentasi perilaku, bukan perubahan kebijakan) | Automated | PASS (perilaku terdokumentasi) |
 
-## 13. Automated Verification Results (final)
+## 13. Automated Verification Results (final M4C awal)
+
+Catatan M4C.1: angka di bawah adalah hasil M4C sebelum refinement. Hasil verifikasi terbaru setelah donut chart dan grouped bar chart ada di `PHASE6A_M4C_REFINEMENT_REPORT.md` bagian 8 (mobile tests 123/123, Android export `entry-898ca929c7f27a98a93886541b36f604.hbc` 3.1 MB, npm audit 7 vulnerabilities transitive).
 
 Web (root):
 ```text
@@ -424,6 +440,8 @@ Metro development server final (sengaja dipertahankan untuk pengujian pengguna, 
 Catatan dependency: tidak ada dependency baru. `package.json` dan `package-lock.json` tidak berubah. Mobile audit tetap 3 moderate transitive `minimatch` (risk register dipertahankan, tidak menjalankan `npm audit fix --force` dan tidak downgrade Expo). Web audit 0 vulnerabilities.
 
 ## 14. Physical Android QA M4C: WAITING USER VERIFICATION
+
+Catatan M4C.1: checklist umum di bawah tetap berlaku; 13 item yang belum dikonfirmasi dan targeted visual regression QA untuk grouped vertical bar chart dan donut chart ada di `PHASE6A_M4C_REFINEMENT_REPORT.md` bagian 9 dan 10.
 
 Perangkat target: Redmi 10C, Android 13, Expo Go 58.0.7, Metro `exp://192.168.18.21:8081` (server aktif).
 
@@ -512,10 +530,10 @@ Known limitations / NOT TESTED (tetap):
 | Failed save recovery berhasil | PASS (automated; UI runtime pending) | `failed budget save...`; `BudgetForm` mempertahankan draft dan hanya navigate setelah ok |
 | Retry tidak menyebabkan duplikasi | PASS (automated) | `failed budget save...`, `double tap...`, `retry setelah update...` |
 | Beranda dan Keuangan konsisten | PASS (automated + static) | `Home dan Finance konsisten...`; both screens import shared selectors |
-| Seluruh baseline dan regression tests lulus | PASS | web 69/69; auth 15/15; mobile 113/113; smoke 14/14; boundary 135 file |
+| Seluruh baseline dan regression tests lulus | PASS | web 69/69; auth 15/15; mobile 123/123 (termasuk m4c-chart 10/10); smoke 14/14; boundary 135 file |
 | Mobile TypeScript dan Expo Doctor lulus | PASS | `tsc --noEmit` exit 0; expo-doctor 20/20 |
-| Android export berhasil | PASS | `entry-247e21819a79e611f8c9185ba3df93ab.hbc` 2.9 MB exit 0 |
-| Physical Android QA dikonfirmasi pengguna | **WAITING USER VERIFICATION** | Checklist bagian 14 |
+| Android export berhasil | PASS | `entry-898ca929c7f27a98a93886541b36f604.hbc` 3.1 MB exit 0 (M4C.1) |
+| Physical Android QA dikonfirmasi pengguna | **WAITING USER VERIFICATION** | Physical QA M4C pertama: 83/96 PASS, 13 belum dikonfirmasi (pending, bukan failed); checklist M4C.1 di `PHASE6A_M4C_REFINEMENT_REPORT.md` bagian 9-10 |
 | Dokumentasi lengkap | PASS | report ini, audit, checkpoint, plan, inventory, QA report, README, design.md |
 | Working tree bersih | PASS setelah commit final | `git status --short` kosong |
 
@@ -530,6 +548,8 @@ M5 (Authentication UI & Final QA) tetap pending approval:
 - Menunggu persetujuan M4C sebelum dimulai.
 
 ## 18. Anti-Slop Delivery Gate (UI M4C)
+
+Catatan M4C.1: keputusan dependency di bagian ini diperbarui; donut chart sekarang memakai `react-native-svg@15.16.0`. Grouped vertical bar chart tetap View + StyleSheet. Detail refinement: `PHASE6A_M4C_REFINEMENT_REPORT.md`.
 
 Mode: `during` (global preference). Design Read: layar Anggaran dan Laporan untuk aplikasi keuangan pelajar native, mengikuti `design.md` dan layout M4B yang sudah disetujui, dial `ENERGY 2 / RHYTHM 2 / MOTION 1` (bukan redesign).
 
@@ -548,7 +568,7 @@ Mode: `during` (global preference). Design Read: layar Anggaran dan Laporan untu
 - R-32 Keyboard accessibility: PASS (static/automated) - kontrol native RN, `IconButton`/`AppButton` berlabel, `BackHandler` untuk dirty form, `ProgressBar` memiliki role/value; tidak ada `outline: none`.
 - R-33 No file/CSS patching via script: PASS - seluruh perubahan ditulis langsung pada source; tidak ada script patch yang tersisa di repo.
 - R-34 Every theme works: PASS (static) - semua komponen baru memakai `useTheme()` token light/dark/system; tidak ada warna hardcoded.
-- R-35 Verify before deliver: PASS untuk automated/static - web 69/69, mobile 113/113, smoke 14/14, tsc 0, expo-doctor 20/20, expo export android 0, dev bundle HTTP 200; click-through fisik = WAITING USER VERIFICATION (bagian 14).
+- R-35 Verify before deliver: PASS untuk automated/static - web 69/69, mobile 123/123, smoke 14/14, tsc 0, expo-doctor 20/20, expo export android 0, dev bundle HTTP 200; click-through fisik = WAITING USER VERIFICATION (bagian 14 dan `PHASE6A_M4C_REFINEMENT_REPORT.md` bagian 9-10).
 - R-36 No fabricated claims: PASS - tidak ada klaim keamanan/kompatibilitas/statistik karangan; laporan membedakan automated, static, dan manual.
 - R-37 Design direction: PASS - `design.md` tersedia; layout M4B dipertahankan; tidak ada redesign; tidak ada fallback steril.
 - R-38 Real content or honest placeholder: PASS - belum ada laporan/grafik hardcoded; semua data dari transaksi aktual; fixture hanya development.

@@ -392,6 +392,8 @@ Adaptasi layar Add Expense pada referensi:
 
 Catatan implementasi native M4C (25 Desember 2026): `/budget` menampilkan pemilih periode, `BudgetProgressCard` (batas, terpakai, sisa/kelebihan, persentase aktual, status teks, bar dibatasi 100%), dan rincian kategori. `/budgetForm` membuat/mengubah satu anggaran total per bulan; penghapusan anggaran belum didukung domain. `/report` menampilkan pemasukan, pengeluaran, selisih bersih (net cash flow), ringkasan anggaran, grafik mingguan pemasukan/pengeluaran, dan breakdown kategori. Grafik memakai React Native `View` + `StyleSheet` + token tema (tanpa library chart tambahan). Saldo saat ini tidak ditampilkan sebagai saldo akhir historis karena shared core belum memiliki saldo historis per periode.
 
+Catatan refinement M4C.1 (25 Desember 2026): grafik aktivitas keuangan adalah grouped vertical bar chart berbasis `View` (sumbu X rentang minggu, sumbu Y Rupiah, grid lines, dua bar berdampingan, legend, daftar nominal eksak). Distribusi pengeluaran per kategori adalah donut chart memakai `react-native-svg@15.16.0` (versi bundled Expo SDK 58) dengan total pengeluaran di tengah dan legenda nama/nominal/persentase di bawahnya. `BudgetProgressCard` tetap memakai progress bar. Detail: `PHASE6A_M4C_REFINEMENT_REPORT.md`.
+
 ### 10.9 Profil dan pengaturan
 
 Kelompok isi: akun, tampilan, pengingat, sinkronisasi, serta Muat data contoh dengan konfirmasi. Dialog menjelaskan data yang ditambahkan dan saldo awal yang diganti. Penanda contoh harus dapat dikenali pada entitas terkait.

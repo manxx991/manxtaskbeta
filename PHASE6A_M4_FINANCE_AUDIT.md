@@ -288,11 +288,15 @@ Shared core hanya memiliki saldo saat ini (`walletBalances`/`balanceOf`). `asser
 
 ### 15.6 Chart dependency decision
 
-Tidak menambah dependency. Grafik memakai React Native `View` + `StyleSheet` + token tema:
-- `ProgressBar` existing untuk progress anggaran.
-- `FinancialTrendChart`: bar mingguan Pemasukan/Pengeluaran, label periode + satuan Rupiah, skala tertinggi, daftar nilai eksak, accessible summary, empty state.
-- `CategoryBreakdownChart`/`CategoryBreakdownRow`: bar horizontal + nama + nominal + persentase.
-- Alasan: Expo Go SDK 58/Hermes kompatibel, bundle tidak bertambah, tidak ada risiko audit dependency baru, dan kebutuhan visualisasi sederhana sudah tercapai.
+Keputusan awal M4C: tidak menambah dependency; grafik memakai React Native `View` + `StyleSheet` + token tema.
+
+**Diperbarui pada M4C.1 (25 Desember 2026):** physical Android QA M4C menilai grafik tampak seperti batang horizontal/progress bar. Refinement:
+- `FinancialTrendChart` tetap React Native `View` + `StyleSheet`, ditingkatkan menjadi grouped vertical bar chart lengkap (sumbu X minggu, sumbu Y Rupiah, grid lines, dua bar berdampingan, legend, daftar nilai eksak, accessible summary, empty state).
+- `CategoryBreakdownChart` memakai `react-native-svg@15.16.0` (versi bundled Expo SDK 58) untuk donut chart dengan total di tengah dan legenda nama/nominal/persentase. `CategoryBreakdownRow` tidak lagi memakai `ProgressBar`.
+- `BudgetProgressCard`/progress bar khusus anggaran dipertahankan tanpa perubahan.
+- Bundle Android `.hbc`: 2.920.473 -> 3.117.447 bytes (+196.974 bytes / +6,7%).
+- Mobile `npm audit`: 3 moderate -> 7 vulnerabilities (5 moderate, 2 high) transitive via `react-native-svg -> css-select -> css-what/domutils`; tidak ada fix non-breaking upstream, `npm audit fix --force` tidak dijalankan. Evaluasi risiko: SVG statis dari kode sendiri, tidak ada input SVG/CSS pengguna, tidak ada WebView. Detail dan alternatif ada di `PHASE6A_M4C_REFINEMENT_REPORT.md` bagian 5.
+- Deterministic chart QA fixture: `buildChartFixture` (batch `m4c-chart-fixture-v1`, bulan kalender sebelumnya). Expected: income Rp500.000, expense Rp100.000, net Rp400.000, budget Rp200.000 terpakai 50%, kategori Makanan 50% / Transportasi 30% / Pendidikan 20%.
 
 ### 15.7 Decision register tambahan
 
