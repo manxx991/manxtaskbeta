@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B SELESAI (implementasi + automated tests, menunggu verifikasi HP)
+Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C dikerjakan setelah finalisasi M4B
 
 ## Baseline
 
@@ -28,7 +28,7 @@ Verifikasi baseline sebelum perubahan (24 Desember 2026):
 | M3A | Native Tasks Module | **GO (USER-VERIFIED PASS)**: daftar tugas `/tasks`, detail `/taskDetail?id=`, form tambah/edit `/new/task` (+ `?id=`), date/time picker native, reminder UI, fixture dev, 16 regression tests. Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M3B | Native Schedule & Subjects Module | **GO (USER-VERIFIED PASS)**: Subject Management (`/subjects`, `/subjectForm`), Schedule (`/schedule` harian/mingguan, week navigation, date strip), Detail (`/classDetail?id=`), Form (`/new/class` + `?id=`), reminder revision. Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M4A | Native Finance Dashboard & Wallet | **GO (USER-VERIFIED PASS)**: `/money` dashboard, `/opening` saldo awal, `/transactions` riwayat, `/transactionDetail?id=` read-only, fixture keuangan dev, 14 finance tests. Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7) |
-| M4B | Native Transaction Management | SELESAI (implementasi + automated tests): kategori `/categories` & `/categoryForm`, transaksi `/new/transaction` (+ `?id=`), transfer `/transfer`, edit/hapus `/transactionDetail`, layout refinement, 19 M4B tests (total 79). Menunggu verifikasi pengguna di HP |
+| M4B | Native Transaction Management | **GO (USER-VERIFIED PASS)**: `/categories` & `/categoryForm`, transaksi `/new/transaction` (+ `?id=`), transfer `/transfer`, edit/hapus `/transactionDetail`, layout refinement, 19 M4B tests (total 79). Physical Android QA 101/101 PASS, native regression 79/79, smoke 14/14, akumulasi Phase 6A 321/321 (Redmi 10C, Android 13, Expo Go 58.0.7) |
 | M4C | Budget & Financial Analytics | PENDING APPROVAL (anggaran, laporan, grafik) |
 | M5 | Authentication UI & Final QA | PENDING APPROVAL (tidak dikerjakan sesi ini) |
 
@@ -228,6 +228,35 @@ Status: **SELESAI (implementasi + automated tests); WAITING USER VERIFICATION pa
 - Metro final (dipertahankan): session `proc_1f6fea4533a2`, wrapper PID 16652, node Metro PID 8376, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.402.875 bytes); log `Android Bundled 8816ms node_modules\expo-router\entry.js (1428 modules)` tanpa WARN/ERROR.
 - Laporan lengkap: `PHASE6A_M4B_REPORT.md`.
 
+## Persetujuan M4B (25 Desember 2026)
+
+Architectural review menyatakan **M4B GO** berdasarkan hasil physical Android QA pengguna.
+
+- Physical Android QA M4B: **101/101 PASS** (USER-VERIFIED PASS).
+- Native regression tests: **79/79 PASS**.
+- Runtime smoke test: **14/14 PASS**.
+- Akumulasi physical Android QA Phase 6A: **321/321 PASS**.
+- Perangkat: **Redmi 10C**; Android **13**; Expo Go **58.0.7**.
+- Seluruh 101 skenario physical Android QA PASS.
+- Layout saldo dan ringkasan bulanan telah disetujui.
+- Category management berfungsi.
+- Pemasukan dan pengeluaran berfungsi.
+- Transfer dua arah berfungsi.
+- Edit dan hapus transaksi berfungsi.
+- Financial scenario A–E sesuai expected result.
+- Insufficient balance validation berfungsi.
+- Failed save recovery berhasil.
+- Retry tidak menyebabkan duplikasi.
+- Double tap save tidak menyebabkan transaksi ganda.
+- Tidak ada false success snackbar.
+- Beranda dan Keuangan konsisten.
+- Light/dark/system theme berfungsi.
+- Tidak ada crash.
+- Tidak ada bug atau catatan tambahan.
+- Screenshot belum diserahkan.
+
+Dokumentasi approval M4B: `PHASE6A_M4B_REPORT.md` bagian 0, 12, dan 14.
+
 ## Environment
 
 - Windows 11, Node v24.21.0, npm 11.19.0, Git 2.53.0.windows.3.
@@ -245,5 +274,5 @@ Status: **SELESAI (implementasi + automated tests); WAITING USER VERIFICATION pa
 - M3A sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 51/51 PASS, task regression 16/16, error handling/data recovery 7/7, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7).
 - M3B sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 73/73 PASS, native regression 46/46, smoke 14/14 (Redmi 10C, Android 13, Expo Go 58.0.7). Visual review berdasarkan konfirmasi pengguna, bukan inspeksi screenshot independen.
 - M4A sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 68/68 PASS, native regression 60/60, smoke 14/14, akumulasi Phase 6A 220/220 (Redmi 10C, Android 13, Expo Go 58.0.7).
-- M4B: implementasi + automated tests selesai; menunggu verifikasi pengguna pada HP Android (Redmi 10C, Android 13, Expo Go 58.0.7).
+- M4B sudah diverifikasi pengguna pada HP Android fisik: Physical Android QA 101/101 PASS, native regression 79/79, smoke 14/14, akumulasi Phase 6A 321/321 (Redmi 10C, Android 13, Expo Go 58.0.7); architectural review menyatakan M4B GO.
 - Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.

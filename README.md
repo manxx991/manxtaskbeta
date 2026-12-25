@@ -25,7 +25,7 @@ Dokumen perencanaan:
 - `PHASE6A_M3B_REPORT.md` (hasil Phase 6A M3B: revisi reminder, Subjects, Schedule; M3B GO)
 - `PHASE6A_M4_FINANCE_AUDIT.md` (audit shared finance architecture dan invariants)
 - `PHASE6A_M4A_REPORT.md` (hasil Phase 6A M4A: dashboard keuangan, wallet setup, riwayat, detail read-only; M4A GO)
-- `PHASE6A_M4B_REPORT.md` (hasil Phase 6A M4B: kategori, form transaksi, transfer, edit/hapus, layout refinement, shared balance guard)
+- `PHASE6A_M4B_REPORT.md` (hasil Phase 6A M4B: kategori, form transaksi, transfer, edit/hapus, layout refinement, shared balance guard; M4B GO)
 
 ## Prasyarat
 

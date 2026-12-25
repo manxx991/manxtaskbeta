@@ -2,6 +2,7 @@
 
 Proyek: `D:\ManxTask`
 Tanggal: 24 Desember 2026
+Finalisasi: 25 Desember 2026
 Tahap: Phase 6A M4B - Native Transaction Management
 Baseline: commit `b4fd40a` (`docs: approve phase 6A M4A physical Android verification`)
 Branch kerja: `phase-6a/native-ui-navigation`
@@ -14,7 +15,35 @@ Commit implementasi M4B:
 - `a4ab6ac` `fix(mobile): separate current balance and monthly finance summary`
 - Dokumentasi ini: commit setelah `a4ab6ac`.
 
-Delivery Gate M4B: **WAITING USER VERIFICATION** (implementasi dan seluruh verifikasi otomatis lulus; physical Android QA M4B belum dikonfirmasi pengguna).
+Delivery Gate M4B: **GO** (physical Android QA pengguna 101/101 PASS; architectural review menyatakan M4B GO).
+
+## 0. Finalisasi M4B (25 Desember 2026)
+
+Architectural review menyatakan M4B **GO** berdasarkan hasil physical Android QA pengguna.
+
+Hasil final:
+- Physical Android QA M4B: **101/101 PASS** (USER-VERIFIED PASS).
+- Native regression tests: **79/79 PASS**.
+- Runtime smoke test: **14/14 PASS**.
+- Akumulasi physical Android QA Phase 6A: **321/321 PASS**.
+- Perangkat: **Redmi 10C**; Android **13**; Expo Go **58.0.7**.
+- Seluruh 101 skenario physical Android QA PASS.
+- Layout saldo dan ringkasan bulanan telah disetujui.
+- Category management berfungsi.
+- Pemasukan dan pengeluaran berfungsi.
+- Transfer dua arah berfungsi.
+- Edit dan hapus transaksi berfungsi.
+- Financial scenario A–E sesuai expected result.
+- Insufficient balance validation berfungsi.
+- Failed save recovery berhasil.
+- Retry tidak menyebabkan duplikasi.
+- Double tap save tidak menyebabkan transaksi ganda.
+- Tidak ada false success snackbar.
+- Beranda dan Keuangan konsisten.
+- Light/dark/system theme berfungsi.
+- Tidak ada crash.
+- Tidak ada bug atau catatan tambahan.
+- Screenshot belum diserahkan.
 
 ## 1. Finalisasi M4A
 
@@ -272,9 +301,11 @@ Metro development server final (sengaja dipertahankan):
 
 Catatan: Metro log sebelumnya menampilkan error sementara saat file sedang diganti (hot reload). Restart bersih dengan `--clear` pada state final tidak menunjukkan WARN/ERROR.
 
-## 12. Physical Android QA M4B: WAITING USER VERIFICATION
+## 12. Physical Android QA M4B: USER-VERIFIED PASS (101/101)
 
-Checklist untuk Redmi 10C (Android 13, Expo Go 58.0.7), Metro `exp://192.168.18.21:8081`:
+Status final: **USER-VERIFIED PASS** oleh pengguna pada Redmi 10C, Android 13, Expo Go 58.0.7. Seluruh 101 skenario lulus, tidak ada bug atau catatan tambahan, dan screenshot belum diserahkan.
+
+Checklist yang diverifikasi (Redmi 10C, Android 13, Expo Go 58.0.7), Metro `exp://192.168.18.21:8081`:
 
 1. Reload ManxTask di Expo Go. Hapus data contoh/fixture lama lewat Profil -> Pengaturan -> Hapus data contoh.
 2. Buka tab Keuangan dan cek empty state (saldo Rp0). Pastikan layout dashboard: Total saldo saat ini pada kartu sendiri, Cash/Cashless terpisah, Ringkasan bulanan terpisah dengan Pemasukan dan Pengeluaran pada baris masing-masing.
@@ -315,7 +346,6 @@ Tetap NOT TESTED dan tidak diklaim selesai:
 - TalkBack.
 - Lint.
 - iOS.
-- Physical Android QA M4B (WAITING USER VERIFICATION).
 - Screenshot M4A/M4B belum diserahkan.
 - Budget management dan laporan/grafik lengkap (M4C).
 - Edit/hapus transfer belum didukung domain command.
@@ -340,8 +370,8 @@ Tetap NOT TESTED dan tidak diklaim selesai:
 | Seluruh baseline dan regression tests lulus | PASS | web 69/69; auth 15/15; mobile 79/79; smoke 14/14 |
 | Mobile TypeScript dan Expo Doctor lulus | PASS | `tsc --noEmit` exit 0; expo-doctor 20/20 |
 | Android export berhasil | PASS | `.hbc` 2.9 MB exit 0 |
-| Physical Android QA dikonfirmasi pengguna | **WAITING USER VERIFICATION** | Checklist bagian 12 |
+| Physical Android QA dikonfirmasi pengguna | PASS | **USER-VERIFIED PASS 101/101** (Redmi 10C, Android 13, Expo Go 58.0.7; akumulasi Phase 6A 321/321; tidak ada bug/catatan tambahan; screenshot belum diserahkan) |
 | Dokumentasi lengkap | PASS | report ini, checkpoint, plan, inventory, QA report, audit, PRD/design |
 | Working tree bersih | PASS setelah commit final | `git status --short` kosong |
 
-**Keputusan: WAITING USER VERIFICATION.** Implementasi M4B dan verifikasi otomatis lulus; GO final M4B menunggu konfirmasi physical Android QA pengguna. Tag `phase-6a-complete` tidak dibuat karena M4C dan M5 belum selesai.
+**Keputusan: GO.** Implementasi M4B, verifikasi otomatis, dan physical Android QA pengguna (101/101 PASS) telah dikonfirmasi; architectural review menyatakan M4B GO. Tag `phase-6a-complete` tidak dibuat karena M4C dan M5 belum selesai.
