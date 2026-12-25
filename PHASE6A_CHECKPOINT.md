@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C UI REFINEMENT REQUIRED -> M4C.1 refinement selesai, physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending, bukan failed), **WAITING USER VERIFICATION** dan architectural review
+Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C UI REFINEMENT REQUIRED -> M4C.1 refinement selesai, physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending, bukan failed); M4C.1 security review selesai (rekomendasi temporary risk acceptance + API restriction, menunggu architectural review); **WAITING USER VERIFICATION** dan architectural review
 
 ## Baseline
 
@@ -347,6 +347,18 @@ Status: **refinement selesai + automated tests lulus; WAITING USER VERIFICATION*
 - Mobile `npm audit`: 7 vulnerabilities (5 moderate, 2 high), transitive `minimatch` existing + `css-what`/`domutils` via `react-native-svg/css-select`; tidak di-fix.
 - Metro final (dipertahankan): session `proc_db4c7dede4df`, wrapper PID 1620, node Metro PID 5716, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.823.054 bytes); log `Android Bundled 31510ms node_modules\expo-router\entry.js (1440 modules)` tanpa WARN/ERROR.
 - Laporan lengkap: `PHASE6A_M4C_REFINEMENT_REPORT.md`.
+
+## M4C.1 - Dependency Security Review (25 Desember 2026)
+
+Status: **audit dan rekomendasi selesai; menunggu architectural review.** Tidak ada perubahan dependency atau source. M4C tetap WAITING USER VERIFICATION.
+
+- Baseline: branch `phase-6a/native-ui-navigation`, commit `d7a65601dc3450ee08186ecfefd379864948c32d`.
+- `npm audit --json` mobile: **7 findings (5 moderate, 2 high)** = **11 advisory unik** pada 3 leaf package: `css-what@6.2.2` (3 moderate), `domutils@3.2.2` (2 high + 4 moderate), `minimatch@10.2.6` (2 moderate). `npm audit --omit=dev --json` identik (SHA-256 `5499793d4ad3f0beb084f12bd321bf7a2648990b8579df717f33571245e960e4`).
+- Propagated findings: `css-select@5.2.2`, `react-native-svg@15.16.0`, `@expo/fingerprint@0.22.0`, `expo@58.1.5`.
+- Runtime reachability: **tidak ada modul advisory di Android bundle.** Production sourcemap 1.405 source (113 `react-native-svg`, 0 `css-select`/`css-what`/`domutils`/`css-tree`/`minimatch`); production JS, `.hbc`, dan dev bundle juga 0. Root `react-native-svg` hanya mengekspor stub CSS yang melempar error; implementasi CSS ada di subpaket `react-native-svg/css` yang tidak diimpor. Aplikasi hanya memakai `Svg` dan `Circle` dengan props numerik internal + theme token.
+- `minimatch` build-time saja melalui `@expo/fingerprint`/Expo CLI dengan input proyek lokal.
+- Remediation: tidak ada patch non-breaking pada Expo SDK 58 (`react-native-svg@15.16.2` masih `css-select ^5.1.0`; `css-select@5.2.2` butuh `css-what ^6.1.0`/`domutils ^3.0.1`; `@expo/fingerprint@0.22.0` butuh `minimatch ^10.2.6`). Override semver-major tidak direkomendasikan tanpa bukti kompatibilitas. Rekomendasi: **Opsi C (pembatasan API + temporary risk acceptance + monitoring)**, fallback Opsi D (donut `View` tanpa dependency) bila audit harus bersih.
+- Kesimpulan: **bukan release blocker untuk kondisi saat ini**, tetapi risiko tidak diklaim nol dan `npm audit` tetap exit 1. Detail lengkap: `PHASE6A_M4C_SECURITY_REVIEW.md`.
 
 ## Environment
 

@@ -116,6 +116,7 @@ Hasil: `react-native-svg@15.16.0` masuk ke `mobile/package.json` (dependensi exa
 - Versi upstream terbaru `react-native-svg` per audit adalah 15.16.2 dan masih memakai rentang `css-select ^5.1.0`; tidak ada rilis 15.x yang menghilangkan transitive dependency tersebut. Override paksa (`css-what@8.1.0`/`domutils@4.1.2`) tidak dilakukan karena di luar rentang `css-select@5.2.2` dan berisiko crash saat runtime.
 - Penilaian risiko: `css-select`/`css-tree` adalah bagian CSS support `react-native-svg`; aplikasi ManxTask hanya merender elemen `<Svg>`/`<Circle>` statis dengan properti dari kode sendiri, tidak menerima SVG/CSS dari pengguna, tidak memuat SVG eksternal, dan tidak memakai WebView. Tidak ada input tidak tepercaya yang diteruskan ke parser CSS/SVG. Risiko praktis rendah untuk aplikasi lokal ini, tetapi advisory tetap tercatat dan perlu ditinjau architectural review.
 - Alternatif bila risikonya tidak diterima: donut chart tanpa dependency memakai ring segmen berbasis `View` (lebih kompleks dan kurang akurat untuk segmen sangat kecil). Keputusan akhir diserahkan ke review.
+- Investigasi lengkap advisory, bukti bundle/sourcemap, dan rekomendasi keputusan: `PHASE6A_M4C_SECURITY_REVIEW.md`.
 
 ## 6. Deterministic Chart QA Fixture
 

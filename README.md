@@ -28,6 +28,7 @@ Dokumen perencanaan:
 - `PHASE6A_M4B_REPORT.md` (hasil Phase 6A M4B: kategori, form transaksi, transfer, edit/hapus, layout refinement, shared balance guard; M4B GO)
 - `PHASE6A_M4C_REPORT.md` (hasil Phase 6A M4C: budget management, progress/overbudget, laporan bulanan, breakdown kategori, grafik; M4C.1 chart refinement; physical Android QA 83/96 PASS, 13 pending)
 - `PHASE6A_M4C_REFINEMENT_REPORT.md` (refinement M4C.1: grouped vertical bar chart, donut chart, dependency decision react-native-svg, deterministic chart fixture, 13 pending QA items, targeted visual regression QA)
+- `PHASE6A_M4C_SECURITY_REVIEW.md` (audit dependency react-native-svg: 11 advisory unik, runtime reachability bundle/sourcemap, opsi remediasi, risk assessment, rekomendasi)
 
 ## Prasyarat
 
