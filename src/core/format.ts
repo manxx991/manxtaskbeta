@@ -83,6 +83,20 @@ export function formatNet(amountMinor: number): string {
   return `+${formatRupiah(amountMinor)}`;
 }
 
+const compactNumber = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+
+/** Format ringkas untuk label sumbu grafik: Rp500 rb, Rp1,5 jt, Rp1 M, Rp1 T. */
+export function formatCompactRupiah(amountMinor: number): string {
+  if (!Number.isFinite(amountMinor)) return 'Rp0';
+  const sign = amountMinor < 0 ? '-' : '';
+  const abs = Math.abs(amountMinor);
+  if (abs >= 1_000_000_000_000) return `${sign}Rp${compactNumber.format(abs / 1_000_000_000_000)} T`;
+  if (abs >= 1_000_000_000) return `${sign}Rp${compactNumber.format(abs / 1_000_000_000)} M`;
+  if (abs >= 1_000_000) return `${sign}Rp${compactNumber.format(abs / 1_000_000)} jt`;
+  if (abs >= 1_000) return `${sign}Rp${compactNumber.format(abs / 1_000)} rb`;
+  return `${sign}Rp${idr.format(abs)}`;
+}
+
 export function todayLong(): string {
   return formatDateLong(new Date());
 }
