@@ -528,3 +528,71 @@ M5 (Authentication UI & Final QA) tetap pending approval:
 - Regression native UI menyeluruh.
 - Firebase Authentication produksi dan Google Sign-In tetap tidak diimplementasikan pada Phase 6A.
 - Menunggu persetujuan M4C sebelum dimulai.
+
+## 18. Anti-Slop Delivery Gate (UI M4C)
+
+Mode: `during` (global preference). Design Read: layar Anggaran dan Laporan untuk aplikasi keuangan pelajar native, mengikuti `design.md` dan layout M4B yang sudah disetujui, dial `ENERGY 2 / RHYTHM 2 / MOTION 1` (bukan redesign).
+
+### Block 1 - Hard Gate (semua bukan yes)
+
+- R-02 Copywriting: PASS - tidak ada karakter em dash pada file M4C baru; teks memakai hyphen/en dash yang sudah dipakai aplikasi, bahasa Indonesia.
+- R-03 Mobile responsiveness: PASS (static) - `ScreenContainer` ScrollView, kolom grafik `flex: 1` + `minWidth: 0`, `AppText` tanpa `numberOfLines`, touch target `IconButton` 48 dan `AppButton` 52; runtime HP = WAITING USER VERIFICATION (bagian 14).
+- R-17 Data & numbers: PASS - tidak ada statistik tanpa sumber; hanya angka transaksi aktual dari store/shared selector.
+- R-18 Testimonials: PASS - tidak ada testimoni atau avatar fiktif.
+- R-23 Visual assets: PASS - tidak membuat logo/avatar/foto/statistik karangan; fixture development berlabel Contoh dan hanya dimuat lewat Pengaturan.
+- R-24 Navigation: PASS - semua tombol menuju route nyata (`/budget`, `/budgetForm`, `/report`, `/money`, `/new/transaction`) yang terdaftar di `_layout.tsx`.
+- R-25 Color contrast: PASS (static) - seluruh warna memakai token `themeColors` yang sudah diverifikasi di `design.md` bagian 4.4; tidak ada hex hardcoded baru; status memakai teks + warna.
+- R-26 Interactive elements: PASS - tidak ada tombol mati; setiap aksi memiliki handler nyata; tombol disabled saat `saving`; tidak ada placeholder button.
+- R-27 UI states: PASS - empty state (belum ada anggaran, belum ada pengeluaran, periode kosong), loading/saving (root `LoadingState`, tombol loading, `StoreStatusBanner`), error (`ErrorState`/`StoreStatusBanner`), dirty exit, retry.
+- R-28 FAQ: PASS (N/A) - tidak ada FAQ yang ditambahkan.
+- R-32 Keyboard accessibility: PASS (static/automated) - kontrol native RN, `IconButton`/`AppButton` berlabel, `BackHandler` untuk dirty form, `ProgressBar` memiliki role/value; tidak ada `outline: none`.
+- R-33 No file/CSS patching via script: PASS - seluruh perubahan ditulis langsung pada source; tidak ada script patch yang tersisa di repo.
+- R-34 Every theme works: PASS (static) - semua komponen baru memakai `useTheme()` token light/dark/system; tidak ada warna hardcoded.
+- R-35 Verify before deliver: PASS untuk automated/static - web 69/69, mobile 113/113, smoke 14/14, tsc 0, expo-doctor 20/20, expo export android 0, dev bundle HTTP 200; click-through fisik = WAITING USER VERIFICATION (bagian 14).
+- R-36 No fabricated claims: PASS - tidak ada klaim keamanan/kompatibilitas/statistik karangan; laporan membedakan automated, static, dan manual.
+- R-37 Design direction: PASS - `design.md` tersedia; layout M4B dipertahankan; tidak ada redesign; tidak ada fallback steril.
+- R-38 Real content or honest placeholder: PASS - belum ada laporan/grafik hardcoded; semua data dari transaksi aktual; fixture hanya development.
+- R-39 Semantics & affordances: PASS - `AppButton`/`Pressable` native, label aksesibilitas pada kontrol ikon/progress/baris kategori/grafik, tidak ada ARIA yang bertentangan, motion tidak ditambahkan; N/A untuk elemen HTML (`lang`, `title`, landmark, `user-scalable`) karena target React Native.
+- R-40 Performance mechanisms: PASS (N/A untuk media) - tidak ada `<img>`, `<video>`, `<iframe>`, third-party script, atau klaim skor Lighthouse/Web Vitals pada UI M4C.
+
+### Block 2 - Purpose-Gate (teknik + alasan tertulis)
+
+- R-01 Color/gradients: PASS - tidak ada gradient/glow baru; bar pemasukan memakai `colors.success`, pengeluaran `colors.primary`, overbudget `colors.danger` dengan label teks; alasan: membedakan seri dan status dengan token kontras.
+- R-04 Icons: PASS - tidak ada ikon dekoratif baru; tidak memakai sparkle/star/magic/lightning/diamond/robot/orb.
+- R-06 Typography: PASS - memakai skala `typography` existing (default sistem), tanpa monospace besar/uppercase tracking.
+- R-07 Background: PASS - latar polos `colors.background`/`surface`, tanpa grid/dot/blueprint.
+- R-08 Button arrows: PASS - tombol M4C berlabel teks tanpa panah dekoratif.
+- R-09 Badges: PASS - `StatusTag` hanya untuk status fungsional (status anggaran, Contoh, arsip), bukan badge "AI Powered"/dekoratif; tanpa glow.
+- R-10 Glassmorphism: PASS - tidak dipakai.
+- R-12 Shadow: PASS - tidak menambah shadow/elevasi; `AppCard` default elevation none.
+- R-13 Glow: PASS - tidak dipakai.
+- R-14 Feature cards: PASS - tidak ada grid kartu fitur identik; kartu adalah bagian data dengan hierarki berbeda (ringkasan, anggaran, grafik, breakdown).
+- R-19 Animations: PASS - tidak ada animasi baru; hanya state pressed/selected native, sesuai MOTION 1.
+- R-22 Illustrations: PASS - tidak ada ilustrasi generik/3D blob.
+
+### Block 3 - Liveliness (semua yes)
+
+- Dials explicit: YES - ENERGY 2 / RHYTHM 2 / MOTION 1, mengikuti aplikasi existing dan bukan redesign.
+- Konsisten dengan dial: YES - halaman Anggaran dan Laporan memiliki blok berbeda (selector, ringkasan, progress, grafik, breakdown) dengan ritme seragam sesuai komponen design system.
+- Focal point per screen: YES - periode + ringkasan anggaran/laporan menjadi fokus utama; aksi berada di bawah data.
+- Whitespace struktural: YES - jarak antar seksi memakai `spacing` dan `ScreenContainer` `gap: 16`, bukan ruang sisa acak.
+- Satu aksen yang disengaja: YES - aksen `primary` untuk aksi/progress, `success` hanya untuk pemasukan, `danger` hanya untuk error/overbudget.
+- Identity motif: YES - header datar + kartu `AppCard` + angka Rupiah tabular + label status teks, konsisten dengan M4A/M4B.
+- Design Read dinyatakan sebelum implementasi: YES - mengikuti `design.md` dan layout M4B yang sudah user-approved; hasil tersalin di atas.
+
+### Block 4 - Craftsmanship & Quality Locks (semua bukan yes)
+
+- C-1 Intentionality: PASS - alasan setiap keputusan ada di laporan bagian 7-10 dan audit bagian 15 (tanpa dependency chart karena kebutuhan batang sederhana, bucket mingguan karena layar bulanan, status hanya faktual karena PRD tidak punya ambang 80%).
+- C-2 Functional completeness: PASS - semua kontrol/aksi berfungsi atau disabled saat saving; tidak ada tombol placeholder.
+- C-3 Content-driven composition: PASS - setiap bagian menjawab kebutuhan PRD BUD/REP (batas, terpakai, sisa/kelebihan, ringkasan, breakdown, grafik).
+- C-4 Resilience: PASS (static/automated) - empty/no budget/zero expense/tepat 100%/overbudget/error/saving/dirty exit/retry; tema token; keyboard-aware.
+- C-5 Evidence over claims: PASS - angka dari transaksi aktual; tidak ada testimoni/statistik fiktif.
+- R-05 Layout & page structure: PASS - tidak memakai template hero+cards, "How It Works" 3 langkah, pricing 3 kolom, bento, terminal palsu; struktur mengikuti inventaris layar keuangan existing.
+- R-11 Border radius: PASS - memakai token radius existing (`card`, `input`, `tag`, `full` hanya untuk progress/ikon); tidak semua elemen pill.
+- R-15 CTA: PASS - "Atur anggaran", "Edit anggaran", "Kelola anggaran", "Catat transaksi", "Laporan bulanan", bukan CTA generik.
+- R-16 Copywriting: PASS - tidak ada buzzword "AI Powered"/"Seamless"/"Revolutionary"/"Cutting Edge" dll.; teks spesifik dan operasional.
+- R-20 Visual identity: PASS - identitas ManxTask (light putih-biru, dark navy, header datar, `AppCard`) dipertahankan.
+- R-21 Dark mode: PASS (static) - `useTheme` + token light/dark untuk semua komponen baru; `ThemeSwitcher` existing tetap system/light/dark.
+- R-29 Color palette: PASS - hanya memakai token palette existing; tidak ada penambahan warna non-token.
+- R-30 No clone of popular products: PASS - mengikuti design system ManxTask, bukan meniru Linear/Vercel/Stripe/Notion.
+- R-31 Every decision has a reason: PASS - alasan satu baris untuk setiap keputusan utama tercatat di laporan bagian 7-10 dan audit bagian 15.
