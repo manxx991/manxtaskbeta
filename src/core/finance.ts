@@ -247,6 +247,8 @@ export function monthlySummary(
 export interface ExpenseCategoryBreakdownItem {
   categoryId: string;
   name: string;
+  /** True bila kategori sudah diarsipkan; transaksi historis tetap ditampilkan. */
+  archived: boolean;
   total: number;
   /** Persentase terhadap total pengeluaran periode, dua desimal; 0 bila total 0. */
   percent: number;
@@ -263,12 +265,18 @@ export function expenseCategoryBreakdown(
 ): ExpenseCategoryBreakdownItem[] {
   const rows = expenseByCategory(state, yearMonth, uid);
   const total = sumByType(transactionsOfMonth(state, yearMonth, uid), 'expense');
-  return rows.map((row) => ({
-    categoryId: row.categoryId,
-    name: categoryName(state, row.categoryId, uid),
-    total: row.total,
-    percent: total > 0 ? Math.round((row.total / total) * 10000) / 100 : 0,
-  }));
+  return rows.map((row) => {
+    const category = alive(state.categories).find(
+      (c) => c.id === row.categoryId && (uid === null || c.ownerUid === uid),
+    );
+    return {
+      categoryId: row.categoryId,
+      name: category?.name ?? 'Tanpa kategori',
+      archived: Boolean(category?.archivedAt),
+      total: row.total,
+      percent: total > 0 ? Math.round((row.total / total) * 10000) / 100 : 0,
+    };
+  });
 }
 
 export interface WeeklyTrendBucket {

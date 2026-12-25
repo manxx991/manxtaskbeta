@@ -77,6 +77,12 @@ export function formatPercent(value: number): string {
   return `${value.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
 }
 
+/** Selisih bersih bertanda: +Rp350.000, -Rp50.000, +Rp0. */
+export function formatNet(amountMinor: number): string {
+  if (amountMinor < 0) return `-${formatRupiah(Math.abs(amountMinor))}`;
+  return `+${formatRupiah(amountMinor)}`;
+}
+
 export function todayLong(): string {
   return formatDateLong(new Date());
 }

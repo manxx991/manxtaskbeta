@@ -542,10 +542,10 @@ test('selectors analytics owner-scoped: dua akun tidak saling bocor', () => {
   assert.deepEqual(expenseByCategory(raw, YM, UID_A), [{ categoryId: 'cat-a', total: 20_000 }]);
   assert.deepEqual(expenseByCategory(raw, YM, UID_B), [{ categoryId: 'cat-b', total: 400_000 }]);
   assert.deepEqual(expenseCategoryBreakdown(raw, YM, UID_A), [
-    { categoryId: 'cat-a', name: 'Makan A', total: 20_000, percent: 100 },
+    { categoryId: 'cat-a', name: 'Makan A', archived: false, total: 20_000, percent: 100 },
   ]);
   assert.deepEqual(expenseCategoryBreakdown(raw, YM, UID_B), [
-    { categoryId: 'cat-b', name: 'Makan B', total: 400_000, percent: 100 },
+    { categoryId: 'cat-b', name: 'Makan B', archived: false, total: 400_000, percent: 100 },
   ]);
 
   const trendA = weeklyTrendOfMonth(raw, YM, UID_A);
