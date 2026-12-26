@@ -272,7 +272,8 @@ export function createDevice({ serial: requestedSerial } = {}) {
     },
 
     logcatSince(time, pid) {
-      const pidArg = pid ? ` --pid=${pid}` : '';
+      if (!pid) return '';
+      const pidArg = ` --pid=${pid}`;
       return device.shell(`logcat -d -T '${time}'${pidArg}`, {
         allowFailure: true,
         timeout: 60000,

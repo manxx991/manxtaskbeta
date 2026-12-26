@@ -57,6 +57,7 @@ import {
   waitForNodes,
 } from '../adb/actions.mjs';
 import { captureLogcat } from '../adb/logs.mjs';
+import { resetAppToBeranda } from '../adb/appSession.mjs';
 
 const EXPO_URL = process.env.EXPO_URL || DEFAULT_EXPO_URL;
 const ARG_SUITE = process.argv.find((arg) => arg.startsWith('--suite='))?.split('=')[1];
@@ -193,11 +194,7 @@ function checkNoOverflow(checks, id, name, snapshots, screenWidth, evidence = []
 }
 
 async function resetApp(device) {
-  device.forceStopExpo();
-  await sleep(1500);
-  device.launchExpo(EXPO_URL);
-  await waitFor(device, { desc: 'Beranda' }, { timeout: 90000, label: 'Beranda setelah reset' });
-  await sleep(800);
+  await resetAppToBeranda(device, EXPO_URL);
 }
 
 async function loadFixtureViaUi(device, evidence) {

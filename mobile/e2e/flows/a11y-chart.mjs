@@ -45,6 +45,7 @@ import {
   waitForNodes,
 } from '../adb/actions.mjs';
 import { captureLogcat } from '../adb/logs.mjs';
+import { resetAppToBeranda } from '../adb/appSession.mjs';
 
 const EXPO_URL = process.env.EXPO_URL || DEFAULT_EXPO_URL;
 const ARG_CASE = process.argv.find((arg) => arg.startsWith('--case='))?.split('=')[1];
@@ -241,28 +242,7 @@ function checkNoOverflow(checks, id, name, snapshots, screenWidth, evidence = []
 }
 
 async function resetApp(device) {
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    device.forceStopExpo();
-    await sleep(1800);
-    device.launchExpo(EXPO_URL);
-    try {
-      await waitFor(device, { desc: 'Beranda' }, { timeout: 90000, label: 'Beranda setelah reset' });
-      await sleep(1000);
-      const strings = stringsOfNodes(device.dumpHierarchy().nodes);
-      const broken = strings.some(
-        (value) => value.includes('Something went wrong') || value.includes('[runtime not ready]'),
-      );
-      if (broken) {
-        console.log(`[resetApp] layar error terdeteksi pada percobaan ${attempt}, ulangi`);
-        continue;
-      }
-      await sleep(300);
-      return;
-    } catch (error) {
-      console.log(`[resetApp] gagal memuat pada percobaan ${attempt}: ${error.message}`);
-    }
-  }
-  throw new Error('resetApp gagal setelah 3 percobaan (Expo Go tidak kembali ke Beranda)');
+  await resetAppToBeranda(device, EXPO_URL);
 }
 
 async function loadFixtureViaUi(device, evidence) {

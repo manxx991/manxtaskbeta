@@ -30,6 +30,7 @@ import {
   tapSelector,
   waitFor,
 } from '../adb/actions.mjs';
+import { ensureDevelopmentLogin } from '../adb/appSession.mjs';
 import { captureLogcat } from '../adb/logs.mjs';
 
 const EXPO_URL = process.env.EXPO_URL || DEFAULT_EXPO_URL;
@@ -80,6 +81,7 @@ async function main() {
   await sleep(1500);
   const launchOutput = device.launchExpo(EXPO_URL);
   const launchOk = /Status:\s*ok/.test(launchOutput);
+  const loginResult = await ensureDevelopmentLogin(device);
   await waitFor(device, { text: 'Ringkasan keuangan' }, { timeout: 90000, label: 'Beranda ManxTask' });
   checks.check(
     'POC-02',
@@ -87,7 +89,7 @@ async function main() {
     { expected: `Launch exp://192.168.18.21:8081 berhasil dan Beranda tampil` },
     () => ({
       pass: launchOk,
-      actual: `am start output: ${launchOutput.trim().replace(/\r?\n/g, ' | ')}`,
+      actual: `am start output: ${launchOutput.trim().replace(/\r?\n/g, ' | ')} | auth: ${loginResult.alreadySignedIn ? 'sudah masuk' : 'login akun development'}`,
     }),
   );
 

@@ -105,12 +105,14 @@ mobile/e2e/
     actions.mjs      # waitFor, scroll, tapSelector, typeText, clearText, hideKeyboard, bringIntoView,
                       #   collectScroll, scrollToTop, snapshotHasOrdered
     assertions.mjs   # check list dengan status PASS / FAIL / NOT VERIFIED + kind
-    evidence.mjs     # evidence run-scoped: runs/<runId>/{screenshots,hierarchy,logs}, reports/
+    evidence.mjs     # evidence run-scoped: runs/<deviceType>/<runId>/{screenshots,hierarchy,logs}, reports/
     logs.mjs         # deteksi error runtime app-scoped dari logcat (--pid Expo Go)
+    appSession.mjs   # resetAppToBeranda + ensureDevelopmentLogin (login akun development in-memory)
   flows/
-    smoke.mjs        # Proof of Concept: deep link, Beranda, Pengaturan, Chart Probe, testID, logcat
+    smoke.mjs        # Proof of Concept: deep link, login, Beranda, Pengaturan, Chart Probe, testID, logcat
     m4c-chart.mjs    # M4C.2: 13 pending QA, theme, archive, rename, font, many, long, density
     a11y-chart.mjs   # M4C.3: kombinasi font scale, 450/360 dp, light/dark, Rp400.000, nominal maksimum, empty
+    auth.mjs         # M5: login/register/forgot/session guard/logout/account isolation/light/font scaling
   README.md
 ```
 
@@ -121,15 +123,19 @@ evidence tidak saling menimpa:
 
 ```text
 .scratch/adb-qa/
-  runs/<runId>/
-    screenshots/*.png
-    hierarchy/*.xml
-    logs/*.txt
+  runs/<deviceType>/
+    <runId>/
+      screenshots/*.png
+      hierarchy/*.xml
+      logs/*.txt
   reports/
     smoke-<runId>.json
     m4c-chart-<suite>-<runId>.json
     a11y-chart-<case>-<runId>.json
+    auth-<part>-<runId>.json
 ```
+
+`deviceType` adalah `emulator` atau `physical`. Evidence emulator dan physical tidak dicampur.
 
 Evidence lama dari phase M4C.2 sebelum M4C.3 dipertahankan di
 `.scratch/adb-qa/{screenshots,hierarchy,logs,reports}` (flat) sebagai bukti "sebelum".
@@ -271,8 +277,26 @@ berjalan setelah fixture dimuat, lalu memeriksa laporan bulan berjalan.
 node mobile/e2e/flows/smoke.mjs --serial=127.0.0.1:16384
 node mobile/e2e/flows/m4c-chart.mjs --suite=fixture --serial=127.0.0.1:16384
 node mobile/e2e/flows/a11y-chart.mjs --case=w360f200 --serial=127.0.0.1:16384
+node mobile/e2e/flows/auth.mjs --part=core --serial=127.0.0.1:16384
+node mobile/e2e/flows/auth.mjs --part=branding --serial=127.0.0.1:16384
 # atau: ANDROID_SERIAL=127.0.0.1:16384 node mobile/e2e/flows/smoke.mjs
 ```
+
+Authentication E2E M5 (`auth.mjs`) mencakup:
+- initial auth state (belum login; development auth tidak auto-restore),
+- validasi login/register/lupa kata sandi,
+- toggle tampil/sembunyikan kata sandi,
+- error kredensial salah,
+- login akun development (`dev@manxtask.local`) -> Beranda,
+- protected deep link diarahkan ke login,
+- logout confirmation (Batal/Keluar),
+- account isolation (akun baru tidak melihat data dev, login dev kembali melihat data dev),
+- session expired state + dismiss,
+- reset password hanya mencatat permintaan (email belum dikirim),
+- light mode + font scaling 1.3/1.6/2.0 pada layar login,
+- logo rendering/aspect ratio dan 0 runtime error.
+
+Semua flow memakai `resetAppToBeranda` yang memulai Expo Go tanpa sesi lalu login akun development via testID. Akun development berada di `mobile/src/platform/memoryAuth.ts` (hanya development, bukan production authentication).
 
 ## Disconnect dan revoke setelah QA
 
