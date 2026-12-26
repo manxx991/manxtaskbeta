@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { View } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { formatRupiah } from '@manxtask/core/format';
 import { useTheme } from '@/theme';
 import { AppCard } from './AppCard';
@@ -10,13 +10,14 @@ export interface WalletBalanceCardProps {
   label: string;
   amountMinor: number;
   iconName: ComponentProps<typeof Ionicons>['name'];
+  style?: StyleProp<ViewStyle>;
 }
 
 /** One wallet (Cash or Cashless) balance card. Value comes from shared walletBalances(). */
-export function WalletBalanceCard({ label, amountMinor, iconName }: WalletBalanceCardProps) {
+export function WalletBalanceCard({ label, amountMinor, iconName, style }: WalletBalanceCardProps) {
   const { colors, spacing } = useTheme();
   return (
-    <AppCard padded style={{ flex: 1 }}>
+    <AppCard padded style={style}>
       <View style={{ gap: spacing[2] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
           <View

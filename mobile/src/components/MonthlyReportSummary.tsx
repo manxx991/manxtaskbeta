@@ -8,6 +8,7 @@ import {
   monthLabel,
 } from '@manxtask/core/format';
 import { useTheme } from '@/theme';
+import { useResponsiveLayout } from '@/theme/responsive';
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
 
@@ -27,22 +28,30 @@ function SummaryRow({
   tone?: 'default' | 'success' | 'danger';
 }) {
   const { spacing } = useTheme();
+  const { compact } = useResponsiveLayout();
   return (
     <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        gap: spacing[3],
-      }}
+      style={
+        compact
+          ? { gap: 2 }
+          : {
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: spacing[3],
+            }
+      }
     >
-      <AppText variant="bodySm" color="secondary" style={{ flexShrink: 1 }}>
+      <AppText variant="bodySm" color="secondary" style={compact ? undefined : { flexShrink: 1 }}>
         {label}
       </AppText>
       <AppText
         variant="titleMd"
         color={tone}
-        style={{ flexShrink: 1, textAlign: 'right' }}
+        numberOfLines={compact ? 1 : undefined}
+        adjustsFontSizeToFit={compact}
+        minimumFontScale={compact ? 0.85 : undefined}
+        style={compact ? undefined : { flexShrink: 0, textAlign: 'right' }}
       >
         {value}
       </AppText>

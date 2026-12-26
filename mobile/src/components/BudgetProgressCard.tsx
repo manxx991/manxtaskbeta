@@ -4,6 +4,7 @@ import type { BudgetProgress, BudgetUsage } from '@manxtask/core/finance';
 import { formatPercent, formatRupiah, monthLabel } from '@manxtask/core/format';
 import { budgetStatus } from '@/features/finance/budgetState';
 import { useTheme } from '@/theme';
+import { useResponsiveLayout } from '@/theme/responsive';
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
 import { ProgressBar } from './ProgressBar';
@@ -27,22 +28,27 @@ function AmountRow({
   tone?: 'default' | 'danger';
 }) {
   const { spacing } = useTheme();
+  const { compact } = useResponsiveLayout();
   return (
     <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        justifyContent: 'space-between',
-        gap: spacing[2],
-      }}
+      style={
+        compact
+          ? { gap: 2 }
+          : {
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: spacing[2],
+            }
+      }
     >
-      <AppText variant="bodySm" color="secondary" style={{ flexShrink: 1 }}>
+      <AppText variant="bodySm" color="secondary" style={compact ? undefined : { flexShrink: 1 }}>
         {label}
       </AppText>
       <AppText
         variant="labelMd"
         color={tone === 'danger' ? 'danger' : 'default'}
-        style={{ flexShrink: 1, textAlign: 'right' }}
+        style={compact ? undefined : { flexShrink: 0, textAlign: 'right' }}
       >
         {value}
       </AppText>
@@ -57,6 +63,7 @@ function AmountRow({
  */
 export function BudgetProgressCard({ period, usage, progress, action }: BudgetProgressCardProps) {
   const { spacing } = useTheme();
+  const { compact } = useResponsiveLayout();
   const status = budgetStatus(usage);
   const periodLabel = monthLabel(period);
 
@@ -81,13 +88,17 @@ export function BudgetProgressCard({ period, usage, progress, action }: BudgetPr
         {usage && progress ? (
           <>
             <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'flex-end',
-                justifyContent: 'space-between',
-                gap: spacing[2],
-                flexWrap: 'wrap',
-              }}
+              style={
+                compact
+                  ? { gap: 2 }
+                  : {
+                      flexDirection: 'row',
+                      alignItems: 'flex-end',
+                      justifyContent: 'space-between',
+                      gap: spacing[2],
+                      flexWrap: 'wrap',
+                    }
+              }
             >
               <View style={{ gap: 2 }}>
                 <AppText variant="labelSm" color="muted">

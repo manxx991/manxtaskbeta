@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { formatPercent, formatRupiah } from '@manxtask/core/format';
 import { useTheme } from '@/theme';
+import { useResponsiveLayout } from '@/theme/responsive';
 import { AppText } from './AppText';
 
 export interface CategoryBreakdownRowProps {
@@ -24,6 +25,7 @@ export function CategoryBreakdownRow({
   color,
 }: CategoryBreakdownRowProps) {
   const { spacing, radius } = useTheme();
+  const { compact } = useResponsiveLayout();
   const displayName = archived ? `${name} (diarsipkan)` : name;
   return (
     <View
@@ -45,21 +47,28 @@ export function CategoryBreakdownRow({
         }}
       />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: spacing[2],
-          }}
-        >
-          <AppText variant="bodyMd" style={{ flexShrink: 1 }}>
-            {displayName}
-          </AppText>
-          <AppText variant="labelMd" style={{ flexShrink: 1, textAlign: 'right' }}>
-            {formatRupiah(total)}
-          </AppText>
-        </View>
+        {compact ? (
+          <>
+            <AppText variant="bodyMd">{displayName}</AppText>
+            <AppText variant="labelMd">{formatRupiah(total)}</AppText>
+          </>
+        ) : (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: spacing[2],
+            }}
+          >
+            <AppText variant="bodyMd" style={{ flexShrink: 1 }}>
+              {displayName}
+            </AppText>
+            <AppText variant="labelMd" style={{ flexShrink: 0, textAlign: 'right' }}>
+              {formatRupiah(total)}
+            </AppText>
+          </View>
+        )}
         <AppText variant="labelSm" color="secondary">
           {formatPercent(percent)} dari total pengeluaran
         </AppText>

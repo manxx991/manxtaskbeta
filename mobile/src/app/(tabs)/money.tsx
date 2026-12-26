@@ -18,6 +18,7 @@ import {
 import { buildHistoryItems } from '@/features/finance/financeState';
 import { useNativeStore, useNow } from '@/store/NativeStoreProvider';
 import { useTheme } from '@/theme';
+import { useResponsiveLayout } from '@/theme/responsive';
 import {
   balanceOf,
   budgetProgress,
@@ -39,6 +40,7 @@ export default function MoneyScreen() {
   const now = useNow(60_000);
   const { state, uid } = useNativeStore();
   const { spacing } = useTheme();
+  const { compact } = useResponsiveLayout();
 
   const currentMonth = monthKey(now);
   const [period, setPeriod] = useState(currentMonth);
@@ -92,12 +94,18 @@ export default function MoneyScreen() {
         <AppText variant="labelMd" color="secondary">
           Saldo dompet
         </AppText>
-        <View style={{ flexDirection: 'row', gap: spacing[3] }}>
-          <WalletBalanceCard label="Cash" amountMinor={wallets.cash} iconName="cash-outline" />
+        <View style={{ flexDirection: compact ? 'column' : 'row', gap: spacing[3] }}>
+          <WalletBalanceCard
+            label="Cash"
+            amountMinor={wallets.cash}
+            iconName="cash-outline"
+            style={compact ? undefined : { flex: 1 }}
+          />
           <WalletBalanceCard
             label="Cashless"
             amountMinor={wallets.cashless}
             iconName="card-outline"
+            style={compact ? undefined : { flex: 1 }}
           />
         </View>
       </View>

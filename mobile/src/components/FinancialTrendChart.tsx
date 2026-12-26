@@ -45,6 +45,7 @@ function LegendItem({ color, label }: { color: string; label: string }) {
 
 const CHART_HEIGHT = 140;
 const Y_AXIS_WIDTH = 68;
+const Y_AXIS_WIDTH_LARGE_FONT = 112;
 const Y_AXIS_STEPS = 4;
 const Y_AXIS_STEPS_LARGE_FONT = 2;
 
@@ -64,6 +65,19 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
     axisMax,
     fontScale > 1 ? Y_AXIS_STEPS_LARGE_FONT : Y_AXIS_STEPS,
   );
+  const largeFont = fontScale > 1.05;
+  const yAxisWidth = largeFont ? Y_AXIS_WIDTH_LARGE_FONT : Y_AXIS_WIDTH;
+  // Saat teks besar, kurangi kepadatan label sumbu X: tampilkan 3 label tersebar
+  // (atau 2 bila area plot sempit). Daftar nominal mingguan tetap lengkap di bawah grafik.
+  const xLabelIndices = !largeFont
+    ? buckets.map((_, index) => index)
+    : Array.from(
+        new Set(
+          plotWidth > 0 && plotWidth < 240
+            ? [0, buckets.length - 1]
+            : [0, Math.floor((buckets.length - 1) / 2), buckets.length - 1],
+        ),
+      );
   const totalIncome = buckets.reduce((acc, bucket) => acc + safeNonNegative(bucket.income), 0);
   const totalExpense = buckets.reduce((acc, bucket) => acc + safeNonNegative(bucket.expense), 0);
   const periodLabel = monthLabel(period);
@@ -93,7 +107,7 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
             <View style={{ flexDirection: 'row', gap: spacing[2] }}>
               <View
                 style={{
-                  width: Y_AXIS_WIDTH,
+                  width: yAxisWidth,
                   height: CHART_HEIGHT,
                   justifyContent: 'space-between',
                   alignItems: 'flex-end',
@@ -198,18 +212,51 @@ export function FinancialTrendChart({ period, buckets }: FinancialTrendChartProp
                   </View>
                 </View>
 
-                <View style={{ flexDirection: 'row', marginTop: spacing[1] }}>
-                  {buckets.map((bucket) => (
-                    <View
-                      key={`label-${bucket.key}`}
-                      style={{ flex: 1, minWidth: 0, alignItems: 'center' }}
-                    >
-                      <AppText variant="labelSm" color="muted" align="center">
-                        {weekAxisLabel(bucket)}
-                      </AppText>
-                    </View>
-                  ))}
-                </View>
+                {largeFont ? (
+                  <View style={{ flexDirection: 'row', marginTop: spacing[1] }}>
+                    {xLabelIndices.map((bucketIndex, position) => {
+                      const bucket = buckets[bucketIndex];
+                      if (!bucket) return null;
+                      const isFirst = position === 0;
+                      const isLast = position === xLabelIndices.length - 1;
+                      return (
+                        <View
+                          key={`label-${bucket.key}`}
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            alignItems: isFirst
+                              ? 'flex-start'
+                              : isLast
+                                ? 'flex-end'
+                                : 'center',
+                          }}
+                        >
+                          <AppText
+                            variant="labelSm"
+                            color="muted"
+                            align={isFirst ? 'left' : isLast ? 'right' : 'center'}
+                          >
+                            {weekAxisLabel(bucket)}
+                          </AppText>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: 'row', marginTop: spacing[1] }}>
+                    {buckets.map((bucket) => (
+                      <View
+                        key={`label-${bucket.key}`}
+                        style={{ flex: 1, minWidth: 0, alignItems: 'center' }}
+                      >
+                        <AppText variant="labelSm" color="muted" align="center">
+                          {weekAxisLabel(bucket)}
+                        </AppText>
+                      </View>
+                    ))}
+                  </View>
+                )}
                 <AppText variant="labelSm" color="muted" style={{ marginTop: spacing[1] }}>
                   Tanggal dalam {periodLabel} (per minggu)
                 </AppText>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import type { ExpenseCategoryBreakdownItem } from '@manxtask/core/finance';
 import { formatPercent, formatRupiah, monthLabel } from '@manxtask/core/format';
@@ -10,6 +10,7 @@ import {
   donutSegments,
 } from '@/features/finance/analyticsState';
 import { useTheme } from '@/theme';
+import { useResponsiveLayout } from '@/theme/responsive';
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
 import { CategoryBreakdownRow } from './CategoryBreakdownRow';
@@ -41,6 +42,8 @@ export function CategoryBreakdownChart({
   action,
 }: CategoryBreakdownChartProps) {
   const { colors, spacing } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const { compact } = useResponsiveLayout();
   const periodLabel = monthLabel(period);
   const [donutWidth, setDonutWidth] = useState(0);
   const segments = donutSegments(
@@ -137,13 +140,25 @@ export function CategoryBreakdownChart({
                     bottom: 0,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    paddingHorizontal: 36,
+                    paddingHorizontal: fontScale > 1.05 ? 8 : 36,
                   }}
                 >
-                  <AppText variant="labelSm" color="muted" align="center">
+                  <AppText
+                    variant="labelSm"
+                    color="muted"
+                    align="center"
+                    style={{ maxWidth: 146 }}
+                  >
                     Total pengeluaran
                   </AppText>
-                  <AppText variant="labelMd" align="center">
+                  <AppText
+                    variant="labelMd"
+                    align="center"
+                    numberOfLines={fontScale > 1.05 ? 1 : undefined}
+                    adjustsFontSizeToFit={fontScale > 1.05}
+                    minimumFontScale={fontScale > 1.05 ? 0.85 : undefined}
+                    style={{ maxWidth: 146 }}
+                  >
                     {formatRupiah(totalExpense)}
                   </AppText>
                 </View>
@@ -172,17 +187,21 @@ export function CategoryBreakdownChart({
 
             <View style={{ height: 1, backgroundColor: colors.borderSubtle }} />
             <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                gap: spacing[2],
-              }}
+              style={
+                compact
+                  ? { gap: 2 }
+                  : {
+                      flexDirection: 'row',
+                      alignItems: 'flex-start',
+                      justifyContent: 'space-between',
+                      gap: spacing[2],
+                    }
+              }
             >
-              <AppText variant="labelMd" color="secondary" style={{ flexShrink: 1 }}>
+              <AppText variant="labelMd" color="secondary" style={compact ? undefined : { flexShrink: 1 }}>
                 Total pengeluaran
               </AppText>
-              <AppText variant="labelMd" style={{ flexShrink: 1, textAlign: 'right' }}>
+              <AppText variant="labelMd" style={compact ? undefined : { flexShrink: 0, textAlign: 'right' }}>
                 {formatRupiah(totalExpense)}
               </AppText>
             </View>
