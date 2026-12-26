@@ -5,6 +5,7 @@ import {
   AppButton,
   AppCard,
   AppText,
+  BrandLogo,
   ErrorState,
   ScreenContainer,
   StatusTag,
@@ -30,6 +31,8 @@ export default function SettingsScreen() {
     removeDemo,
     notify,
     saving,
+    signOut,
+    simulateSessionExpiry,
     simulateNextSaveFailure,
     loadFinanceFixture,
     loadChartFixture,
@@ -43,6 +46,21 @@ export default function SettingsScreen() {
   const [chartFixtureBusy, setChartFixtureBusy] = useState(false);
 
   const name = user?.displayName ?? 'Pengguna';
+
+  const confirmLogout = () => {
+    Alert.alert(
+      'Keluar dari akun?',
+      'Anda akan kembali ke layar masuk. Data development tetap tersimpan di memori sampai aplikasi ditutup.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Keluar',
+          style: 'destructive',
+          onPress: () => void signOut(),
+        },
+      ],
+    );
+  };
 
   const runDemoAction = async (mode: 'seed' | 'remove') => {
     setDemoError(null);
@@ -137,28 +155,37 @@ export default function SettingsScreen() {
   return (
     <ScreenContainer title="Profil dan pengaturan" onBack={() => router.back()}>
       <AppCard>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
-          <View
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
-              backgroundColor: colors.primary,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <AppText variant="titleMd" color="onPrimary">
-              {initials(name)}
-            </AppText>
+        <View style={{ gap: spacing[3] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
+            <View
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 28,
+                backgroundColor: colors.primary,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <AppText variant="titleMd" color="onPrimary">
+                {initials(name)}
+              </AppText>
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <AppText variant="titleMd">{name}</AppText>
+              <AppText variant="bodySm" color="secondary">
+                {user?.email || 'Belum masuk'}
+              </AppText>
+              <StatusTag label="Akun pengembangan" tone="warning" />
+            </View>
           </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <AppText variant="titleMd">{name}</AppText>
-            <AppText variant="bodySm" color="secondary">
-              {user?.email || 'Belum masuk'}
-            </AppText>
-            <StatusTag label="Akun pengembangan" tone="warning" />
-          </View>
+          <AppButton
+            testID="logout-button"
+            label="Keluar"
+            variant="destructive"
+            fullWidth
+            onPress={confirmLogout}
+          />
         </View>
       </AppCard>
 
@@ -247,6 +274,10 @@ export default function SettingsScreen() {
             Data tidak persisten dan hilang saat aplikasi ditutup. Bukan mode offline persisten.
             SQLite belum diimplementasikan.
           </AppText>
+          <AppText variant="bodySm" color="secondary">
+            Sinkronisasi cloud: belum tersedia pada Phase 6A. Firebase Authentication production
+            dan Firestore belum diimplementasikan; data hanya tersimpan di memori perangkat ini.
+          </AppText>
           {saving ? (
             <AppText variant="bodySm" color="muted">
               Menyimpan perubahan…
@@ -332,12 +363,30 @@ export default function SettingsScreen() {
             fullWidth
             onPress={() => router.push('/smoke')}
           />
+          <AppButton
+            testID="simulate-session-expiry"
+            label="Simulasikan sesi berakhir (dev)"
+            variant="secondary"
+            fullWidth
+            onPress={() => void simulateSessionExpiry()}
+          />
         </AppCard>
       ) : null}
 
-      <AppText variant="labelSm" color="muted" align="center">
-        ManxTask 0.1.0 • Mode pengembangan lokal (memory)
-      </AppText>
+      <AppCard>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], flexWrap: 'wrap' }}>
+          <BrandLogo variant="mark" size="sm" accessibilityLabel="Logo ManxTask" />
+          <View style={{ flex: 1, minWidth: 160, gap: 2 }}>
+            <AppText variant="titleMd">ManxTask</AppText>
+            <AppText variant="bodySm" color="secondary">
+              Versi 0.1.0 • Mode pengembangan lokal (memory)
+            </AppText>
+            <AppText variant="labelSm" color="muted">
+              Monogram MT dan wordmark ManxTask.
+            </AppText>
+          </View>
+        </View>
+      </AppCard>
     </ScreenContainer>
   );
 }

@@ -40,6 +40,12 @@ export interface NativeStoreValue {
   /** true when the default in-memory development repository is active. */
   isDevelopmentMemory: boolean;
   hasDemoData: boolean;
+  /** True bila sesi hilang tanpa logout eksplisit (mis. sesi kedaluwarsa). */
+  sessionExpired: boolean;
+  dismissSessionExpired: () => void;
+  signOut: () => Promise<void>;
+  /** Development-only: mensimulasikan sesi berakhir (auth.signOut tanpa penanda logout). */
+  simulateSessionExpiry: () => Promise<void>;
   commit: (mutate: Mutate) => Promise<CommitResult>;
   update: (mutate: Mutate) => Promise<SaveOutcome>;
   retrySave: () => Promise<SaveOutcome>;
@@ -106,6 +112,9 @@ export function NativeStoreProvider({
   const savingCount = useRef(0);
   const [lastError, setLastError] = useState<string | null>(null);
   const [snackbar, setSnackbar] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const explicitLogoutRef = useRef(false);
+  const previousUidRef = useRef<string | null>(null);
   const queueRef = useRef<CommitQueue | null>(null);
 
   const publishRaw = useCallback((next: AppState) => {
@@ -123,6 +132,7 @@ export function NativeStoreProvider({
 
       const currentUid = signedIn?.uid ?? null;
       uidRef.current = currentUid;
+      previousUidRef.current = currentUid;
       setUid(currentUid);
 
       const queue = new CommitQueue({
@@ -157,6 +167,11 @@ export function NativeStoreProvider({
 
     const off = auth.onChange((signedIn) => {
       const nextUid = signedIn?.uid ?? null;
+      if (previousUidRef.current && !nextUid && !explicitLogoutRef.current) {
+        setSessionExpired(true);
+      }
+      if (nextUid) setSessionExpired(false);
+      previousUidRef.current = nextUid;
       uidRef.current = nextUid;
       setUid(nextUid);
       queueRef.current?.setSession(nextUid);
@@ -303,6 +318,23 @@ export function NativeStoreProvider({
     memoryRepository.failNextSave?.(1);
   }, [repository]);
 
+  const signOut = useCallback(async () => {
+    explicitLogoutRef.current = true;
+    try {
+      await auth.signOut();
+    } finally {
+      explicitLogoutRef.current = false;
+      setSessionExpired(false);
+    }
+  }, [auth]);
+
+  const simulateSessionExpiry = useCallback(async () => {
+    explicitLogoutRef.current = false;
+    await auth.signOut();
+  }, [auth]);
+
+  const dismissSessionExpired = useCallback(() => setSessionExpired(false), []);
+
   const state = useMemo(() => scopeState(raw, uid), [raw, uid]);
   const user = useMemo(() => activeUser(raw, uid), [raw, uid]);
   const hasDemoData = useMemo(() => (uid ? hasDemo(raw, uid) : false), [raw, uid]);
@@ -320,6 +352,10 @@ export function NativeStoreProvider({
       snackbar,
       isDevelopmentMemory,
       hasDemoData,
+      sessionExpired,
+      dismissSessionExpired,
+      signOut,
+      simulateSessionExpiry,
       commit: commitInternal,
       update,
       retrySave,
@@ -334,7 +370,7 @@ export function NativeStoreProvider({
       loadChartFixture: loadChartFixtureAction,
       simulateNextSaveFailure,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, commitInternal, update, retrySave, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, simulateNextSaveFailure],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, simulateNextSaveFailure],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;

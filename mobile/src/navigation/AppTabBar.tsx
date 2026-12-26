@@ -61,7 +61,14 @@ function TabItem({ tab }: { tab: TabDefinition }) {
         size={componentSize.icon}
         color={active ? colors.primary : colors.textMuted}
       />
-      <AppText variant="labelSm" color={active ? 'primary' : 'muted'}>
+      <AppText
+        variant="labelSm"
+        color={active ? 'primary' : 'muted'}
+        align="center"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
         {tab.label}
       </AppText>
     </Pressable>

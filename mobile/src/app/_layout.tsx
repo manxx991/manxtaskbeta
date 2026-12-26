@@ -1,9 +1,34 @@
-import { Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ErrorState, LoadingState, ScreenContainer, Snackbar } from '@/components';
+import { BrandLogo, ErrorState, LoadingState, ScreenContainer, Snackbar } from '@/components';
 import { NativeStoreProvider, useNativeStore } from '@/store/NativeStoreProvider';
 import { ThemeProvider, useTheme } from '@/theme';
+
+const AUTH_ROUTES = ['auth/login', 'auth/register', 'auth/forgot-password'] as const;
+const PROTECTED_ROUTES = [
+  '(tabs)',
+  'settings',
+  'taskDetail',
+  'classDetail',
+  'subjects',
+  'subjectForm',
+  'opening',
+  'transactions',
+  'transactionDetail',
+  'transfer',
+  'categories',
+  'categoryForm',
+  'budget',
+  'budgetForm',
+  'report',
+  'chartProbe',
+  'new/task',
+  'new/class',
+  'new/transaction',
+  'smoke',
+] as const;
 
 function ProductionGuard() {
   const { resolvedTheme } = useTheme();
@@ -20,20 +45,40 @@ function ProductionGuard() {
   );
 }
 
+function SessionLoadingScreen() {
+  const { resolvedTheme } = useTheme();
+  return (
+    <>
+      <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
+      <ScreenContainer scroll={false} storeStatus={false}>
+        <BrandLogo variant="full" size="md" accessibilityLabel="Logo ManxTask" />
+        <LoadingState label="Menyiapkan sesi…" />
+      </ScreenContainer>
+    </>
+  );
+}
+
 function RootNavigator() {
-  const { ready } = useNativeStore();
+  const { ready, uid } = useNativeStore();
   const { resolvedTheme, colors } = useTheme();
+  const segments = useSegments();
+  const router = useRouter();
   const statusBarStyle = resolvedTheme === 'dark' ? 'light' : 'dark';
+  const inAuthGroup = segments[0] === 'auth';
+
+  // Guard deklaratif tambahan selain Stack.Protected: pastikan deep link protected tidak
+  // pernah tampil saat belum login, dan layar auth tidak tampil saat sudah login.
+  useEffect(() => {
+    if (!ready) return;
+    if (!uid && !inAuthGroup) {
+      router.replace('/auth/login');
+    } else if (uid && inAuthGroup) {
+      router.replace('/');
+    }
+  }, [ready, uid, inAuthGroup, router]);
 
   if (!ready) {
-    return (
-      <>
-        <StatusBar style={statusBarStyle} />
-        <ScreenContainer scroll={false}>
-          <LoadingState label="Menyiapkan sesi pengembangan…" />
-        </ScreenContainer>
-      </>
-    );
+    return <SessionLoadingScreen />;
   }
 
   return (
@@ -45,26 +90,16 @@ function RootNavigator() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="settings" />
-        <Stack.Screen name="taskDetail" />
-        <Stack.Screen name="classDetail" />
-        <Stack.Screen name="subjects" />
-        <Stack.Screen name="subjectForm" />
-        <Stack.Screen name="opening" />
-        <Stack.Screen name="transactions" />
-        <Stack.Screen name="transactionDetail" />
-        <Stack.Screen name="transfer" />
-        <Stack.Screen name="categories" />
-        <Stack.Screen name="categoryForm" />
-        <Stack.Screen name="budget" />
-        <Stack.Screen name="budgetForm" />
-        <Stack.Screen name="report" />
-        <Stack.Screen name="chartProbe" />
-        <Stack.Screen name="new/task" />
-        <Stack.Screen name="new/class" />
-        <Stack.Screen name="new/transaction" />
-        <Stack.Screen name="smoke" />
+        <Stack.Protected guard={!uid}>
+          {AUTH_ROUTES.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
+        </Stack.Protected>
+        <Stack.Protected guard={Boolean(uid)}>
+          {PROTECTED_ROUTES.map((name) => (
+            <Stack.Screen key={name} name={name} />
+          ))}
+        </Stack.Protected>
       </Stack>
       <Snackbar />
     </>
