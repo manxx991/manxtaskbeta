@@ -1,0 +1,281 @@
+# Physical Android QA Automation (ADB + Expo Go)
+
+Runner ringan berbasis Node.js (modul bawaan, tanpa dependency npm tambahan) untuk
+mengotomatisasi physical Android QA ManxTask melalui **ADB Wireless** dan **Expo Go**.
+
+Perangkat QA utama saat ini: **MuMuPlayer** (`127.0.0.1:16384`, instance
+`MuMuPlayerGlobal-12.0-0`, Android 12/API 32, x86_64, 720x1280 px, density 320 = 360 dp,
+Expo Go 58.0.7). Redmi 10C (`192.168.18.10:41945`, Android 13) adalah historical physical
+Android evidence; pairing code tidak disimpan di mana pun.
+
+Semua evidence disimpan di `D:\ManxTask\.scratch\adb-qa` (folder `.scratch/` ada di
+`.gitignore`, sehingga screenshot/hierarchy/log tidak ikut ter-commit).
+
+## Kebutuhan
+
+- Windows + Node.js (dipakai: Node v24.21.0)
+- Android SDK Platform-Tools (`adb`) terpasang, contoh:
+  `winget install --id Google.PlatformTools --exact --accept-package-agreements --accept-source-agreements`
+- Perangkat target: MuMuPlayer instance `MuMuPlayerGlobal-12.0-0` di `127.0.0.1:16384`
+  (Android 12/API 32, x86_64) atau perangkat fisik Android dengan Expo Go SDK 58 dan
+  **Wireless debugging** aktif
+- Expo Go SDK 58 (`host.exp.exponent`) terpasang di perangkat target
+- Metro berjalan: `cd mobile && npx expo start --go --lan --clear`
+  (default `exp://192.168.18.21:8081`)
+
+Resolver lokasi `adb` di `adb/device.mjs` mencoba berurutan:
+1. `ADB_PATH` environment variable
+2. `adb` di `PATH`
+3. lokasi winget:
+   `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Google.PlatformTools_Microsoft.Winget.Source_8wekyb3d8bbwe\platform-tools\adb.exe`
+
+Bila shell Hermes sudah terbuka sebelum instalasi winget, `adb` belum ada di `PATH` shell
+tersebut; resolver jatuh ke lokasi winget (atau set `ADB_PATH`).
+
+## Pairing Wireless Debugging
+
+Di HP: Pengaturan -> Tentang ponsel -> ketuk versi OS/MIUI 7x -> Pengaturan tambahan ->
+Opsi pengembang -> Debugging nirkabel.
+
+1. Lihat service yang diumumkan perangkat. **Port pairing berbeda dari port connect**:
+   ```bash
+   adb mdns services
+   # contoh:
+   # adb-xxx  _adb-tls-pairing._tcp  192.168.18.10:37365
+   # adb-xxx  _adb-tls-connect._tcp  192.168.18.10:41945
+   ```
+2. Buka "Pair device with pairing code" di HP, lalu jalankan (kode diketik interaktif):
+   ```bash
+   adb pair 192.168.18.10:37365
+   # Enter pairing code: <6 digit dari dialog>
+   ```
+3. Hubungkan ke port connect:
+   ```bash
+   adb connect 192.168.18.10:41945
+   adb devices -l
+   ```
+
+Jangan menyimpan atau mendokumentasikan pairing code. Pairing code tidak ditulis di command
+line (dikirim ke stdin proses `adb pair`), tidak disimpan di file/log, dan tidak masuk
+dokumentasi.
+
+### Pemilihan perangkat
+
+- `ANDROID_SERIAL` dapat diisi eksplisit (disarankan untuk CI).
+- Bila `ANDROID_SERIAL` tidak diisi, runner membaca `adb devices -l`, mengelompokkan
+  transport berdasarkan `model + device`, sehingga **dua transport untuk satu perangkat fisik
+  (IP:port dan mDNS TLS) tidak dianggap dua perangkat**. Runner hanya memilih otomatis bila
+  tepat satu perangkat fisik terdeteksi; bila lebih dari satu, runner berhenti dengan error
+  dan tidak memilih perangkat lain.
+- Transport `IP:port` diutamakan bila tersedia.
+
+### Menyembunyikan tombol "Tools" Expo Go (overlay dev menu)
+
+Sejak Expo SDK 58, Expo Go menampilkan tombol mengambang "Tools" + ikon gerigi. Ini bukan
+UI ManxTask. Mekanisme resmi Expo untuk automation (`docs.expo.dev/debugging/tools/`,
+changelog SDK 58): tambahkan parameter launcher pada URL Expo Go:
+
+```text
+exp://192.168.18.21:8081?__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1
+```
+
+Runner otomatis menambahkan ketiga parameter tersebut pada setiap launch/deep link.
+Set `EXPO_HIDE_DEV_MENU=0` untuk menonaktifkan perilaku ini.
+
+## Variabel lingkungan
+
+| Variabel | Default | Keterangan |
+| --- | --- | --- |
+| `ANDROID_SERIAL` | otomatis hanya bila 1 perangkat fisik | Serial ADB |
+| `ADB_PATH` | otomatis | Path executable `adb` |
+| `EXPO_URL` | `exp://192.168.18.21:8081` | URL Metro untuk Expo Go |
+| `E2E_OUT` | `<repo>/.scratch/adb-qa` | Folder output evidence |
+| `E2E_RUN_ID` | timestamp ISO | Nama folder run di `runs/<runId>` dan nama file report |
+| `EXPO_HIDE_DEV_MENU` | aktif | `0` untuk menampilkan kembali tombol "Tools" Expo Go |
+| `E2E_SUITE` | `all` | Alternatif `--suite=` |
+| `E2E_CASE` | `base450` | Alternatif `--case=` |
+
+## Struktur
+
+```text
+mobile/e2e/
+  adb/
+    device.mjs       # resolve adb/perangkat, shell, screenshot, dump, logcat, font/density, launcher params
+    selectors.mjs    # parser XML uiautomator + selector + helper string/urutan/bounds
+    actions.mjs      # waitFor, scroll, tapSelector, typeText, clearText, hideKeyboard, bringIntoView,
+                      #   collectScroll, scrollToTop, snapshotHasOrdered
+    assertions.mjs   # check list dengan status PASS / FAIL / NOT VERIFIED + kind
+    evidence.mjs     # evidence run-scoped: runs/<runId>/{screenshots,hierarchy,logs}, reports/
+    logs.mjs         # deteksi error runtime app-scoped dari logcat (--pid Expo Go)
+  flows/
+    smoke.mjs        # Proof of Concept: deep link, Beranda, Pengaturan, Chart Probe, testID, logcat
+    m4c-chart.mjs    # M4C.2: 13 pending QA, theme, archive, rename, font, many, long, density
+    a11y-chart.mjs   # M4C.3: kombinasi font scale, 450/360 dp, light/dark, Rp400.000, nominal maksimum, empty
+  README.md
+```
+
+## Layout evidence
+
+Setiap run mendapat `runId` (timestamp ISO atau `E2E_RUN_ID`) dan folder sendiri sehingga
+evidence tidak saling menimpa:
+
+```text
+.scratch/adb-qa/
+  runs/<runId>/
+    screenshots/*.png
+    hierarchy/*.xml
+    logs/*.txt
+  reports/
+    smoke-<runId>.json
+    m4c-chart-<suite>-<runId>.json
+    a11y-chart-<case>-<runId>.json
+```
+
+Evidence lama dari phase M4C.2 sebelum M4C.3 dipertahankan di
+`.scratch/adb-qa/{screenshots,hierarchy,logs,reports}` (flat) sebagai bukti "sebelum".
+
+Setiap JSON report berisi: `runId`, `gitHead`, `startedAt`, `finishedAt`, `device`,
+`summary` (`PASS`, `FAIL`, `NOT VERIFIED`), daftar `checks` (id, nama, kind, status,
+expected, actual, evidence), daftar `screenshots` (path, bytes, sha256), `runtimeErrors`,
+dan konfigurasi case/suite.
+
+## Menjalankan
+
+Dari root repo (`D:\ManxTask`):
+
+```bash
+node mobile/e2e/flows/smoke.mjs
+```
+
+Suite M4C.2 (disarankan per suite agar setiap run selesai < 5 menit):
+
+```bash
+node mobile/e2e/flows/m4c-chart.mjs --suite=fixture
+node mobile/e2e/flows/m4c-chart.mjs --suite=theme
+node mobile/e2e/flows/m4c-chart.mjs --suite=archive
+node mobile/e2e/flows/m4c-chart.mjs --suite=rename
+node mobile/e2e/flows/m4c-chart.mjs --suite=font --scale=1.3
+node mobile/e2e/flows/m4c-chart.mjs --suite=font --scale=1.6
+node mobile/e2e/flows/m4c-chart.mjs --suite=font --scale=2.0
+node mobile/e2e/flows/m4c-chart.mjs --suite=many-categories
+node mobile/e2e/flows/m4c-chart.mjs --suite=many-transactions
+node mobile/e2e/flows/m4c-chart.mjs --suite=long
+node mobile/e2e/flows/m4c-chart.mjs --suite=density
+```
+
+Atau semua suite dalam satu proses: `--suite=all`.
+
+Regression accessibility M4C.3 (satu case per run):
+
+```bash
+node mobile/e2e/flows/a11y-chart.mjs --case=base450      # 450 dp, font 1.0, sistem (dark)
+node mobile/e2e/flows/a11y-chart.mjs --case=light450     # 450 dp, font 1.0, light
+node mobile/e2e/flows/a11y-chart.mjs --case=f130         # 450 dp, font 1.3
+node mobile/e2e/flows/a11y-chart.mjs --case=f160         # 450 dp, font 1.6
+node mobile/e2e/flows/a11y-chart.mjs --case=f200         # 450 dp, font 2.0
+node mobile/e2e/flows/a11y-chart.mjs --case=w360         # 360 dp, font 1.0
+node mobile/e2e/flows/a11y-chart.mjs --case=w360f200     # 360 dp, font 2.0
+node mobile/e2e/flows/a11y-chart.mjs --case=empty450     # report kosong
+node mobile/e2e/flows/a11y-chart.mjs --case=rp400k       # transaksi Rp400.000
+node mobile/e2e/flows/a11y-chart.mjs --case=max450       # nominal maksimum Rp1.000.000.000.000
+node mobile/e2e/flows/a11y-chart.mjs --case=max450f200   # nominal maksimum + font 2.0
+node mobile/e2e/flows/a11y-chart.mjs --case=max360f200   # nominal maksimum + 360 dp + font 2.0
+```
+
+Exit code: `0` bila tidak ada `FAIL` (boleh ada `NOT VERIFIED` visual),
+`1` bila ada `FAIL` atau error flow.
+
+## Status hasil
+
+- `PASS`: assertion otomatis terhadap UI hierarchy/text/bounds/pengaturan perangkat terpenuhi.
+- `FAIL`: assertion tidak terpenuhi.
+- `NOT VERIFIED`: butuh inspeksi visual manusia/agent vision (runner tidak menilai piksel)
+  atau langkah manual yang belum dilakukan.
+
+Screenshot diambil untuk setiap `NOT VERIFIED` visual dan path-nya tercatat di JSON report.
+Runner tidak pernah mengklaim visual PASS hanya dari keberadaan `testID`.
+
+## Suite M4C.2 (`m4c-chart.mjs`)
+
+- `fixture`: reset app (force-stop Expo Go -> deep link), muat fixture grafik M4C via UI,
+  cek saldo dan ringkasan, cek periode kosong Desember 2026, cek 13 pending QA (kecuali
+  arsip/rename/font/many/long), screenshot laporan November (dark/system).
+- `theme`: screenshot Light mode dan Dark mode, lalu pulihkan preferensi tema sistem.
+- `archive`: QA-11 (arsipkan kategori Pendidikan, cek laporan historis).
+- `rename`: QA-12 (rename kategori Makanan -> "Makanan & Minuman", cek laporan).
+- `font --scale=1.3|1.6|2.0`: ubah `settings put system font_scale`, verifikasi jumlah tick
+  Y menjadi 3, tidak ada overflow horizontal, screenshot; lalu pulihkan font scale awal.
+- `many-categories` lalu `many-transactions`: buat 7 kategori pengeluaran tambahan lewat
+  form, lalu 7 transaksi Rp10.000 lewat form, verifikasi donut 7 segmen dan total Rp70.000.
+  Dijalankan berurutan tanpa reset antar keduanya.
+- `long`: buat pemasukan Rp1.000.000.000.000 (sama dengan `MAX_AMOUNT_MINOR`) lewat form,
+  verifikasi ringkasan dan sumbu Y ringkas (`Rp1 T`).
+- `density`: ubah `wm density` ke density fisik (lebar 360 dp), verifikasi laporan dan
+  screenshot, lalu pulihkan density awal.
+
+## Regression accessibility M4C.3 (`a11y-chart.mjs`)
+
+Setiap case: menerapkan density/font scale yang diminta, reset bersih, memuat fixture,
+membuka Laporan bulanan periode fixture (November 2026), lalu:
+
+- memverifikasi teks utama, tidak ada `NaN`/`Infinity`, tidak ada node keluar lebar layar;
+- mengukur tinggi node nominal (`+Rp500.000`, `-Rp100.000`, `+Rp400.000`, `Rp100.000`,
+  `Rp50.000`) terhadap tinggi satu baris (`lineHeight * fontScale * density/160 * 1.35`)
+  untuk memastikan tidak ter-wrap di tengah angka;
+- memverifikasi jumlah tick Y (5 tick font normal; 3 tick saat font > 1);
+- mengambil screenshot top, chart, donut (dan wallet untuk `f200`/`w360f200`);
+- mengembalikan `font_scale` dan `wm density` ke nilai awal (dicatat sebagai check
+  `ENV-RESTORE-FONT` / `ENV-RESTORE-DENSITY`), termasuk lewat blok `finally` bila gagal.
+
+Case `max450`, `max450f200`, `max360f200` membuat pemasukan `Rp1.000.000.000.000`
+(sama dengan `MAX_AMOUNT_MINOR = 1_000_000_000_000` di `src/core/money.ts`) pada bulan
+berjalan setelah fixture dimuat, lalu memeriksa laporan bulan berjalan.
+
+## Catatan teknis / pitfall pada perangkat ini
+
+- MuMuPlayer (`127.0.0.1:16384`, Android 12/API 32, x86_64): `wm size` 720x1280,
+  physical density 320 (lebar efektif 360 dp, tanpa override). Case 450 dp memakai
+  `wm density 256` lalu dipulihkan ke `wm density reset` (override null). Redmi 10C
+  historical (`220333QAG`, Android 13, Expo Go 58.0.7): `wm size` 720x1650, physical
+  density 320, override density 256 (450 dp); uji 360 dp memakai `wm density 320`.
+- `uiautomator dump` di MIUI mencetak stack trace `ThemeCompatibilityLoader` ke stderr,
+  tetapi tetap menulis `/sdcard/window_dump.xml` (exit 0). Runner mengabaikan stderr dan
+  membaca file dump via `exec-out cat`.
+- `input text` memakai `%s` untuk spasi. Karakter `&` dikirim dalam single quote remote shell.
+- Mengubah `font_scale` atau `wm density` menyebabkan Expo Go me-reload experience sehingga
+  data in-memory (fixture) hilang. Runner memuat ulang fixture setelah perubahan.
+- `adb shell input keyevent 4` (back) dipakai untuk menutup keyboard; keyboard yang masih
+  terbuka dapat menutupi tombol Simpan sehingga swipe tidak mengenai ScrollView.
+- Mengubah `font_scale` ke 2.0 membuat header + banner tinggi (~465-565 px); swipe scroll-up
+  harus dimulai dari tengah layar (lihat `swipeCoords` di `adb/actions.mjs`), dan posisi
+  screenshot diatur lewat `bringIntoView` dengan swipe lambat.
+- `testID` React Native 0.88.2 diekspos sebagai `resource-id` di accessibility (lihat
+  `ReactAccessibilityDelegate.kt`: `info.viewIdResourceName = testId`).
+- Expo Go kadang melempar error reload `Cannot read property 'EventEmitter' of undefined`
+  saat beberapa reload terjadi beruntun; flow `a11y-chart.mjs` melakukan retry case (maks 3)
+  dan logcat dibatasi sejak awal attempt terakhir.
+- Pada shell background PTY Hermes, `node` dapat ter-alias `winpty node.exe` sehingga
+  redirect stdout gagal ("stdout is not a tty"); jalankan dengan path absolut
+  `/c/Program Files/nodejs/node.exe` bila perlu.
+- Runner tidak membaca pesan/kontak/galeri. Logcat dibatasi `--pid` proses Expo Go.
+  Reset state hanya `am force-stop host.exp.exponent` (aplikasi memakai memory adapter).
+- Runner tidak menyimpan pairing code di file, log, maupun dokumentasi.
+- Evidence emulator ada di `.scratch/adb-qa/runs/emulator/<runId>/`; evidence physical
+  historical ada di `.scratch/adb-qa/runs/physical/<runId>/` (run baru) dan folder flat
+  `.scratch/adb-qa/{screenshots,hierarchy,logs,reports}` (run sebelum M4C.3). Jangan
+  mencampur evidence emulator dengan physical.
+
+## Contoh perintah dengan serial eksplisit
+
+```bash
+node mobile/e2e/flows/smoke.mjs --serial=127.0.0.1:16384
+node mobile/e2e/flows/m4c-chart.mjs --suite=fixture --serial=127.0.0.1:16384
+node mobile/e2e/flows/a11y-chart.mjs --case=w360f200 --serial=127.0.0.1:16384
+# atau: ANDROID_SERIAL=127.0.0.1:16384 node mobile/e2e/flows/smoke.mjs
+```
+
+## Disconnect dan revoke setelah QA
+
+1. Di Redmi 10C: Pengaturan -> Opsi pengembang -> Debugging nirkabel -> matikan toggle.
+2. Pada daftar "Perangkat berpasangan": pilih `adb-ea9d5e31-gWjxXM` -> Lupakan / Forget.
+3. Di PC: `adb disconnect 192.168.18.10:41945` lalu opsional `adb kill-server`.
