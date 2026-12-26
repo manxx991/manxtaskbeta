@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C UI REFINEMENT REQUIRED -> M4C.1 refinement selesai -> physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending, bukan failed) -> M4C.1 security review Opsi C disetujui + static SVG guard -> M4C.2 chart rendering fix selesai; **WAITING USER VERIFICATION** dan architectural review
+Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C UI REFINEMENT REQUIRED -> M4C.1 refinement selesai -> physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending, bukan failed) -> M4C.1 security review Opsi C disetujui + static SVG guard -> M4C.2 chart rendering fix selesai -> M4C.3 accessibility refinement selesai + MuMuPlayer menjadi primary QA device; **M4C recommended GO untuk development milestone (conditional)**, physical APK validation tetap release gate; M5 belum dimulai
 
 ## Baseline
 
@@ -402,11 +402,30 @@ Status: **implementasi + automated verification selesai; WAITING USER VERIFICATI
 - Metro final (dipertahankan): session `proc_3746fa5ca923`, wrapper PID 7600, node Metro PID 672, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.834.063 bytes); log `Android Bundled 8047ms node_modules\expo-router\entry.js (1554 modules)` tanpa WARN/ERROR.
 - Laporan lengkap: `PHASE6A_M4C_RENDERING_FIX_REPORT.md`.
 
+## M4C.3 - Accessibility Refinement & MuMuPlayer QA (26 Desember 2026)
+
+Status: **selesai diimplementasikan dan diverifikasi pada emulator MuMuPlayer; recommended M4C GO untuk development milestone (conditional)**. Physical APK validation tetap release gate. M5 tidak dimulai.
+
+- Perangkat QA utama dipindahkan dari Redmi 10C ke **MuMuPlayer** (`127.0.0.1:16384`, instance `MuMuPlayerGlobal-12.0-0`, Android 12/API 32, x86_64, 720x1280 px, density 320 = 360 dp, Expo Go 58.0.7/versionCode 472). Instalasi: MuMuPlayer 5.30.2.3616 di `D:\Program Files\Netease\MuMuPlayerGlobal-12.0`; vm_config cpu 6, memory 4 GB, adb host port 16384 -> guest 10.0.2.15. Host: i5-12450H, RAM 7.885 MB, disk C 81,7 GB / D 136,1 GB bebas.
+- Root cause wrapping: `SummaryRow`/`AmountRow` memakai row dengan `flexShrink: 1` pada nominal; pusat donut padding 36 tetap; sumbu Y 68 dp tetap dan semua label X ditampilkan saat font besar; `CategoryBreakdownRow` kedua kolom `flexShrink: 1`; kartu dompet dipaksa row.
+- Perbaikan: `mobile/src/theme/responsive.ts` (`compact = fontScale > 1.05 || width < 380`), stacking satu kolom + `numberOfLines={1}` + `adjustsFontSizeToFit` (min 0.85) pada nominal compact, nominal non-compact `flexShrink: 0`, pusat donut `paddingHorizontal 8` + `maxWidth 146`, sumbu Y 112 dp saat font besar, sumbu X 3 label (2 bila plot < 240 px), kartu dompet bertumpuk saat compact. Formula/selector/guard/token/dependency tidak diubah.
+- Runner `mobile/e2e/`: `--serial=`/`ANDROID_SERIAL`, `deviceType` (emulator/physical), identitas emulator, `git` snapshot (head/dirty/statusShort/diffSha256), evidence `runs/<deviceType>/<runId>`, parameter launcher resmi Expo SDK 58 (`__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1`), retry/restore `try/finally`, screenshot dari snapshot collectScroll.
+- Hasil emulator MuMuPlayer (semua 0 runtime error):
+  - `smoke`: 10 PASS, 0 FAIL, 3 visual NV (run `2026-12-26T16-40-36-132Z`, diff `ac2b7f67`)
+  - `m4c-chart fixture`: 24 PASS, 0 FAIL, 3 visual NV (run `2026-12-26T16-48-06-596Z`, diff `ac2b7f67`)
+  - `m4c-chart` suite lain (theme, archive, rename, many-categories, many-transactions, long, density): 55 PASS, 0 FAIL, 10 visual NV
+  - `a11y-chart` 12 case (base450, light450, empty450, rp400k, f130, f160, f200, w360, w360f200, max450, max450f200, max360f200): 142 PASS, 0 FAIL, 12 visual NV
+  - Total latest per kasus/suite: **207 PASS, 0 FAIL, 25 visual NV**; seluruh 25 item visual diinspeksi Hermes vision -> PASS dengan catatan minor.
+- 13 pending M4C QA: 1-12 PASS otomatis + visual pada emulator; 13 PASS untuk NaN/Infinity (sub-kasus edit lintas bulan tetap manual). 10 targeted visual regression QA: semua PASS pada emulator.
+- Host regression final: web 69/69, mobile 127/127, Auth Emulator 15/15, node smoke 14/14, Expo Doctor 20/20, Android export exit 0 (`entry-1f812047c862a4bc6c6ab24e2b2e23fa.hbc`, 3.121.824 bytes), boundary 137 file 0 siklus, SVG guard 0 pelanggaran, sourcemap 1.407 source / 113 `react-native-svg` / 0 package terdampak, web audit 0, mobile audit 7 findings (Opsi C dipertahankan).
+- Laporan: `MUMUPLAYER_QA_INTEGRATION_REPORT.md`, `PHASE6A_M4C_ACCESSIBILITY_REPORT.md`, `PHYSICAL_ANDROID_AUTOMATION_REPORT.md` (historical physical tetap utuh), `mobile/e2e/README.md`.
+
 ## Environment
 
 - Windows 11, Node v24.21.0, npm 11.19.0, Git 2.53.0.windows.3.
-- Android SDK, adb, Android Studio, emulator, JDK: tidak tersedia di mesin ini (Phase 5C audit); build APK/Gradle dan emulator tetap NOT TESTED.
-- Pengujian native: HP Android fisik + Expo Go SDK 58 via LAN `192.168.18.21:8081`.
+- Android SDK Platform-Tools 37.0.4 (`adb`) terpasang via winget `Google.PlatformTools`; MuMuPlayer 5.30.2.3616 (`MuMuPlayerGlobal-12.0-0`) berjalan sebagai emulator QA. Tidak ada Android Studio/JDK/AVD emulator; build APK/Gradle tetap NOT TESTED.
+- Pengujian native: MuMuPlayer (primary, `127.0.0.1:16384`) + Redmi 10C (historical, `192.168.18.10:41945`) dengan Expo Go SDK 58 via Metro `exp://192.168.18.21:8081`.
+- Runner automation: `mobile/e2e/` (Node.js built-in + ADB; lihat `mobile/e2e/README.md`).
 - Wi-Fi IP: `192.168.18.21` (subnet /24); perangkat pengguna terlihat dari `192.168.18.10` pada Phase 5C.
 - Mobile dependency: Expo SDK 58 (`expo` ~58.1.5), RN 0.88.2, React 19.3.0, Expo Router ~58.1.2, TypeScript ~6.0.3, `@react-native-community/datetimepicker` 9.2.1, `react-native-svg` 15.16.0 (M4C.1).
 - Metro development server final M4A: session `proc_9420a07b8729`, wrapper PID 5736, node Metro PID 10556, `exp://192.168.18.21:8081`.

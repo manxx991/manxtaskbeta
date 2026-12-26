@@ -275,6 +275,18 @@ Formulir penuh dan detail memakai tombol kembali. Navigasi bawah disembunyikan p
 
 Maksimum 390 bukan lebar tetap: pada layar 320, konten tetap menyusut dengan padding aman. Tidak ada horizontal scroll pada halaman utama. Strip pilihan hari boleh digulir mendatar dalam kontainernya sendiri dengan penanda yang jelas.
 
+### 8.4 Perilaku responsif teks besar (M4C.3)
+
+Implementasi: `mobile/src/theme/responsive.ts` (`useResponsiveLayout`). Kondisi `compact` aktif bila `fontScale > 1.05` atau lebar tersedia < 380 dp.
+
+- Baris ringkasan/anggaran (`MonthlyReportSummary.SummaryRow`, `BudgetProgressCard.AmountRow`) berubah dari dua kolom menjadi satu kolom: label di atas, nominal di bawah, mendapat lebar penuh.
+- Nominal penting tidak boleh dipenggal di tengah angka: nominal kompak memakai `numberOfLines={1}` dengan `adjustsFontSizeToFit` dan `minimumFontScale={0.85}` (tidak pernah mengecil di bawah 85% ukuran ter-skala); nominal non-kompak memakai `flexShrink: 0` agar label yang mengalah, bukan nominal.
+- Pusat donut memakai padding horizontal lebih kecil (8 dp vs 36 dp) dan `maxWidth: 146` agar `Total pengeluaran` dan `Rp100.000` tetap di lubang donut.
+- `CategoryBreakdownRow` kompak: nama, nominal, persentase pada baris terpisah.
+- `FinancialTrendChart`: saat teks besar, lebar sumbu Y menjadi 112 dp (normal 68 dp) dan label sumbu X dikurangi menjadi 3 label tersebar (2 label bila lebar plot < 240 px). Daftar nominal mingguan lengkap tetap ditampilkan di bawah grafik.
+- Layar Uang (`WalletBalanceCard`): kartu Cash/Cashless ditumpuk vertikal saat compact, bukan dipaksa berdampingan.
+- Tidak ada `allowFontScaling={false}` global dan tidak ada ellipsis untuk nominal penting.
+
 ## 9. Komponen dan state interaksi
 
 | Komponen | Bentuk dan perilaku |

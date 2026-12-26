@@ -41,6 +41,17 @@ Status setelah M4C.1: implementasi + seluruh verifikasi otomatis lulus; **WAITIN
 - Metro dipertahankan: session `proc_3746fa5ca923`, wrapper PID 7600, node Metro PID 672, `exp://192.168.18.21:8081`; dev bundle HTTP 200 (6.834.063 bytes, 1554 modules).
 - Status: **WAITING USER VERIFICATION**. Panduan 13 item pending + targeted visual regression QA dan seluruh bukti ada di `PHASE6A_M4C_REFINEMENT_REPORT.md` dan `PHASE6A_M4C_RENDERING_FIX_REPORT.md`.
 
+### Pembaruan M4C.3 - Accessibility Refinement & MuMuPlayer QA (26 Desember 2026)
+
+- Temuan visual M4C.2: nominal ringkasan ter-wrap di tengah angka (font >= 1.3 / 360 dp), pusat donut ter-wrap, label sumbu X/Y bertumpuk pada font 200%, nominal maksimum ter-wrap dua baris.
+- Perbaikan responsif pada `mobile/src/theme/responsive.ts` (`compact = fontScale > 1.05 || width < 380`), `MonthlyReportSummary`, `BudgetProgressCard`, `CategoryBreakdownChart`, `CategoryBreakdownRow`, `FinancialTrendChart`, `WalletBalanceCard`, `(tabs)/money.tsx`. Formula, selector, guard, token, dependency tidak diubah.
+- Primary QA device pindah ke **MuMuPlayer** (`127.0.0.1:16384`, Android 12/API 32, x86_64, 720x1280 px, density 320 = 360 dp). Redmi 10C tetap historical physical evidence; physical APK validation tetap release gate.
+- Runner ADB `mobile/e2e/` mendukung `--serial=`/`ANDROID_SERIAL`, `deviceType`, identitas emulator, git snapshot/diff fingerprint, evidence run-scoped, dan parameter launcher Expo SDK 58 untuk menyembunyikan tombol "Tools".
+- Hasil emulator MuMuPlayer: **207 PASS, 0 FAIL, 25 visual NV** (smoke 10 + M4C suite 55 + a11y 142); seluruh 25 visual diinspeksi Hermes vision dan PASS dengan catatan minor; 0 runtime error.
+- 13 pending M4C QA: 1-12 PASS otomatis + visual di emulator; 13 PASS untuk NaN/Infinity (sub-kasus edit lintas bulan manual). 10 targeted visual regression QA: semua PASS di emulator.
+- Host regression final: web 69/69, native 127/127, auth 15/15, node smoke 14/14, Expo Doctor 20/20, Android export exit 0, boundary 137 file 0 siklus, SVG guard 0 pelanggaran, sourcemap 1.407 source / 113 `react-native-svg` / 0 package terdampak, web audit 0, mobile audit 7 findings (Opsi C dipertahankan).
+- Status: **M4C recommended GO untuk development milestone (conditional)**; physical APK validation tetap release gate. Detail lengkap: `MUMUPLAYER_QA_INTEGRATION_REPORT.md` dan `PHASE6A_M4C_ACCESSIBILITY_REPORT.md`.
+
 ## 1. Baseline check sebelum perubahan
 
 Dijalankan 25 Desember 2026 pada branch `phase-6a/native-ui-navigation`, HEAD `603a60a4389b8452569ffb6d44bdad5db8c65e0c`, working tree bersih:

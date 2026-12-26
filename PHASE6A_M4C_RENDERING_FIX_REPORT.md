@@ -14,6 +14,8 @@ Commit implementasi M4C.2:
 
 Delivery Gate M4C.2: **WAITING USER VERIFICATION**. Seluruh verifikasi otomatis dan component rendering check lulus; physical Android QA untuk 13 item pending dan targeted visual regression QA belum dapat dilakukan karena tidak ada ADB/perangkat otomatis di mesin ini. Status M4C tetap **NO-GO FOR FINAL APPROVAL / WAITING USER VERIFICATION**; M4C belum GO dan M5 tidak dimulai.
 
+> **Pembaruan M4C.3 (26 Desember 2026):** temuan visual F-01..F-04 pada laporan ini (nominal ter-wrap di tengah angka, pusat donut ter-wrap, label sumbu X/Y bertumpuk pada font 200%, nominal maksimum dua baris) sudah diperbaiki pada source M4C.3 dan diverifikasi di emulator MuMuPlayer. Lihat `PHASE6A_M4C_ACCESSIBILITY_REPORT.md` dan `MUMUPLAYER_QA_INTEGRATION_REPORT.md`. Isi laporan M4C.2 di bawah tetap menjadi catatan historical.
+
 ## 1. Konteks dan user feedback
 
 - Branch: `phase-6a/native-ui-navigation`.

@@ -62,10 +62,11 @@ Phase 6A M1/M2 menambahkan Beranda native nyata (kelas berikutnya, tugas terdeka
 
 Prasyarat:
 - Node.js 22.13+ atau 24.3+ (diuji Node 24.21.0).
-- Untuk menjalankan via Expo Go: HP Android dengan Expo Go SDK 58 dari Google Play Store.
-- Untuk build native (Gradle/APK/emulator): JDK dan Android SDK. Mesin pengembangan ini belum memiliki JDK/Android SDK, sehingga build APK/Gradle belum diuji.
+- Untuk menjalankan via Expo Go: **MuMuPlayer** emulator (primary QA device, instance `MuMuPlayerGlobal-12.0-0`, ADB `127.0.0.1:16384`, Android 12/API 32, x86_64, 720x1280 px) atau HP Android dengan Expo Go SDK 58 dari Google Play Store.
+- Untuk build native (Gradle/APK): JDK dan Android SDK. Mesin pengembangan ini belum memiliki JDK/Android SDK, sehingga build APK/Gradle belum diuji.
+- Android SDK Platform-Tools (`adb`) 37.0.4 tersedia untuk automation QA (`mobile/e2e/`).
 
-Menjalankan melalui Expo Go (HP fisik):
+Menjalankan melalui Expo Go (MuMuPlayer primary / HP fisik):
 
 ```bash
 cd mobile
@@ -96,6 +97,7 @@ Catatan native:
 - Runtime Android: **USER-VERIFIED PASS** (24 Desember 2026) pada HP Android fisik via Expo Go; pengguna mengonfirmasi seluruh checklist termasuk navigasi, action sheet, tema, komponen dasar, dan smoke test. Metro log tanpa error/warning. Detail perangkat, versi Android, versi Expo Go, dan screenshot belum dicatat.
 - Security: `npm audit` mobile masih melaporkan 3 moderate vulnerabilities transitive `minimatch` via `@expo/fingerprint`/`expo`; dependency ini tidak masuk bundle Android (0 source di source map). Jangan menjalankan `npm audit fix --force` karena menurunkan Expo ke 52. Detail: `PHASE5C_REPORT.md` bagian 13.3.
 - Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.
+- QA otomatis Android (MuMuPlayer primary): lihat `mobile/e2e/README.md` (smoke, 13 item M4C, theme, archive, rename, font scaling, many categories, long nominal, density 360 dp, a11y cases). Laporan: `MUMUPLAYER_QA_INTEGRATION_REPORT.md`, `PHASE6A_M4C_ACCESSIBILITY_REPORT.md`; historical physical: `PHYSICAL_ANDROID_AUTOMATION_REPORT.md`.
 
 ## Firebase Authentication lokal (Auth Emulator)
 
