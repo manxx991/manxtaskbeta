@@ -4,6 +4,7 @@ export { AppCheckbox, type AppCheckboxProps } from './AppCheckbox';
 export { AppInput, type AppInputProps } from './AppInput';
 export { AppText, type AppTextColor, type AppTextProps, type AppTextVariant } from './AppText';
 export { BottomSheet, type BottomSheetProps } from './BottomSheet';
+export { BrandLogo, type BrandLogoProps, type BrandLogoSize, type BrandLogoVariant } from './BrandLogo';
 export {
   BudgetProgressCard,
   type BudgetProgressCardProps,

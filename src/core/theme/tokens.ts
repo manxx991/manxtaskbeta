@@ -6,6 +6,8 @@ export const themeColors = {
     surface: '#FFFFFF',
     surfaceRaised: '#FFFFFF',
     surfaceMuted: '#F1F5F9',
+    /** Permukaan putih tetap untuk aset brand yang memiliki latar putih bawaan. */
+    brandSurface: '#FFFFFF',
     text: '#0F172A',
     textSecondary: '#475569',
     textMuted: '#5B6B82',
@@ -37,6 +39,8 @@ export const themeColors = {
     surface: '#111C2F',
     surfaceRaised: '#17243B',
     surfaceMuted: '#1E2F4D',
+    /** Permukaan putih tetap untuk aset brand yang memiliki latar putih bawaan. */
+    brandSurface: '#FFFFFF',
     text: '#F1F5F9',
     textSecondary: '#CBD5E1',
     textMuted: '#94A3B8',
