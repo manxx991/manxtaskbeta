@@ -2,7 +2,7 @@
 
 Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
-Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C UI REFINEMENT REQUIRED -> M4C.1 refinement selesai -> physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending, bukan failed) -> M4C.1 security review Opsi C disetujui + static SVG guard -> M4C.2 chart rendering fix selesai -> M4C.3 accessibility refinement selesai + MuMuPlayer menjadi primary QA device; **M4C recommended GO untuk development milestone (conditional)**, physical APK validation tetap release gate; M5 belum dimulai
+Status: M1/M2 GO; M3A GO (51/51); M3B GO (73/73); M4A GO (68/68, akumulasi Phase 6A 220/220); M4B GO (101/101, akumulasi Phase 6A 321/321); M4C UI REFINEMENT REQUIRED -> M4C.1 refinement selesai -> physical Android QA M4C pertama 83/96 PASS, 13 belum dikonfirmasi (pending, bukan failed) -> M4C.1 security review Opsi C disetujui + static SVG guard -> M4C.2 chart rendering fix selesai -> M4C.3 accessibility refinement selesai + MuMuPlayer menjadi primary QA device; M4C GO untuk development milestone -> M5 Authentication UI & branding selesai + emulator-verified; Phase 6A recommended GO untuk development milestone (conditional, physical APK validation tetap release gate); M5 bukan production authentication; M5 selesai
 
 ## Baseline
 
@@ -419,6 +419,19 @@ Status: **selesai diimplementasikan dan diverifikasi pada emulator MuMuPlayer; r
 - 13 pending M4C QA: 1-12 PASS otomatis + visual pada emulator; 13 PASS untuk NaN/Infinity, tetapi sub-kasus edit transaksi lintas bulan tetap **NOT VERIFIED** sampai benar-benar diuji manual. 10 targeted visual regression QA: semua PASS pada emulator.
 - Host regression final: web 69/69, mobile 127/127, Auth Emulator 15/15, node smoke 14/14, Expo Doctor 20/20, Android export exit 0 (`entry-1f812047c862a4bc6c6ab24e2b2e23fa.hbc`, 3.121.824 bytes), boundary 137 file 0 siklus, SVG guard 0 pelanggaran, sourcemap 1.407 source / 113 `react-native-svg` / 0 package terdampak, web audit 0, mobile audit 7 findings (Opsi C dipertahankan).
 - Laporan: `MUMUPLAYER_QA_INTEGRATION_REPORT.md`, `PHASE6A_M4C_ACCESSIBILITY_REPORT.md`, `PHYSICAL_ANDROID_AUTOMATION_REPORT.md` (historical physical tetap utuh), `mobile/e2e/README.md`.
+
+## M5 - Authentication UI, Branding & Final Native QA (27 Desember 2026)
+
+Status: **selesai pada mode development in-memory; emulator-verified di MuMuPlayer; recommended GO untuk development milestone (conditional)**. Bukan production authentication; physical APK validation tetap release gate.
+
+- Koreksi dokumentasi M4C.3: commit `ab62958` (subtotal suite lain 55 -> 31; total 207 = smoke 10 + fixture 24 + suite lain 31 + a11y 142; sub-kasus edit lintas bulan tetap NOT VERIFIED).
+- Branding: aset resmi `logo/ManxTask.png` (1254x1254, RGB, latar putih, SHA-256 `589a6acd...`) disalin byte-identik ke `mobile/assets/branding/logo-full.png`; `logo-mark.png` hasil crop monogram 891x576 (SHA-256 `cc7dcd5a...`). `BrandLogo` (variant full/mark, size sm/md/lg, static import, brand surface putih `colors.brandSurface`) ditambahkan; token `brandSurface` ditambahkan ke tokens.ts dan index.css. Detail: `BRAND_GUIDELINES.md`.
+- Autentikasi native: `/auth/login`, `/auth/register`, `/auth/forgot-password`; `AuthHeader`, validasi `authValidation.ts`; `createDevelopmentAuth` tidak auto-restore (aplikasi mulai belum login); `NativeStoreProvider` menambah `sessionExpired`, `dismissSessionExpired`, `signOut`, `simulateSessionExpiry`; `_layout.tsx` memakai `Stack.Protected` (auth vs protected), redirect effect, `SessionLoadingScreen` dengan logo, production guard tetap fail closed.
+- Profil/Pengaturan: tombol `Keluar` dengan konfirmasi, info storage/sync akurat, kartu branding ManxTask, tombol dev simulasi sesi berakhir; `AppTabBar` label `numberOfLines={1}` + `adjustsFontSizeToFit` untuk memperbaiki wrapping `Beranda`.
+- Auth E2E MuMuPlayer: `auth --part=core` **21 PASS, 0 FAIL**, `auth --part=branding` **11 PASS, 0 FAIL** -> total **32 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error.
+- Regression post-M5 di MuMuPlayer: `smoke` **10 PASS, 0 FAIL, 3 visual NV**; `m4c-chart --suite=fixture` **24 PASS, 0 FAIL, 3 visual NV**; native smoke harness 14/14 PASS.
+- Host regression final: web 69/69, boundary 144 file 0 siklus, SVG guard 94 file 0 pelanggaran, web tsc 0, web build 0, Auth Emulator 15/15, mobile tsc 0, native tests 127/127, Expo Doctor 20/20, expo install --check ok, Android export exit 0 (`entry-2a3e86b6be514f29d83e435d1317c644.hbc`, 3.143.990 bytes), chart render check PASS, node smoke harness 14/14, sourcemap 1.416 source / 113 react-native-svg / 0 package terdampak, web audit 0, mobile audit 7 findings (Opsi C dipertahankan).
+- Laporan: `PHASE6A_M5_REPORT.md`, `PHASE6A_FINAL_REPORT.md`, `BRAND_GUIDELINES.md`, `mobile/e2e/README.md`.
 
 ## Environment
 

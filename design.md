@@ -406,6 +406,8 @@ Catatan implementasi native M4C (25 Desember 2026): `/budget` menampilkan pemili
 
 Catatan refinement M4C.1 (25 Desember 2026): grafik aktivitas keuangan adalah grouped vertical bar chart berbasis `View` (sumbu X rentang minggu, sumbu Y Rupiah, grid lines, dua bar berdampingan, legend, daftar nominal eksak). Distribusi pengeluaran per kategori adalah donut chart memakai `react-native-svg@15.16.0` (versi bundled Expo SDK 58) dengan total pengeluaran di tengah dan legenda nama/nominal/persentase di bawahnya. `BudgetProgressCard` tetap memakai progress bar. Detail: `PHASE6A_M4C_REFINEMENT_REPORT.md`.
 
+Catatan M5 (27 Desember 2026): layar autentikasi native memakai logo resmi ManxTask (`BrandLogo`, aset lokal `mobile/assets/branding/logo-full.png` dan `logo-mark.png`) di atas brand surface putih pada light maupun dark mode. Login/registrasi/lupa kata sandi memakai `AppInput`, `PasswordInput`, `AppButton`, `AppCard`, `ErrorState`, `ScreenContainer`, validasi `mobile/src/features/auth/authValidation.ts`, dan tidak menampilkan tombol provider yang berpura-pura berhasil. Mode login saat ini adalah development in-memory (`mobile/src/platform/memoryAuth.ts`) dan bukan production authentication. Detail: `PHASE6A_M5_REPORT.md`, `BRAND_GUIDELINES.md`.
+
 ### 10.9 Profil dan pengaturan
 
 Kelompok isi: akun, tampilan, pengingat, sinkronisasi, serta Muat data contoh dengan konfirmasi. Dialog menjelaskan data yang ditambahkan dan saldo awal yang diganti. Penanda contoh harus dapat dikenali pada entitas terkait.

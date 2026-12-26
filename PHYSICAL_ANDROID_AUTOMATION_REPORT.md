@@ -497,3 +497,14 @@ Laporan physical di atas tidak diubah. Setelah laporan ini dibuat:
 - Host regression final: web 69/69, mobile 127/127, Auth Emulator 15/15, node smoke 14/14, Expo Doctor 20/20, Android export exit 0, boundary 137 file 0 siklus, SVG guard 0 pelanggaran, production sourcemap 1.407 source / 113 `react-native-svg` / 0 package terdampak, web audit 0, mobile audit 7 findings (Opsi C dipertahankan).
 - Status perangkat saat laporan ini diperbarui: MuMuPlayer terhubung `127.0.0.1:16384`, `font_scale=1.0`, density efektif 320 (override null), Metro session `proc_698404cbf327` (PID 20672) `exp://192.168.18.21:8081` masih berjalan. Redmi 10C tidak terjangkau; transport ADB sudah diputus tanpa menghapus pairing/data. Pengaturan terakhir Redmi yang terverifikasi sebelum offline: font_scale 1.0, density override 256.
 - Rekomendasi saat ini: **M4C GO untuk development milestone** (conditional), sambil tetap memerlukan physical APK validation sebelum release. Lihat `PHASE6A_M4C_ACCESSIBILITY_REPORT.md` bagian 11.
+
+## 16. Pembaruan M5 - Authentication UI & Branding (27 Desember 2026)
+
+Setelah M4C.3, M5 menambahkan layar autentikasi native (`/auth/login`, `/auth/register`, `/auth/forgot-password`), branding resmi ManxTask (`BrandLogo`, `mobile/assets/branding/logo-full.png`, `logo-mark.png`), guard `Stack.Protected`, logout confirmation, session expired state, dan kartu branding di `/settings`. Development auth sekarang mulai dalam keadaan belum login (tidak auto-restore), sehingga flow automation ADB memakai `resetAppToBeranda` yang login akun development via testID.
+
+Hasil di MuMuPlayer (primary, `127.0.0.1:16384`):
+- Auth E2E: **32 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error (`auth-core-2026-12-26T17-42-11-795Z.json` 21 PASS; `auth-branding-2026-12-26T17-55-49-652Z.json` 11 PASS).
+- Post-M5 `smoke`: **10 PASS, 0 FAIL, 3 visual NV**, 0 runtime error (`smoke-2026-12-26T18-00-36-674Z.json`).
+- Post-M5 `m4c-chart fixture`: **24 PASS, 0 FAIL, 3 visual NV**, 0 runtime error (`m4c-chart-fixture-2026-12-26T18-01-54-977Z.json`).
+- Native smoke harness: `14 PASS, 0 FAIL dari 14 pemeriksaan` (`Hermes: true (99)`).
+- Production authentication, SQLite persistence, Firestore sync, dan Android notifications tetap belum diimplementasikan. Physical APK validation tetap release gate. Detail: `PHASE6A_M5_REPORT.md`, `BRAND_GUIDELINES.md`, `PHASE6A_FINAL_REPORT.md`.

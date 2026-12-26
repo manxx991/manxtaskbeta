@@ -74,10 +74,11 @@ Batasan yang tetap berlaku:
 - M4C.2 update: physical QA M4C.1 melaporkan "Bar chart dan donut chart belum tampil" -> NO-GO FOR FINAL APPROVAL. M4C.2 hardening chart, clean Metro restart `--clear`, dev probe `/chartProbe`, SVG static guard + negative test, component render check `npm run test:charts`. Automated verification sekarang: web 69/69, mobile 127/127, auth 15/15, smoke 14/14, Expo Doctor 20/20, Android export exit 0. Physical QA M4C.2 masih pending. Detail: `PHASE6A_M4C_RENDERING_FIX_REPORT.md`.
 - M4C.3 update (26 Desember 2026): accessibility refinement untuk wrapping nominal dan label grafik + migrasi primary QA device ke **MuMuPlayer** (`127.0.0.1:16384`, Android 12/API 32, x86_64, 720x1280 px, density 320 = 360 dp). Implementasi: `mobile/src/theme/responsive.ts`, `MonthlyReportSummary`, `BudgetProgressCard`, `CategoryBreakdownChart`, `CategoryBreakdownRow`, `FinancialTrendChart`, `WalletBalanceCard`, `(tabs)/money.tsx`. Automated emulator MuMuPlayer: **207 PASS, 0 FAIL, 25 visual NV** (smoke 10 + M4C suite 55 + a11y 142); seluruh 25 visual diinspeksi Hermes vision dan PASS. Host regression: web 69/69, native 127/127, auth 15/15, node smoke 14/14, Expo Doctor 20/20, Android export exit 0, boundary 137 file 0 siklus, SVG guard 0 pelanggaran, sourcemap 1.407 source / 113 react-native-svg / 0 package terdampak, web audit 0, mobile audit 7 findings (Opsi C dipertahankan). Status: **M4C recommended GO untuk development milestone (conditional)**; physical APK validation tetap release gate; M5 belum dimulai. Detail: `MUMUPLAYER_QA_INTEGRATION_REPORT.md` dan `PHASE6A_M4C_ACCESSIBILITY_REPORT.md`.
 
-### M5 - Authentication UI & Final QA (pending approval)
+### M5 - Authentication UI & Final QA (SELESAI development milestone; production auth tetap belum ada)
 - Login, registrasi, password visibility, validasi, error/loading/session state, production guard.
 - Regression native UI menyeluruh.
 - Firebase Authentication produksi dan Google Sign-In tetap tidak diimplementasikan pada Phase 6A.
+- Implementasi M5 (27 Desember 2026): `/auth/login`, `/auth/register`, `/auth/forgot-password` native, `BrandLogo` dengan aset resmi, guard `Stack.Protected`, logout confirmation, session expired state, kartu branding settings; dev auth tidak auto-restore. Auth E2E MuMuPlayer: 32 PASS, 0 FAIL, 0 NV; host regression final lengkap. Detail: `PHASE6A_M5_REPORT.md`, `BRAND_GUIDELINES.md`, `PHASE6A_FINAL_REPORT.md`.
 
 ## 3. Rencana teknis M2
 
