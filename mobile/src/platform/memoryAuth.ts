@@ -10,9 +10,9 @@ export const DEV_ACCOUNT = {
 /**
  * Development-only in-memory authentication. It does not verify a password on device and
  * must never be used for production builds; the root layout blocks it when __DEV__ is false.
+ * Tidak melakukan restoreSession otomatis: aplikasi dimulai dalam keadaan belum masuk dan
+ * pengguna harus login melalui layar autentikasi.
  */
 export function createDevelopmentAuth(): MemoryAuth {
-  const auth = createMemoryAuth({ initial: [{ ...DEV_ACCOUNT }] });
-  if (__DEV__) auth.restoreSession(DEV_ACCOUNT.uid);
-  return auth;
+  return createMemoryAuth({ initial: [{ ...DEV_ACCOUNT }] });
 }
