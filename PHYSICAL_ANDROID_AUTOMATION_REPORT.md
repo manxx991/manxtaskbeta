@@ -490,7 +490,7 @@ Laporan physical di atas tidak diubah. Setelah laporan ini dibuat:
 - Hasil emulator pada source M4C.3 final:
   - `smoke`: **10 PASS, 0 FAIL, 3 visual NV** (`smoke-2026-12-26T16-40-36-132Z.json`)
   - `m4c-chart fixture`: **24 PASS, 0 FAIL, 3 visual NV** (`m4c-chart-fixture-2026-12-26T16-48-06-596Z.json`)
-  - `m4c-chart` suite lain (theme, archive, rename, many-categories, many-transactions, long, density): **55 PASS, 0 FAIL, 10 visual NV**
+  - `m4c-chart` suite lain (theme, archive, rename, many-categories, many-transactions, long, density): **31 PASS, 0 FAIL, 10 visual NV**
   - `a11y-chart` 12 case (base450, light450, f130, f160, f200, w360, w360f200, empty450, rp400k, max450, max450f200, max360f200): **142 PASS, 0 FAIL, 12 visual NV**
   - Total latest per kasus/suite: **207 PASS, 0 FAIL, 25 visual NV**; seluruh 25 item visual diinspeksi Hermes vision dan PASS dengan catatan minor.
   - Runtime error aplikasi: **0** di seluruh run final.

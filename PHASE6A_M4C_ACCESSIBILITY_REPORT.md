@@ -137,7 +137,7 @@ Assertion kunci yang diverifikasi otomatis (contoh dari `w360f200` run final):
 
 ### 4.2 Suite M4C.2 pada MuMuPlayer
 
-Total: **55 PASS, 0 FAIL, 10 NOT VERIFIED (visual)**.
+Total: **55 PASS, 0 FAIL, 10 NOT VERIFIED (visual)** (fixture 24 + suite lain 31 = 55; tidak dihitung ganda dengan smoke/a11y).
 
 | Suite | Run ID | PASS | FAIL | NV | Report |
 | --- | --- | --- | --- | --- | --- |

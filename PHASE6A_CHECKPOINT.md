@@ -413,10 +413,10 @@ Status: **selesai diimplementasikan dan diverifikasi pada emulator MuMuPlayer; r
 - Hasil emulator MuMuPlayer (semua 0 runtime error):
   - `smoke`: 10 PASS, 0 FAIL, 3 visual NV (run `2026-12-26T16-40-36-132Z`, diff `ac2b7f67`)
   - `m4c-chart fixture`: 24 PASS, 0 FAIL, 3 visual NV (run `2026-12-26T16-48-06-596Z`, diff `ac2b7f67`)
-  - `m4c-chart` suite lain (theme, archive, rename, many-categories, many-transactions, long, density): 55 PASS, 0 FAIL, 10 visual NV
+  - `m4c-chart` suite lain (theme, archive, rename, many-categories, many-transactions, long, density): 31 PASS, 0 FAIL, 10 visual NV (subtotal 10 + 24 + 31 + 142 = 207)
   - `a11y-chart` 12 case (base450, light450, empty450, rp400k, f130, f160, f200, w360, w360f200, max450, max450f200, max360f200): 142 PASS, 0 FAIL, 12 visual NV
   - Total latest per kasus/suite: **207 PASS, 0 FAIL, 25 visual NV**; seluruh 25 item visual diinspeksi Hermes vision -> PASS dengan catatan minor.
-- 13 pending M4C QA: 1-12 PASS otomatis + visual pada emulator; 13 PASS untuk NaN/Infinity (sub-kasus edit lintas bulan tetap manual). 10 targeted visual regression QA: semua PASS pada emulator.
+- 13 pending M4C QA: 1-12 PASS otomatis + visual pada emulator; 13 PASS untuk NaN/Infinity, tetapi sub-kasus edit transaksi lintas bulan tetap **NOT VERIFIED** sampai benar-benar diuji manual. 10 targeted visual regression QA: semua PASS pada emulator.
 - Host regression final: web 69/69, mobile 127/127, Auth Emulator 15/15, node smoke 14/14, Expo Doctor 20/20, Android export exit 0 (`entry-1f812047c862a4bc6c6ab24e2b2e23fa.hbc`, 3.121.824 bytes), boundary 137 file 0 siklus, SVG guard 0 pelanggaran, sourcemap 1.407 source / 113 `react-native-svg` / 0 package terdampak, web audit 0, mobile audit 7 findings (Opsi C dipertahankan).
 - Laporan: `MUMUPLAYER_QA_INTEGRATION_REPORT.md`, `PHASE6A_M4C_ACCESSIBILITY_REPORT.md`, `PHYSICAL_ANDROID_AUTOMATION_REPORT.md` (historical physical tetap utuh), `mobile/e2e/README.md`.
 
