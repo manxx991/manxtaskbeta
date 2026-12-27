@@ -26,10 +26,22 @@ import {
   typeText,
   waitFor,
 } from '../adb/actions.mjs';
-import { captureLogcat } from '../adb/logs.mjs';
+import { captureLogcat, findRuntimeErrorLines } from '../adb/logs.mjs';
 
 const EXPO_URL = process.env.EXPO_URL || DEFAULT_EXPO_URL;
 const PART = process.argv.find((arg) => arg.startsWith('--part='))?.split('=')[1] || 'core';
+
+// Segmen logcat dari proses Expo Go yang ditutup sebelum akhir run (mis. ganti font scale).
+const runtimeSegments = [];
+
+async function captureRuntimeSegment(device, evidence, sinceTime, label) {
+  const pid = device.getPid();
+  if (!pid) return;
+  const raw = device.logcatSince(sinceTime, pid);
+  const saved = evidence.log(`auth-runtime-${label}.txt`, raw);
+  const errorLines = findRuntimeErrorLines(raw);
+  runtimeSegments.push({ label, pid, relativePath: saved.relativePath, errorLines });
+}
 
 // Akun development in-memory (mobile/src/platform/memoryAuth.ts). Bukan kredensial produksi.
 const DEV_EMAIL = 'dev@manxtask.local';
@@ -520,7 +532,7 @@ async function runCore({ device, evidence, checks, info }) {
   return { loginShot, berandaShot, afterLogoutShot, registerShot, newAccountShot, sessionExpiredShot };
 }
 
-async function runBranding({ device, evidence, checks, info }) {
+async function runBranding({ device, evidence, checks, info, logcatStart }) {
   const density = info.screen.density || 320;
   const expectedLogoPx = Math.round((104 * density) / 160);
   const initialFontScale = device.getFontScale();
@@ -640,6 +652,7 @@ async function runBranding({ device, evidence, checks, info }) {
       { value: '1.6', tag: '160' },
       { value: '2.0', tag: '200' },
     ]) {
+      await captureRuntimeSegment(device, evidence, logcatStart, `sebelum-font-${scale.tag}`);
       device.forceStopExpo();
       await sleep(1200);
       device.setFontScale(scale.value);
@@ -719,6 +732,7 @@ async function runBranding({ device, evidence, checks, info }) {
     }
   } finally {
     // Pulihkan font scale ke nilai awal.
+    await captureRuntimeSegment(device, evidence, logcatStart, 'sebelum-restore-font');
     device.forceStopExpo();
     await sleep(1200);
     device.setFontScale(initialFontScale);
@@ -771,11 +785,10 @@ async function runBranding({ device, evidence, checks, info }) {
     );
     evidence.screenshot(device, 'auth-login-450dp.png');
   } finally {
-    device.forceStopExpo();
-    await sleep(1000);
+    await captureRuntimeSegment(device, evidence, logcatStart, 'sebelum-restore-density');
     if (initialScreen.overrideDensity === null) device.shell('wm density reset');
     else device.shell(`wm density ${initialScreen.overrideDensity}`);
-    await sleep(800);
+    await sleep(1500);
   }
 
   const finalScreen = device.getScreen({ refresh: true });
@@ -816,7 +829,7 @@ async function main() {
   let failure = null;
   try {
     if (PART === 'branding') {
-      await runBranding({ device, evidence, checks, info });
+      await runBranding({ device, evidence, checks, info, logcatStart });
     } else {
       await runCore({ device, evidence, checks, info });
     }
@@ -827,16 +840,22 @@ async function main() {
 
   const pid = device.getPid();
   const logcat = captureLogcat(device, evidence, `auth-${PART}-logcat.txt`, logcatStart, pid);
+  const segmentErrors = runtimeSegments.flatMap((segment) => segment.errorLines);
+  const runtimeErrors = [...segmentErrors, ...logcat.errorLines];
+  const runtimeEvidence = [
+    ...runtimeSegments.map((segment) => segment.relativePath),
+    logcat.relativePath,
+  ];
   checks.check(
     'RT-01-RUNTIME',
     'Runtime error logcat kosong',
-    { expected: '0 baris FATAL EXCEPTION / ReactNativeJS Error', evidence: [logcat.relativePath] },
+    { expected: '0 baris FATAL EXCEPTION / ReactNativeJS Error', evidence: runtimeEvidence },
     () => ({
-      pass: logcat.errorLines.length === 0,
+      pass: runtimeErrors.length === 0,
       actual:
-        logcat.errorLines.length === 0
-          ? `0 error pada PID ${pid} sejak ${logcatStart}`
-          : `${logcat.errorLines.length} baris error: ${logcat.errorLines.slice(0, 5).join(' || ')}`,
+        runtimeErrors.length === 0
+          ? `0 error pada ${runtimeSegments.length} segmen proses + PID ${pid} sejak ${logcatStart}`
+          : `${runtimeErrors.length} baris error: ${runtimeErrors.slice(0, 5).join(' || ')}`,
     }),
   );
 
@@ -857,7 +876,13 @@ async function main() {
     summary,
     checks: checks.checks,
     screenshots: evidence.screenshots,
-    runtimeErrors: logcat.errorLines,
+    runtimeErrors,
+    runtimeLogSegments: runtimeSegments.map((segment) => ({
+      label: segment.label,
+      pid: segment.pid,
+      evidence: segment.relativePath,
+      errorLines: segment.errorLines.length,
+    })),
     logcatStart,
     logcatPid: pid,
     error: failure ? String(failure?.stack || failure) : null,
@@ -874,7 +899,7 @@ async function main() {
   }
   console.log(`SUMMARY: ${summary.PASS} PASS, ${summary.FAIL} FAIL, ${summary['NOT VERIFIED']} NOT VERIFIED`);
   console.log(`REPORT: ${reportFile.path}`);
-  console.log(`RUNTIME_ERRORS: ${logcat.errorLines.length}`);
+  console.log(`RUNTIME_ERRORS: ${runtimeErrors.length}`);
 
   if (failure) {
     console.error(`FAILED: ${failure.message}`);
