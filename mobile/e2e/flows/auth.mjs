@@ -752,6 +752,7 @@ async function runBranding({ device, evidence, checks, info, logcatStart }) {
     await scrollToTop(device, { maxScrolls: 20 });
     const screen450 = device.getScreen({ refresh: true });
     const expectedLogo450 = Math.round((104 * screen450.density) / 160);
+    evidence.screenshot(device, 'auth-login-450dp.png');
     const collected450 = await collectScroll(device, evidence, {
       prefix: 'auth-login-450dp',
       maxScrolls: 6,
@@ -783,7 +784,6 @@ async function runBranding({ device, evidence, checks, info, logcatStart }) {
           : 'logo 450 dp tidak ditemukan',
       }),
     );
-    evidence.screenshot(device, 'auth-login-450dp.png');
   } finally {
     await captureRuntimeSegment(device, evidence, logcatStart, 'sebelum-restore-density');
     if (initialScreen.overrideDensity === null) device.shell('wm density reset');
