@@ -406,6 +406,27 @@ Effect reset saat `uid` berubah menjaga isolasi antar akun; effect kedua mereset
 Komponen existing dipakai ulang: `BottomSheet` (prop baru opsional `footer` agar tombol aksi tetap terjangkau), `ChoiceChip` (prop opsional `testID`), `SubjectOptionRow` (prop opsional `metaLabel`, `archivedTag`, `accessibilityLabel`, `testID`), `IconButton`, `EmptyState` (prop opsional `compact`), `AppButton`, `AppText`, `StatusTag`; istilah dari `subjectTerms`.
 - **Fixture development (bukan runtime production):** `mobile/src/features/tasks/taskFixtures.ts` (`buildTaskFixture`) dan action `loadTaskFixture` di `NativeStoreProvider` hanya dimuat lewat tombol `Muat fixture tugas M2B (dev)` (`testID="load-task-fixture-button"`) di `/settings` ketika `isDevelopmentMemory` true.
 Fixture berisi 20 mata kuliah aktif + 1 arsip dengan tugas historis, 9 tugas (tanpa pelajaran, aktif, selesai, terlambat, nama panjang), semua bertanda `isDemo`/`demoBatchId`; fixture menolak menimpa akun yang sudah memiliki tugas atau pelajaran.
-- **Test:** `mobile/tests/taskFilter.test.ts` (26 tes) dan flow MuMuPlayer `mobile/e2e/flows/m2b-task-filter.mjs` (`--part=main` dan `--part=responsive`).
-- **Kebijakan input ADB:** `mobile/e2e/adb/inputPolicy.mjs` membatasi retry otomatis hanya untuk `input swipe` pada `ETIMEDOUT` (maks 2 percobaan); `tap`/`keyevent` tidak pernah di-retry otomatis untuk mencegah double tap, double submit, atau navigasi ganda.
-Test: `mobile/e2e/tests/inputPolicy.test.mjs` (6 tes).
+- **Test:** `mobile/tests/taskFilter.test.ts` (28 tes) dan flow MuMuPlayer `mobile/e2e/flows/m2b-task-filter.mjs` (`--part=main` dan `--part=responsive`).
+- **Kebijakan input ADB:** `mobile/e2e/adb/inputPolicy.mjs` membatasi retry otomatis hanya untuk `input swipe` pada `ETIMEDOUT` (maks 3 percobaan, retry hingga 2 kali, jeda 1 detik); `tap`/`keyevent` tidak pernah di-retry otomatis untuk mencegah double tap, double submit, atau navigasi ganda.
+Test: `mobile/e2e/tests/inputPolicy.test.mjs` (7 tes).
+
+## 16.
+Implementasi Phase 6B M2-C (27 Desember 2026)
+
+- **Pending operations:** `pendingOperationsFor(state, uid)` di `mobile/src/features/storage/storageState.ts` membungkus shared `pendingCount(state, uid)` (`src/core/commit.ts:176`).
+Hanya operation `state === 'pending'` milik `uid` yang dihitung; `null` uid menghasilkan 0.
+`NativeStoreProvider` menghitung `pendingOperationCount` dari raw state + uid aktif (setara `scopeState`), sehingga tidak ada hitungan global lintas akun dan failed save tidak menambah hitungan karena hanya state committed yang dipakai.
+- **Storage load state:** `StorageLoadStatus = { kind: 'loading' } | { kind: 'ready'; source: 'empty' | 'stored' | 'migrated'; persisted: boolean } | { kind: 'corrupt'; message: string } | { kind: 'load-error'; message: string }`.
+`isStorageBlocked` true untuk `corrupt`/`load-error`.
+`describeLoadResult` memetakan kontrak `LoadResult` aktual; `safeStorageMessage` menolak pesan yang tampak seperti JSON/payload.
+`persisted=false` tidak memblokir (memory mode normal; persistent mode menampilkan notice `Belum persisten`).
+- **Load runner:** `createStorageLoadRunner` (`mobile/src/features/storage/storageLoadRunner.ts`) mencegah dua `repository.load()` bersamaan, membuang hasil yang selesai setelah sesi berubah, mengubah exception menjadi `load-error`, dan hanya mengembalikan `load` untuk hasil valid.
+`NativeStoreProvider.loadStorage` menerapkan hasil valid ke `CommitQueue` baru dan tidak pernah mempublikasikan fallback state saat corrupt/load-error.
+- **Corrupt handling:** tidak ada reset otomatis ke empty state, tidak ada `seedDemo`, tidak ada save terhadap fallback; `queueRef` dikosongkan sehingga `commitInternal`/`retrySave` mengembalikan `STORAGE_BLOCKED_ERROR`; `RootNavigator` (`mobile/src/app/_layout.tsx`) merender `StorageIssueScreen` dengan `Coba muat ulang` (`testID="storage-retry-load"`), tanpa payload mentah.
+- **Logout policy:** `mobile/src/features/storage/logoutPolicy.ts` - `logoutPrompt` memilih dialog normal (tanpa pending), dialog peringatan pending (jumlah, cloud sync belum tersedia, queue tidak dihapus, memory temporary), penolakan saat saving, atau dialog `Perubahan belum tersimpan` dengan `Coba simpan lagi` (tanpa opsi discard baru); `canSignOut` dan `saveRetryPending` menjaga `signOut` di `NativeStoreProvider` (tidak memotong save berlangsung, tidak membuang failed intent yang masih terlihat, mencegah double logout).
+`CommitQueue.hasPendingRetry()` ditambahkan.
+- **Settings UI:** kartu `Penyimpanan dan sinkronisasi` di `mobile/src/app/settings.tsx` menampilkan mode penyimpanan aktual, `Operasi tertunda akun ini: N`, informasi sinkronisasi cloud belum tersedia, notice memori/belum persisten (`testID="storage-mode-tag"`, `storage-mode-label`, `pending-operations-count`, `storage-notice-*`).
+Tidak menampilkan payload, ID operasi, credential, atau data akun lain; layar S-26 tidak dibuat.
+- **Error banner:** `ErrorState` mendapat prop opsional `actionsInline`; `StoreStatusBanner` memakainya agar tombol `Coba lagi`/`Tutup` sejajar dan banner tidak menghabiskan ruang daftar pada layar Tugas (`tasks.tsx` memakai `contentStyle={{ paddingBottom: 0 }}`).
+- **Fault injection development:** `mobile/src/platform/memoryStorageRepository.ts` (`failNextLoad`, `corruptNextLoad`, `notPersistedNextLoad`, `delayNextSave`, `loadCalls`) dan tombol diagnostik di `/settings` hanya saat `__DEV__ && isDevelopmentMemory` (`testID="simulate-next-save-failure"`, `simulate-slow-save`, `simulate-load-error`, `simulate-corrupt-load`, `simulate-not-persisted`).
+- **Test:** `mobile/tests/storageState.test.ts` (29 tes), `mobile/e2e/flows/m2c-storage.mjs` (`--part=pending`, `--part=storage`, `--part=layout`), `mobile/e2e/tests/inputPolicy.test.mjs` (7 tes).

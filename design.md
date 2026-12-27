@@ -424,6 +424,8 @@ Pilihan tema memperlihatkan tiga opsi radio dengan contoh permukaan kecil. Conto
 
 Status sinkronisasi menjelaskan waktu sinkron terakhir serta jumlah perubahan pending bila dapat diketahui dengan benar. Detail teknis seperti ID operasi atau pesan stack tidak ditampilkan dalam alur pengguna.
 
+Catatan M2-C (27 Desember 2026): `/settings` native menampilkan kartu `Penyimpanan dan sinkronisasi` dengan mode penyimpanan aktual (`Memori sementara (development)` atau `Penyimpanan perangkat`), jumlah operasi tertunda milik akun aktif (`Operasi tertunda akun ini: N`), pernyataan bahwa sinkronisasi cloud belum tersedia, serta notice `Memori sementara`/`Belum persisten` bila relevan. Tidak ada payload `syncQueue`, ID operasi, credential, atau klaim tersinkronisasi, dan layar S-26 (`/sync`) tidak dibuat. Dialog logout menyebut jumlah operasi tertunda, menjelaskan operasi tidak dikirim dan tidak dihapus saat keluar, mempertahankan sesi saat `Batal`, menolak keluar saat save berlangsung, dan menawarkan `Coba simpan lagi` (bukan opsi buang perubahan) saat save terakhir gagal. Data lokal yang corrupt atau gagal dimuat menampilkan layar aman `Data lokal belum bisa dibaca`/`Data lokal gagal dimuat` dengan `Coba muat ulang`; data lama tidak ditimpa dan tidak ada reset otomatis. Detail: `PHASE6B_M2_REPORT.md` bagian 12.
+
 ## 11. Model dompet Cash/Cashless yang sudah diputuskan
 
 OQ-02 ditutup. Cash/Cashless tetap menjadi label UI, masing-masing mempunyai saldo awal, transaksi, dan arus transfer. Model label tanpa saldo terpisah tidak lagi menjadi alternatif aktif.

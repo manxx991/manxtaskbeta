@@ -7,10 +7,10 @@
 - Tag `phase-6a-complete`: `338cbe09d1e99d3814dd48db2fd283b1634bd08b`
 - Primary QA device: MuMuPlayer (`127.0.0.1:16384`, MuMuPlayerGlobal-12.0-0, Android 12/API 32, x86_64, 720x1280 px, density 320 = 360 dp, Expo Go 58.0.7)
 - Official logo: `D:\ManxTask\logo\ManxTask.png`
-- Status: **Checkpoint M2-A dan M2-B selesai** - Profile Setup S-23, device-scoped Theme Preferences, dan Task Subject Filter diimplementasikan dan diverifikasi.
-**M2-C (Pending Operations & Storage Issues) belum dimulai** dan menunggu approval.
+- Status: **Checkpoint M2-A, M2-B, dan M2-C selesai** - Profile Setup S-23, device-scoped Theme Preferences, Task Subject Filter, Pending Operations & Storage Issues diimplementasikan dan diverifikasi.
+Milestone M2 Remaining Native Features selesai.
 Tidak ada tag `phase-6b-complete`.
-Bagian 1-10 adalah laporan M2-A; bagian 11 adalah laporan M2-B (baseline `ebe4e477117033bc4959b5fddf8f964c0e9e9b97e7`).
+Bagian 1-10 adalah laporan M2-A; bagian 11 adalah laporan M2-B (baseline `ebe4e477117033bc4959b5fddf8f964c0e9b97e7`); bagian 12 adalah laporan M2-C (baseline `843206b1fb88c4a3dc504395a2c64009e0a72267`).
 
 ## 1.
 Preflight (sebelum perubahan)
@@ -500,3 +500,274 @@ Implementasi D-03 Task Subject Filter sesuai scope, menggunakan stable subject I
 Unit/integration tests 166/166 (taskFilter 28/28), web 69/69, boundary 148 file 0 siklus, SVG guard 98 file 0 pelanggaran, web build exit 0, Android export exit 0.
 MuMuPlayer E2E final pada commit bersih (`33fd032`, dirty=false): M2-B main **30 PASS**, responsive **11 PASS** (total **41 PASS**, 0 FAIL, 0 NOT VERIFIED, 0 runtime error), `regression.mjs` **13 PASS**, `m2a-profile --part=setup` **23 PASS**.
 M2-C (Pending Operations & Storage Issues) belum dimulai dan menunggu approval.
+
+## 12.
+Phase 6B M2-C - Pending Operations & Storage Issues (27 Desember 2026)
+
+### 12.1 Status, baseline, dan preflight
+
+- Baseline / approved HEAD: `843206b1fb88c4a3dc504395a2c64009e0a72267` (commit dokumentasi M2-B), branch `phase-6b/native-feature-integration`, tag `phase-6a-complete` `338cbe09d1e99d3814dd48db2fd283b1634bd08b`.
+- Preflight: branch dan HEAD sesuai baseline, ancestry exit 0, working tree bersih, `git diff --check` exit 0, tag tidak berubah (tidak ada `phase-6b-complete`), tidak ada stash, tidak ada automation process tertinggal, dependency dan lockfile tidak berubah (`mobile/package.json`/lockfile terakhir berubah di `b2feaef`), Metro `packager-status:running`, ADB `127.0.0.1:16384` status `device` dengan `DispatchFrozen: false`, exclusive device lock kosong.
+- Primary QA device: MuMuPlayer `127.0.0.1:16384` (`MuMuPlayerGlobal-12.0-0`, Android 12/API 32, x86_64, 720x1280 px, density 320 = 360 dp, Expo Go 58.0.7).
+- Status implementasi: **SELESAI** - D-04 (pending operations, informasi storage/sync jujur, logout warning) dan D-05 (native storage issue state, corrupt/persisted=false handling, load retry, safe save retry, development fault injection) terpasang.
+- Checkpoint commit source sebelum E2E final: `7bed874` (implementasi), `2df1e10` (unit/integration tests), `2fd16f8` (flow E2E).
+
+### 12.2 Audit kebijakan logout dan OQ-07
+
+- PRD `AUTH-07` (baris 140): logout menghentikan akses tampilan/pengingat akun lama; kebijakan perubahan pending mengikuti OQ-07, usulan awal menunda logout sampai perubahan terkirim dengan pilihan membatalkan logout.
+- PRD baris 421: "Terapkan kebijakan OQ-07; jangan membuang perubahan secara diam-diam." OQ-07 (baris 465) masih terbuka: bagaimana logout, pergantian akun, dan pemulihan ketika ada perubahan belum tersinkron.
+- Tidak ada konflik dengan keputusan yang disetujui: default yang disetujui (A-E pada instruksi M2-C) diikuti tanpa membuat kebijakan discard baru.
+- Implementasi:
+  - **A.
+Tidak ada pending:** dialog `Keluar dari akun?` normal, pesan "Anda akan kembali ke layar masuk.\nData development hanya tersimpan di memori dan hilang saat aplikasi ditutup." (atau informasi data tersimpan perangkat pada mode persistent).
+- **B.
+Ada pending:** dialog menampilkan "Masih ada N operasi tertunda di akun ini yang belum dikirim.", "Sinkronisasi cloud belum tersedia, jadi operasi tidak dikirim dan tidak dihapus saat Anda keluar.", dan keterbatasan memory storage.
+Queue tidak dihapus saat logout; `Batal` mempertahankan sesi.
+- **C.
+Save sedang berlangsung:** tombol `Keluar` disabled (`disabled={saving || loggingOut}`), ada teks "Menyimpan perubahan… tombol Keluar aktif setelah penyimpanan selesai.", `signOut` menolak selama `savingCount > 0` (`canSignOut`), dan double logout dicegah `signOutInFlightRef`.
+Commit yang sudah berjalan tidak dipotong; `CommitQueue` generation guard sudah menolak commit antre setelah sesi berubah (test existing concurrency 7 + test baru C24).
+- **D.
+Save gagal:** `StoreStatusBanner` menampilkan `Belum tersimpan` + pesan storage + `Coba lagi`/`Tutup`; tombol `Keluar` memunculkan dialog `Perubahan belum tersimpan` dengan aksi `Coba simpan lagi` / `Batal` (tanpa opsi buang perubahan).
+`signOut` menolak selama kegagalan simpan masih aktif (`saveRetryPending(lastError, queue.hasPendingRetry())`).
+Committed state dan pending count tidak berubah sampai retry berhasil.
+- **E.
+Account switching:** ownership isolation tidak berubah (`scopeState`, session generation, `CommitQueue.setSession`); pending count dihitung per owner; queue akun lain tidak ditampilkan; operasi akun A tidak pernah di-replay di sesi B.
+
+### 12.3 Arsitektur pending operations
+
+- Selector shared `pendingCount(state, uid?)` di `src/core/commit.ts:176` sudah ada: menghitung `op.state === 'pending'` dan (bila `uid` diberikan) `op.ownerUid === uid`.
+Tidak dibuat repository baru; `AppState.syncQueue` tetap satu-satunya sumber.
+- `pendingOperationsFor(state, uid)` di `mobile/src/features/storage/storageState.ts` membungkus selector tersebut dan mengembalikan 0 bila tidak ada sesi.
+`NativeStoreProvider` menghitung `pendingOperationCount = pendingOperationsFor(raw, uid)` dari raw state + uid aktif (setara hasil `scopeState`), sehingga akun A tidak pernah melihat operasi akun B dan tidak ada pending count global.
+- Hanya state committed yang dihitung: `CommitQueue` baru mengubah `raw` setelah `repository.save` mengembalikan `true`, jadi failed save tidak menambah pending count palsu.
+- Retry memakai `CommitQueue.retry()` yang merencanakan ulang intent yang sama pada state terbaru; test C25 dan `tests/phase5b.test.ts` concurrency 5-6 memastikan tidak ada operasi ganda.
+- Logout tidak memanggil fungsi apa pun yang menghapus `syncQueue`; `CommitQueue.setSession(null)` hanya menaikkan generation dan menghapus `pendingRetry`.
+Test A6/C26 dan E2E PENDING-07b/07c membuktikan queue dan data tetap ada selama proses memory hidup.
+- Fixture sintetis: 30 operasi (21 subject + 9 task) setelah fixture tugas M2B; 31 setelah toggle satu tugas; 42 setelah fixture grafik M4C (11 operasi: 4 kategori + 4 transaksi + 1 transfer + 1 anggaran + 1 saldo awal).
+- Tidak ada fake acknowledgement/sync: state operasi tetap `pending`; tidak ada penulisan `synced`; `SyncTransport` tidak diperluas.
+
+### 12.4 UI Pengaturan
+
+Kartu baru `Penyimpanan dan sinkronisasi` (selalu tampil, menggantikan kartu memory-only sebelumnya):
+- `StatusTag` mode: `Memori sementara` (tone warning) atau `Penyimpanan perangkat` (tone success) - `testID="storage-mode-tag"`.
+- `Mode penyimpanan: Memori sementara (development).` atau `Mode penyimpanan: Penyimpanan perangkat.` - `testID="storage-mode-label"`.
+- `Operasi tertunda akun ini: N` - `testID="pending-operations-count"`.
+- `Sinkronisasi cloud belum tersedia.
+Operasi tertunda tetap disimpan di perangkat ini dan belum dikirim ke server.`
+- Notice non-blocking: tag `Memori sementara` + `Data hanya tersimpan di memori dan hilang saat aplikasi ditutup.`; dan bila `persisted=false`, tag `Belum persisten` + pesan sesuai mode - `testID="storage-notice-memory"`, `testID="storage-notice-not-persisted"`.
+- Tidak menampilkan payload `syncQueue`, ID operasi, email akun lain, credential, atau klaim tersinkronisasi.
+Layar S-26 (`/sync`) tidak dibuat.
+- Tombol `Keluar` memakai `testID="logout-button"` yang sama; hint saat saving memakai `Menyimpan perubahan…`.
+- `ErrorState` mendapat prop opsional `actionsInline` (dipakai `StoreStatusBanner`) agar tombol `Coba lagi`/`Tutup` sejajar dan banner tidak menghabiskan ruang daftar Tugas; `StatusTag` mendapat prop opsional `testID`; `TasksScreen` memakai `contentStyle={{ paddingBottom: 0 }}` agar daftar tetap terlihat saat banner error muncul.
+- `NativeStoreProvider` mengekspos `storageStatus`, `storageMode`, `pendingOperationCount`, `hasPendingSaveRetry`, `retryLoad`, serta aksi dev `simulateSlowSave`, `simulateLoadError`, `simulateCorruptLoad`, `simulateNotPersistedLoad`.
+
+### 12.5 Model state storage issue
+
+`mobile/src/features/storage/storageState.ts`:
+
+```ts
+export type StorageMode = 'memory' | 'persistent';
+export type StorageLoadStatus =
+  | { kind: 'loading' }
+  | { kind: 'ready'; source: 'empty' | 'stored' | 'migrated'; persisted: boolean }
+  | { kind: 'corrupt'; message: string }
+  | { kind: 'load-error'; message: string };
+```
+
+Pemetaan dari kontrak `LoadResult` aktual (`src/application/ports.ts`):
+- Valid state: `corrupt=false`, `source='stored'` atau `'migrated'` -> `{kind:'ready', source, persisted}`.
+- Fresh empty storage: `source='empty'` -> `{kind:'ready', source:'empty', persisted}`.
+- Memory/non-persistent: orthogonal lewat `storageMode='memory'` (`isDevelopmentMemory`) dan notice non-blocking; `persisted=false` tidak pernah otomatis dianggap error.
+- Corrupted state: `load.corrupt === true` atau `load.source === 'corrupt'` -> `{kind:'corrupt', message: safeStorageMessage(load.message, STORAGE_CORRUPT_MESSAGE)}`.
+- Load exception: `repository.load()` reject -> `{kind:'load-error', message: STORAGE_LOAD_ERROR_MESSAGE}`.
+- Save exception: tetap jalur `CommitQueue`/`lastError`/`StoreStatusBanner` (tidak dicampur dengan load status).
+- Retryable failure: status `ready` dengan `persisted=false` menampilkan notice `Belum persisten` dan tetap dapat dipakai; status blocked dapat di-retry lewat tombol.
+- Blocked state: `isStorageBlocked(status)` true untuk `corrupt` atau `load-error`.
+`blockedCommitError(status)` mengembalikan pesan aman untuk `commit`/`retrySave` saat storage belum siap.
+- Tidak ada kombinasi boolean kontradiktif; `StorageIssueScreen` hanya dirender saat `isStorageBlocked` true dan `RootNavigator` tidak merender tab saat blocked.
+- `safeStorageMessage` menolak pesan yang terlihat seperti JSON/array atau berisi pasangan `"key":`, membuang baris baru berlebih, dan membatasi panjang 240 karakter.
+
+### 12.6 Penanganan data corrupt
+
+- `repository.load()` dengan `corrupt=true` **tidak** dipublikasikan: fallback `load.state` tidak pernah menggantikan state aplikasi, tidak dianggap load sukses, tidak menjalankan `seedDemo`, dan tidak dijalankan save terhadap fallback.
+- `queueRef.current` di-null-kan saat blocked sehingga `commitInternal` dan `retrySave` mengembalikan `STORAGE_BLOCKED_ERROR` tanpa menulis apa pun; effect penyelarasan akun juga berhenti saat `isStorageBlocked`.
+- Data mentah tetap di repository; tidak ada panggilan `moveCorruptAside()`, clear, atau reset otomatis.
+Retry memakai `repository.load()` yang sama; bila masih corrupt, tetap blocked.
+- UI `StorageIssueScreen` hanya menampilkan judul `Data lokal belum bisa dibaca`, pesan aman, hint "Data lama tidak ditimpa atau dihapus.
+Aplikasi menahan perubahan sampai data berhasil dimuat.", tombol `Coba muat ulang` (`testID="storage-retry-load"`), dan catatan mode pengembangan (jika memory).
+Tidak ada payload mentah, stack trace, ID operasi, atau data akun di UI maupun log.
+- **Limitation:** repository native belum menyediakan backup permanen atau unduh data mentah; permanent backup/recovery tetap Phase 7A.
+Aplikasi tidak mengklaim cadangan sudah dibuat.
+
+### 12.7 Load retry dan save retry
+
+- `createStorageLoadRunner` (`mobile/src/features/storage/storageLoadRunner.ts`):
+  - Tidak pernah ada dua `repository.load()` bersamaan; pemanggilan kedua memakai promise in-flight yang sama.
+- Request ID + UID saat request dimulai dicatat; hasil yang selesai setelah sesi berubah atau setelah request lebih baru hasilnya dibuang (`{applied:false}`), tidak menimpa state sesi baru.
+- `repository.load()` yang reject menjadi `load-error` (bukan crash / empty state diam-diam).
+- Hanya hasil valid yang dikembalikan sebagai `load` untuk diterapkan; issue screen baru hilang setelah hasil valid.
+- `retryLoad()` di `NativeStoreProvider` memakai runner yang sama, mengganti queue hanya setelah load valid, dan menolak overlapping lewat `loadInFlightRef`.
+- `CommitQueue.retry()` tidak diubah: re-plan intent yang sama di state terbaru, ID entity tetap, `raw` hanya berubah setelah `save` sukses, data dan `syncQueue` tetap atomik.
+`CommitQueue.hasPendingRetry()` ditambahkan untuk membaca status retry intent.
+
+### 12.8 Development fault injection
+
+`mobile/src/platform/memoryStorageRepository.ts` (adapter development/test) menambahkan:
+- `failNextLoad(count)` - `load()` reject sekali/berapa kali, lalu normal kembali.
+- `corruptNextLoad(count)` - `load()` mengembalikan `{corrupt:true, source:'corrupt', raw:...}` tanpa menghapus data asli di `peek()`.
+- `notPersistedNextLoad(count)` - `load()` mengembalikan `persisted=false` pada data valid.
+- `delayNextSave(ms, count)` - `save()` menunggu sebelum menyimpan (untuk uji logout race).
+- `loadCalls()` - hitungan pemanggilan load untuk test.
+
+Semua fault sekali pakai (otomatis pulih) dan hanya tersedia di memory adapter (mode development).
+Tombol diagnostik di `/settings` (hanya `__DEV__` dan `isDevelopmentMemory`):
+- `testID="simulate-next-save-failure"` - Simulasikan gagal simpan berikutnya.
+- `testID="simulate-slow-save"` - Simulasikan simpan lambat 30 detik (dev).
+- `testID="simulate-load-error"` - Simulasikan gagal muat (dev).
+- `testID="simulate-corrupt-load"` - Simulasikan data lokal rusak (dev).
+- `testID="simulate-not-persisted"` - Simulasikan penyimpanan tidak persisten (dev).
+
+Tidak ada fault injection pada production guard/UI production; production auth fail-closed guard tidak berubah.
+
+### 12.9 Hasil unit & integration test (host)
+
+Semua dijalankan pada source commit `2fd16f8` (working tree bersih):
+
+| Pemeriksaan | Perintah | Hasil |
+| --- | --- | --- |
+| Web unit tests + boundary + SVG guard | `npm test` | **69/69 PASS**, exit 0; boundary **152 file** (50 `src` + 102 `mobile/src`), 0 siklus; SVG guard 102 file `mobile/src`, **0 pelanggaran** |
+| Web TypeScript | `npx tsc -b` | exit 0 |
+| Web production build | `npm run build` | exit 0 (798 ms); `index-Dtmphxof.js` 374,79 kB, `index-IlUqqkJj.css` 29,18 kB, `index.esm-DCm4AfMQ.js` 88,68 kB, `index.esm-IPIx4-7L.js` 29,73 kB, `index.esm-QRxiprgp.js` 0,14 kB |
+| Mobile TypeScript | `cd mobile && npx tsc --noEmit` | exit 0 |
+| Native unit tests (14 file) | bundling `mobile/tests/*.test.ts` + `node --test` | **195/195 PASS** (devicePreferences 6, finance 14, integrity 10, m4b 19, m4c 24, m4c-chart 10, profile 5, reminders 10, schedule 11, storageState 29, subjects 9, svg-security-guard 4, taskFilter 28, tasks 16) |
+| ADB input policy tests | `node --test mobile/e2e/tests/inputPolicy.test.mjs` | **7/7 PASS** |
+| ADB device lock tests | `node --test mobile/e2e/tests/deviceLock.test.mjs` | **7/7 PASS** |
+| Android export | `cd mobile && npx expo export --platform android` | exit 0; `_expo/static/js/android/entry-a457a3a9458712f03beea860fbdc44c3.hbc` (3.190.953 bytes); aset `logo-full` dan `logo-mark` tetap cocok SHA-256 aslinya |
+
+Cakupan test `mobile/tests/storageState.test.ts` (29):
+- A.
+Pending operations: A1 per-owner counts (kosong, A, B, tanpa sesi), A2 scopeState, A3 successful commit, A4 failed save tidak mengubah count, A5 retry tepat satu operasi, A6 logout tidak menghapus queue, A7 hanya state pending.
+- B.
+Storage load: B8 valid stored, B9 fresh empty, B10 persisted=false non-blocking, B11 corrupt + pesan aman, B12 load exception, B13 retry valid tanpa overwrite, B14 retry tetap corrupt, B15 mutasi diblokir, B16 notice memory/persisted, B17 stale load setelah sesi berubah, B18 tidak ada load tumpang tindih, B19 fault injection reset.
+- C.
+Logout/session: C20 prompt normal + memory info, C21 prompt pending, C22 prompt saving/unsaved tanpa opsi discard, C23 canSignOut, C29 saveRetryPending tidak menahan logout setelah error terselesaikan oleh commit baru, C24 save berlangsung + session generation, C25 save failure + retry, C26 account switching.
+- D.
+Regression: D27 filter M2-B tidak menambah pending/save, D28 saveProfile tetap berfungsi tanpa pending.
+
+### 12.10 MuMuPlayer E2E
+
+Perintah:
+```bash
+EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m2c-storage.mjs --part=pending --serial=127.0.0.1:16384
+EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m2c-storage.mjs --part=storage --serial=127.0.0.1:16384
+EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m2c-storage.mjs --part=layout --serial=127.0.0.1:16384
+```
+
+Hasil final pada commit `2fd16f8174ae02a82bab8562ee30d2f081da0355` (`dirty=false`):
+- `--part=pending`: **11 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error.
+Run ID `2026-12-27T17-11-29-945Z`, mulai `2026-12-27T17:11:27.655Z`, selesai `2026-12-27T17:18:11.987Z`.
+Report: `.scratch/adb-qa/reports/m2c-pending-2026-12-27T17-11-29-945Z.json`.
+Check: `PENDING-01`, `PENDING-02`, `PENDING-03`, `PENDING-04`, `PENDING-05`, `PENDING-06a`, `PENDING-06b`, `PENDING-07a`, `PENDING-07b`, `PENDING-07c`, `RT-01-RUNTIME`.
+- `--part=storage`: **19 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error.
+Run ID `2026-12-27T17-18-14-439Z`, mulai `2026-12-27T17:18:12.282Z`, selesai `2026-12-27T17:29:00.545Z`.
+Report: `.scratch/adb-qa/reports/m2c-storage-2026-12-27T17-18-14-439Z.json`.
+Check: `STORAGE-01`, `STORAGE-02`, `STORAGE-03`, `STORAGE-04`, `STORAGE-05`, `STORAGE-05b`, `STORAGE-06a`, `STORAGE-06b`, `STORAGE-06c`, `STORAGE-07`, `STORAGE-07b`, `STORAGE-08`, `STORAGE-09`, `STORAGE-09b`, `STORAGE-10`, `STORAGE-11`, `STORAGE-12`, `STORAGE-12b`, `RT-01-RUNTIME`.
+- `--part=layout`: **7 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error.
+Run ID `2026-12-27T16-56-17-980Z`, mulai `2026-12-27T16:56:14.529Z`, selesai `2026-12-27T17:03:28.975Z`.
+Report: `.scratch/adb-qa/reports/m2c-layout-2026-12-27T16-56-17-980Z.json`.
+Check: `LAYOUT-01`, `LAYOUT-02`, `LAYOUT-03`, `LAYOUT-04`, `LAYOUT-05`, `ENV-RESTORE-M2C`, `RT-01-RUNTIME`.
+- **Total M2-C E2E: 37 PASS (11 + 19 + 7), 0 FAIL, 0 NOT VERIFIED, 0 runtime error.**
+
+Skenario yang diverifikasi:
+- Pending flow: login akun A tetap pada memory process, fixture tugas menghasilkan 30 operasi pending, settings menampilkan `Operasi tertunda akun ini: 30`, dialog logout menampilkan 30 operasi tertunda + cloud sync belum tersedia + queue tidak dihapus + memory temporary, cancel mempertahankan sesi, logout normal, akun B (didaftarkan lewat UI) melihat 0 pending dan tanpa data A, dialog logout B tanpa pending A, kembali ke akun A tetap 30 pending dan data tugas masih ada.
+- Storage flow: save failure menampilkan error jujur dan pending tetap 30; retry menyimpan tepat satu operasi (31) tanpa duplikasi; tugas tampil selesai setelah retry; save lambat 30 detik menonaktifkan tombol Keluar, tap tidak membuka dialog, setelah selesai tombol aktif lagi dan pending 42; load exception menampilkan blocked screen, tetap blocked tanpa auto-recovery, retry memulihkan UI dengan pending 42; corrupt load menampilkan blocked screen aman tanpa payload mentah, tetap blocked, retry memulihkan UI dengan data utuh (pending 42); `persisted=false` menampilkan notice `Belum persisten` tanpa memblokir; light/dark theme.
+- Layout flow: font 1.6 untuk kartu penyimpanan, logout dialog, storage issue screen (retry in-bounds, 0 overflow); lebar 450 dp (density 256) untuk kartu penyimpanan dan storage issue screen; `ENV-RESTORE-M2C` memulihkan `font_scale 1.0`, `density 320`, override `null`.
+
+Catatan kegagalan run antara (tidak dihitung sebagai evidence final):
+- Run `m2c-storage-2026-12-27T15-47-34-601Z` (6 PASS) gagal `Timeout 12000 ms menunggu elemen: tugas selesai setelah retry` karena assertion mencari tugas selesai di layar awal padahal tugas pindah ke section `Selesai` di bawah fold; flow diubah memakai `collectScroll`.
+- Run `m2c-pending-2026-12-27T15-39-18-591Z` (10 PASS, 1 FAIL) gagal `PENDING-07c` karena assertion lama mencari `Build Expo` yang berada di bawah fold; assertion disesuaikan ke judul yang terlihat tanpa mengubah aplikasi.
+- Run `m2c-layout-2026-12-27T16-13-08-021Z` (1 PASS) gagal karena flow memanggil `loadTaskFixture` sebelum `openSettings`; run `m2c-layout-2026-12-27T16-50-15-298Z` (2 PASS) gagal karena tombol `Keluar` berada di bawah fold pada font 1.6 sehingga `tapSelector` perlu `direction: 'down'`; keduanya diperbaiki di flow.
+- Run `m2a-setup-2026-12-27T16-20-49-390Z` (15 PASS 0 FAIL, flow error di PROFILE-09d) menemukan bug nyata: `hasPendingSaveRetry` masih true setelah user mengirim ulang form profil dengan sukses karena `CommitQueue` mempertahankan `pendingRetry` lama (lihat `tests/phase5b.test.ts` concurrency 6).
+Perbaikan `saveRetryPending` + `lastErrorRef` + test C29, lalu m2a-profile setup lulus 23/23.
+- Run `m2c-pending-1` / `m2c-storage-1` / run chain awal juga beberapa kali gagal karena MuMuPlayer membekukan input dispatch (`DispatchFrozen: true`, `InputManager: Input event injection ...
+timed out`) dan Expo Go black screen; dipulihkan dengan restart guest lewat `MuMuManager.exe control --vmindex 0 shutdown` lalu `launch`.
+
+### 12.11 Bukti visual
+
+Screenshot PNG asli (gitignored) di `.scratch/adb-qa/runs/emulator/<runId>/screenshots/`:
+- Pending run `2026-12-27T17-11-29-945Z`: `m2c-pending-awal.png`, `m2c-pending-30.png`, `m2c-logout-warning.png`, `m2c-pending-kembali-akun-a.png`.
+- Storage run `2026-12-27T17-18-14-439Z`: `m2c-storage-info.png`, `m2c-save-failure.png`, `m2c-saving-logout-disabled.png`, `m2c-load-error.png`, `m2c-corrupt.png`, `m2c-storage-light.png`, `m2c-storage-dark.png`.
+- Layout run `2026-12-27T16-56-17-980Z`: `m2c-logout-dialog-font-160.png`, `m2c-storage-issue-font-160.png`, `m2c-storage-450dp.png`.
+
+Hasil inspeksi vision (terpisah dari automated assertion):
+- `m2c-storage-info.png`: kartu `Penyimpanan dan sinkronisasi` menampilkan `Memori sementara` (chip), `Mode penyimpanan: Memori sementara (development).`, `Operasi tertunda akun ini: 0`, teks sinkronisasi cloud belum tersedia, dan notice memory; tanpa overflow horizontal.
+Catatan kosmetik: label `Memori sementara` muncul berulang (chip mode, baris mode, chip notice).
+- `m2c-save-failure.png`: banner `Belum tersimpan` + pesan + `Coba lagi`/`Tutup` (aksi inline); daftar tugas tetap terlihat sebagian (judul `Terlambat`, `Kuis terlambat`, checkbox).
+- `m2c-saving-logout-disabled.png`: spinner dan teks `Menyimpan perubahan…`, hint `tombol Keluar aktif setelah penyimpanan selesai.`; tombol `Keluar` disabled (diverifikasi fungsional oleh STORAGE-06b: tap tidak membuka dialog).
+- `m2c-load-error.png` dan `m2c-corrupt.png`: layar blocked `Data lokal gagal dimuat` / `Data lokal belum bisa dibaca`, pesan aman, hint data lama tidak ditimpa, tombol `Coba muat ulang`; tanpa payload mentah, tanpa overflow.
+- `m2c-logout-warning.png`: dialog `Keluar dari akun?` dengan jumlah 30 operasi tertunda, penjelasan sinkronisasi cloud belum tersedia, operasi tidak dihapus saat keluar, dan keterbatasan memory; tombol `BATAL`/`KELUAR` utuh.
+- `m2c-pending-kembali-akun-a.png`: daftar Tugas akun A kembali menampilkan `Kuis terlambat` dan `Tugas arsip sejarah` setelah login ulang tanpa force-stop.
+
+### 12.12 Regression
+
+- `m2a-profile.mjs --part=setup` (relevant M2-A regression): **23 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error.
+Run ID `2026-12-27T17-03-31-734Z`, report `.scratch/adb-qa/reports/m2a-setup-2026-12-27T17-03-31-734Z.json`.
+- `regression.mjs` (existing navigation/task/schedule/finance regression): **13 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error.
+Run ID `2026-12-27T17-29-02-957Z`, report `.scratch/adb-qa/reports/regression-2026-12-27T17-29-02-957Z.json`.
+- `m2b-task-filter.mjs --part=main` (relevant M2-B regression): **30 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error.
+Run ID `2026-12-27T17-32-16-382Z`, mulai `2026-12-27T17:32:14.096Z`, selesai `2026-12-27T17:52:11.619Z`.
+Report: `.scratch/adb-qa/reports/m2b-main-2026-12-27T17-32-16-382Z.json`.
+- Semua run pada `gitHead 2fd16f8174ae02a82bab8562ee30d2f081da0355`, `dirty=false`.
+- Setelah seluruh run: `font_scale 1.0`, `wm density` physical 320 tanpa override, tidak ada lock tertinggal.
+
+### 12.13 Status keamanan
+
+- Tidak ada dependency baru atau perubahan lockfile (`mobile/package.json` dan lockfile terakhir berubah di `b2feaef`); tidak ada `npm audit fix --force` dan tidak ada downgrade Expo/react-native-svg.
+- Production authentication fail-closed guard `__DEV__ ?
+NativeStoreProvider : ProductionGuard` tidak diubah; seluruh fault injection hanya tersedia saat `__DEV__` dan `isDevelopmentMemory`.
+- Ownership isolation (`scopeState`, `activeUser`), session generation, `CommitQueue` serialization, stable IDs, dan financial integrity tetap; M2-C tidak mengubah kontrak keamanan tersebut.
+- Temporary SVG risk acceptance Opsi C (`react-native-svg@15.16.0`) dipertahankan; SVG guard dan boundary check lulus.
+- Tidak ada credential atau payload data yang ditulis ke log/commit; akun uji development in-memory (`dev@manxtask.local`) dan akun sintetis (`m2c.e2e@manxtask.test`); evidence di `.scratch` (gitignored).
+- Logo resmi tidak berubah: `logo/ManxTask.png` dan `mobile/assets/branding/logo-full.png` SHA-256 `589a6acd349a1557bbb0340d685c51bb1b1525e6cad7d1e3941e4fb3325c90ae`; `logo-mark.png` `cc7dcd5a8af1f1a7ec656ef749ad52310c25844751101c00933f3b0adb351ca3`.
+
+### 12.14 Batasan yang diketahui
+
+- Penyimpanan native masih **memory adapter** (development); data dan pending queue hilang saat aplikasi ditutup.
+SQLite persistence tetap Phase 7A.
+- Belum ada backup permanen/unduh data mentah native untuk data corrupt (`backupText`, `corruptRaw`, `moveCorruptAside` belum dipakai di UI native); permanent backup/recovery tetap Phase 7A.
+- `persisted=false` tidak memblokir aplikasi; hanya menampilkan notice `Belum persisten`.
+- Filter/pending count adalah tampilan state memory; tidak ada sinkronisasi cloud (S-26 `/sync` tidak dibuat, `SyncTransport` tidak diperluas).
+- OQ-07 tetap belum diputuskan di PRD; kebijakan logout yang diimplementasikan mengikuti approved default (warning + tidak menghapus queue + blok saat saving/failed-save), tanpa opsi discard baru.
+- Belum ada pembatalan notifikasi nyata (Phase 7C) sehingga `AUTH-07` tetap `PARTIALLY IMPLEMENTED`.
+- Pada font 200%, area daftar sheet M2-B terbatas; perilaku ini sudah dicatat di M2-B.
+- MuMuPlayer sesekali membekukan input dispatch (`DispatchFrozen: true`); pemulihan dengan restart guest lewat `MuMuManager.exe`.
+Itu kondisi lingkungan QA, bukan aplikasi.
+
+### 12.15 Rekonsiliasi requirement traceability
+
+- `PHASE6B_REQUIREMENT_TRACEABILITY.md`:
+  - `HOME-04` (bedakan belum ada data vs gagal memuat; sediakan tombol tambah data): `PARTIALLY IMPLEMENTED` -> **`IMPLEMENTED`** — empty state tetap dengan `Tambah tugas`; state `corrupt`/`load-error` kini ditampilkan sebagai `StorageIssueScreen` (pesan aman + `Coba muat ulang`) yang dibedakan dari empty state.
+- `AUTH-07`: tetap `PARTIALLY IMPLEMENTED` — peringatan pending, guard saving/failed-save sudah ada; pembatalan pengingat nyata tetap Phase 7C.
+- `FIN-09`: tetap `PARTIALLY IMPLEMENTED` — ringkasan pending read-only owner-scoped di `/settings` sudah ada; UI per item/sync status penuh tetap Phase 7B.
+- `NFR-05`: tetap `PARTIALLY IMPLEMENTED` — pending/corrupt/loading/empty kini dibedakan; mode offline (SQLite) tetap Phase 7A.
+- `S-26`: tetap `DEFERRED TO PHASE 7` — layar `/sync` tidak dibuat; settings hanya menampilkan informasi jujur.
+- `BACKEND-READY`: tetap `PARTIALLY IMPLEMENTED` — corrupt/load-error/persisted=false sudah ditangani di native; ekstensi `SyncTransport`/`SyncOperation` dan OQ-12 tetap Phase 7B.
+- Ringkasan klasifikasi: IMPLEMENTED 49 -> **50**, PARTIALLY IMPLEMENTED 14 -> **13**, UI ONLY 0, DEVELOPMENT ONLY 2, NOT IMPLEMENTED 1, DEFERRED TO PHASE 7 14, DEFERRED TO PHASE 8 1, total **81**.
+- Dokumen yang diperbarui: `PHASE6B_M2_REPORT.md`, `PHASE6B_CHECKPOINT.md`, `PHASE6B_REQUIREMENT_TRACEABILITY.md`, `PHASE6B_IMPLEMENTATION_PLAN.md`, `PHASE6B_FUNCTIONAL_AUDIT.md`, `NATIVE_UI_INVENTORY.md`, `ARCHITECTURE.md`, `QA_REPORT.md`, `README.md`, `design.md`, `mobile/e2e/README.md`.
+
+### 12.16 Git commits dan final HEAD
+
+- `7bed874` - `feat(mobile): add storage issue state, pending operation info, and logout guards`
+- `2df1e10` - `test(mobile): add pending operations and storage state tests`
+- `2fd16f8` - `test(mobile): add M2-C pending operations and storage E2E flow`
+- Commit dokumentasi M2-C ditambahkan setelah laporan ini (`docs: record Phase 6B M2-C pending operations and storage issues verification`).
+
+Final HEAD: lihat `git log -1 --oneline` setelah commit dokumentasi.
+Working tree bersih, `git diff --check` exit 0.
+
+### 12.17 Rekomendasi
+
+**M2-C: GO.**
+D-04 dan D-05 terimplementasi sesuai scope, audit follow-up selesai, unit/integration tests 195/195 (storageState 29/29), MuMuPlayer E2E M2-C 37 PASS (pending 11 + storage 19 + layout 7), 0 FAIL, 0 NOT VERIFIED, 0 runtime error pada commit `2fd16f8` dengan working tree bersih; regression existing 13 PASS, M2-A 23 PASS, M2-B 30 PASS.
+Shared core/web tidak berubah kecuali method `hasPendingRetry()` pada `CommitQueue`.
+Phase 6B M2 (remaining native features) selesai; M3 belum dimulai.

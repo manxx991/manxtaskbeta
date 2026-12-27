@@ -9,6 +9,7 @@
 - Status: **Checkpoint M1 selesai** - audit source dan dokumen, tanpa perubahan production application source.
 - Update 27 Desember 2026 (M2-A): gap S-23 profile setup, preferensi tema device-scoped, dan pemilih terminology siswa/mahasiswa sudah ditutup di branch yang sama; lihat `PHASE6B_M2_REPORT.md` dan `PHASE6B_REQUIREMENT_TRACEABILITY.md` (status terbaru). M2-B/M2-C belum dikerjakan.
 - Update 27 Desember 2026 (M2-B): gap filter pelajaran native (`TSK-04`) sudah ditutup di branch yang sama dengan filter pelajaran pada daftar Tugas (BottomSheet, stable subject ID, pelajaran arsip historis, empty state filter, isolasi akun); lihat `PHASE6B_M2_REPORT.md` dan `PHASE6B_REQUIREMENT_TRACEABILITY.md` (status terbaru). M2-C belum dikerjakan.
+- Update 27 Desember 2026 (M2-C): gap pending ops/logout warning/storage issue native (`AUTH-07`, `FIN-09`, `HOME-04`, `NFR-05`, persiapan `S-26`) sudah ditutup di branch yang sama (pending count owner-scoped, logout warning + guard, storage issue state `corrupt`/`load-error`/`persisted=false` + load retry, dev fault injection); lihat `PHASE6B_M2_REPORT.md` bagian 12. M2 Remaining Native Features selesai; M3 belum dimulai.
 
 ## 1.
 Ruang lingkup dan metode audit

@@ -5,7 +5,8 @@
 - Branch: `phase-6b/native-feature-integration`
 - Approved baseline / tag: `338cbe09d1e99d3814dd48db2fd283b1634bd08b` (`phase-6a-complete`)
 - Primary QA device: MuMuPlayer (`127.0.0.1:16384`)
-- Status: **M1 selesai; M2-A selesai** - Profile Setup S-23 & Device-scoped Theme Preferences. M2-B (Task Subject Filter) dan M2-C (Pending Operations & Storage Issues) belum dimulai dan menunggu approval. Lihat bagian 8 untuk M2-A.
+- Status: **M1 selesai; M2-A, M2-B, dan M2-C selesai** - Profile Setup S-23 & Device-scoped Theme Preferences (bagian 8), Task Subject Filter (bagian 9), Pending Operations & Storage Issues (bagian 10).
+Milestone M2 Remaining Native Features selesai; M3 belum dimulai.
 
 ## 1.
 Git checkpoint
@@ -189,3 +190,34 @@ ADB input retry sudah dibatasi ke swipe (idempoten) sehingga tidak ada blind ret
 - Catatan kegagalan run antara (tidak dihitung): run `m2b-main-2026-12-27T12-40-19-869Z` (8 PASS) dan `m2b-responsive-2026-12-27T12-45-19-956Z` (9 PASS) gagal karena MuMuPlayer membekukan input dispatch (`DispatchFrozen: true`, `Input event injection ... timed out`); dipulihkan dengan restart guest via `MuMuManager.exe control --vmindex 0 shutdown` lalu `launch`. Run `m2b-main-2026-12-27T11-52-21-798Z` (30 PASS) dan `m2b-responsive-2026-12-27T12-25-02-715Z` (11 PASS) sukses pada working tree dirty (diffSha256 `8945e97d...`) dan dipertahankan sebagai historical evidence.
 - Git commit: `dc85037` (implementasi filter), `fcec8de` (unit test), `baffad3` (flow E2E + kebijakan retry input), ditambah commit dokumentasi M2-B.
 - Rekomendasi: **M2-B GO**; **M2-C (Pending Operations & Storage Issues)** belum dimulai dan menunggu approval.
+
+## 10.
+Checkpoint M2-C - Pending Operations & Storage Issues (27 Desember 2026)
+
+Status: **M2-C selesai** - checkpoint terakhir milestone M2 Remaining Native Features.
+M2-A, M2-B, dan M2-C selesai di branch `phase-6b/native-feature-integration`; bukan tag `phase-6b-complete`.
+
+- Preflight: branch `phase-6b/native-feature-integration`, baseline/approved HEAD `843206b1fb88c4a3dc504395a2c64009e0a72267`, working tree bersih, `git diff --check` exit 0, tag `phase-6a-complete` di `338cbe09d1e99d3814dd48db2fd283b1634bd08b`, tidak ada stash, dependency/lockfile tidak berubah, Metro `packager-status:running`, ADB `127.0.0.1:16384` device, lock perangkat kosong.
+- Implementasi (commit `eac2755`):
+  - `mobile/src/features/storage/storageState.ts`: `StorageMode`, `StorageLoadStatus` discriminated union (`loading` | `ready` | `corrupt` | `load-error`), `describeLoadResult`, `isStorageBlocked`, `safeStorageMessage`, `blockedCommitError`, `storageModeLabel`, `storageNotices`, `pendingOperationsFor`, `storageIssueCopy`.
+  - `mobile/src/features/storage/storageLoadRunner.ts`: `createStorageLoadRunner` (tanpa load tumpang tindih, hasil basi sesi lama dibuang, exception -> `load-error`, hanya hasil valid diterapkan).
+  - `mobile/src/features/storage/logoutPolicy.ts`: `logoutPrompt` dan `canSignOut` (pending warning, save-in-progress block, failed-save retry, tanpa opsi discard baru).
+  - `mobile/src/features/storage/StorageIssueScreen.tsx`: blocked screen aman dengan tombol `Coba muat ulang` (`testID="storage-retry-load"`).
+  - `mobile/src/store/NativeStoreProvider.tsx`: `storageStatus`, `storageMode`, `pendingOperationCount` (owner-scoped via `pendingCount(raw, uid)`), `retryLoad`, `hasPendingSaveRetry`, dev fault actions, `signOut` guard + double logout guard, load/retry memakai runner (fallback state corrupt tidak pernah dipublikasikan/disimpan).
+  - `mobile/src/app/_layout.tsx`: `RootNavigator` merender `StorageIssueScreen` saat `isStorageBlocked(storageStatus)` dan melewati redirect guard.
+  - `mobile/src/app/settings.tsx`: kartu `Penyimpanan dan sinkronisasi` (mode aktual, pending count, cloud sync belum tersedia, notice memori/belum persisten), dialog logout sesuai kebijakan, tombol dev fault injection, tombol `Keluar` disabled saat saving/loggingOut.
+  - `mobile/src/components/ErrorState.tsx` (+`actionsInline`) dan `StoreStatusBanner.tsx` (aksi retry/tutup sejajar agar banner error tidak menghabiskan ruang daftar Tugas); `mobile/src/components/StatusTag.tsx` (+`testID`); `mobile/src/app/(tabs)/tasks.tsx` (`contentStyle paddingBottom: 0` agar daftar tetap terlihat saat banner error muncul).
+  - `mobile/src/platform/memoryStorageRepository.ts`: fault injection `failNextLoad`, `corruptNextLoad`, `notPersistedNextLoad`, `delayNextSave`, `loadCalls`.
+  - `src/application/commitQueue.ts`: method `hasPendingRetry()`.
+  - `mobile/tests/storageState.test.ts`: 29 tes.
+  - `mobile/e2e/flows/m2c-storage.mjs`: flow reusable (`--part=pending`, `--part=storage`, `--part=layout`).
+- Keputusan desain: pending count memakai `pendingCount(state, uid)` shared (`src/core/commit.ts:176`) atas state committed; tidak ada `PendingOperationRepository` baru; `SyncTransport` tidak diperluas; logout tidak menghapus queue.
+Data corrupt tidak pernah direset otomatis ke empty state, tidak di-seed demo, tidak dijalankan save; UI blocked menampilkan pesan aman tanpa payload mentah.
+`persisted=false` bukan error (memory mode normal; persistent mode menampilkan notice `Belum persisten`).
+- Audit follow-up M2-A: pastikan kembali tidak ada perubahan status; `profileNeedsSetup` tetap hanya memeriksa nama panggilan sesuai PRD ACA-05.
+- Host verification: web 69/69, boundary 152 file 0 siklus, SVG guard 102 file 0 pelanggaran, web tsc exit 0, web build exit 0, mobile tsc exit 0, mobile tests 195/195 (14 file; storageState 29), inputPolicy 7/7, deviceLock 7/7, Android export exit 0 (`entry-a457a3a9458712f03beea860fbdc44c3.hbc`, 3.190.953 bytes).
+- MuMuPlayer E2E M2-C: pending **11 PASS** (`m2c-pending-2026-12-27T17-11-29-945Z.json`), storage **19 PASS** (`m2c-storage-2026-12-27T17-18-14-439Z.json`), layout **7 PASS** (`m2c-layout-2026-12-27T16-56-17-980Z.json`) = **37 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error** pada `gitHead 2fd16f8` (dirty=false).
+- Regression: `m2a-profile --part=setup` **23 PASS** (`m2a-setup-2026-12-27T17-03-31-734Z.json`), `regression.mjs` **13 PASS** (`regression-2026-12-27T17-29-02-957Z.json`), `m2b-task-filter --part=main` **30 PASS** (`m2b-main-2026-12-27T17-32-16-382Z.json`), semua 0 FAIL / 0 runtime error pada `gitHead 2fd16f8` (dirty=false).
+- Visual evidence: screenshot pending/storage/layout di `.scratch/adb-qa/runs/emulator/<runId>/screenshots/`; inspeksi vision: kartu penyimpanan/pending tampil, logout warning lengkap, storage issue screen aman tanpa payload mentah dan tanpa overflow, empty state filter M2-B tetap baik.
+- Git commit: `7bed874` (implementasi), `2df1e10` (unit tests), `2fd16f8` (flow E2E), ditambah commit dokumentasi M2-C.
+- Rekomendasi: **M2-C GO** (lihat `PHASE6B_M2_REPORT.md` bagian 12).

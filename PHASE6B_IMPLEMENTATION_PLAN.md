@@ -85,20 +85,22 @@ Filter dibatasi ke pelajaran aktif + pelajaran arsip yang masih direferensikan t
 - Implementasi: `mobile/src/features/tasks/taskState.ts` (`TaskSubjectFilter` type-safe, `taskSubjectFilterOptions`, `isTaskSubjectFilterAvailable`, `findTaskSubjectFilterOption`, `resolveTaskSubjectFilter`, `groupTasksForList`), `mobile/src/app/(tabs)/tasks.tsx` (BottomSheet draft/applied), `mobile/tests/taskFilter.test.ts` (26 tes), `mobile/e2e/flows/m2b-task-filter.mjs` (main/responsive).
 - Estimasi: 0,5 hari kerja (selesai).
 4.
-**Pending ops read-only + logout warning** (`AUTH-07`, `FIN-09`, persiapan `S-26`):
-   - Menampilkan jumlah operasi pending akun aktif di `/settings` dengan bahasa jujur "Tersimpan lokal, belum dikirim".
-Tidak ada klaim tersinkron.
-- Dialog logout menyebut jumlah pending dan meminta konfirmasi (OQ-07 policy tetap belum final; default hanya peringatan informatif).
-- Test: unit test `pendingCount`/store + E2E.
-- Estimasi: 0,5 hari kerja.
+**Pending ops read-only + logout warning** (`AUTH-07`, `FIN-09`, persiapan `S-26`): **SELESAI (M2-C)**.
+   - Menampilkan jumlah operasi pending akun aktif di `/settings` dengan bahasa jujur dan tanpa payload/ID/klaim tersinkron.
+- Dialog logout menyebut jumlah pending, menjelaskan cloud sync belum tersedia dan queue tidak dihapus; save berlangsung dan failed save menunggu retry diblokir dengan aman (OQ-07 belum final; tidak ada opsi discard baru).
+- Test: `mobile/tests/storageState.test.ts` (28 tes) + `mobile/e2e/flows/m2c-storage.mjs --part=pending`.
+- Implementasi: `mobile/src/features/storage/{storageState,logoutPolicy}.ts`, `mobile/src/store/NativeStoreProvider.tsx`, `mobile/src/app/settings.tsx`.
+- Estimasi: 0,5 hari kerja (selesai).
 5.
-**Native storage issue state** (persiapan Phase 7A):
-   - Menangani `LoadResult.corrupt`, `LoadResult.persisted=false`, `message`, `raw` dari `StorageRepository`; tampilkan panel "Data tersimpan tidak dapat dibaca" + aksi backup/kosongkan setelah konfirmasi (port perilaku web `storageIssue`).
-- Tidak menimpa data rusak sebelum user mengonfirmasi.
-- Estimasi: 0,5-1 hari kerja.
+**Native storage issue state** (persiapan Phase 7A): **SELESAI (M2-C)**.
+   - Menangani `LoadResult.corrupt`, `LoadResult.persisted=false`, `message`, `raw` dari `StorageRepository`; layar blocked aman `StorageIssueScreen` dengan tombol `Coba muat ulang` (retry), tanpa reset otomatis dan tanpa menampilkan payload mentah.
+Permanent backup/recovery tetap Phase 7A.
+- Tidak menimpa data rusak sebelum ada load valid; mutasi diblokir saat `corrupt`/`load-error`.
+- Test: `mobile/tests/storageState.test.ts` (B8-B19) + `mobile/e2e/flows/m2c-storage.mjs --part=storage`.
+- Estimasi: 0,5-1 hari kerja (selesai).
 
-Status 27 Desember 2026: **M2-A (S-23 profile setup + device-scoped theme preference) SELESAI** dan **M2-B (Task Subject Filter) SELESAI**, keduanya terverifikasi di MuMuPlayer (lihat `PHASE6B_M2_REPORT.md`).
-**M2-C (Pending Operations & Storage Issues)** belum dimulai dan menunggu approval.
+Status 27 Desember 2026: **M2-A (S-23 profile setup + device-scoped theme preference) SELESAI**, **M2-B (Task Subject Filter) SELESAI**, dan **M2-C (Pending Operations & Storage Issues) SELESAI**; ketiganya terverifikasi di MuMuPlayer (lihat `PHASE6B_M2_REPORT.md`).
+Seluruh kandidat M2 Remaining Native Features sudah dikerjakan; M2 selesai.
 
 Di luar M2 (jangan dikerjakan di 6B):
 - S-25 reminder management dan notifikasi Android (Phase 7C).
@@ -178,7 +180,7 @@ Ringkasan estimasi effort
 | M3 Cross-Feature Integration | 0,5-1 hari kerja |
 | M4 Functional Integrity & Regression | 0,5-1 hari kerja |
 | M5 Backend Readiness & Phase 7A Handoff | 0,5-1 hari kerja |
-| **Total tersisa** | **sekitar 2-4 hari kerja** setelah M2-B selesai (estimasi M2-C + M3-M5, belum termasuk review/approval) |
+| **Total tersisa** | **sekitar 2-3 hari kerja** setelah M2 selesai (estimasi M3-M5, belum termasuk review/approval) |
 
 ## 5.
 Keputusan arsitektur yang diperlukan sebelum M2

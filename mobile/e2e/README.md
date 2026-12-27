@@ -119,6 +119,7 @@ mobile/e2e/
     regression.mjs   # M5: targeted navigation/task/schedule/finance regression setelah login development
     m2a-profile.mjs  # Phase 6B M2-A: profile setup S-23 + device theme preference (setup/responsive)
     m2b-task-filter.mjs  # Phase 6B M2-B: task subject filter (main/responsive)
+    m2c-storage.mjs  # Phase 6B M2-C: pending operations, storage issue states, logout guards (pending/storage/layout)
   tests/
     deviceLock.test.mjs  # 7 targeted tests untuk exclusive per-device lock
     inputPolicy.test.mjs # 7 targeted tests untuk kebijakan retry input injection
@@ -337,6 +338,9 @@ node mobile/e2e/flows/m2a-profile.mjs --part=setup --serial=127.0.0.1:16384
 node mobile/e2e/flows/m2a-profile.mjs --part=responsive --serial=127.0.0.1:16384
 node mobile/e2e/flows/m2b-task-filter.mjs --part=main --serial=127.0.0.1:16384
 node mobile/e2e/flows/m2b-task-filter.mjs --part=responsive --serial=127.0.0.1:16384
+node mobile/e2e/flows/m2c-storage.mjs --part=pending --serial=127.0.0.1:16384
+node mobile/e2e/flows/m2c-storage.mjs --part=storage --serial=127.0.0.1:16384
+node mobile/e2e/flows/m2c-storage.mjs --part=layout --serial=127.0.0.1:16384
 # atau: ANDROID_SERIAL=127.0.0.1:16384 node mobile/e2e/flows/smoke.mjs
 ```
 
@@ -375,6 +379,13 @@ Phase 6B M2-B (`m2b-task-filter.mjs`):
 - `--part=main`: buka sheet filter, cek semua/tanpa/20 aktif/arsip bertanda `Arsip`/nama panjang, draft selection (FILTER-03), batal tanpa apply (FILTER-03b), Reset filter di dalam sheet hanya mengubah draft (FILTER-03c), apply subject filter (FILTER-04/04b), kombinasi status + subject (FILTER-05a/b), clear subject tanpa mengubah status (FILTER-06), filter tanpa subject (FILTER-07), filter arsip historis (FILTER-08/08b), rename subject dengan ID tetap (FILTER-09), edit tugas pindah subject (FILTER-10a/b/c, termasuk empty state dengan `Ubah filter` dan `Atur ulang filter`), completion dengan filter aktif (FILTER-11a/b), tombol Back Android menutup sheet tanpa apply (FILTER-12), light mode pada daftar dan sheet (FILTER-13a/b), logout/account switching isolation (FILTER-14a..e), dan 0 runtime error logcat.
 - `--part=responsive`: font scale 100/130/160/200% dan 450 dp untuk daftar Tugas dan sheet filter (opsi all/none/Matematika/nama panjang/arsip ditemukan lewat scroll sheet, tombol Reset/Terapkan tersedia, 0 node overflow), lalu restore environment (`ENV-RESTORE-M2B`).
 - Catatan scroll: flow memakai `scrollSheet`/`scrollSheetToTop` di area daftar sheet (bukan swipe layar penuh) agar tetap bekerja saat footer sheet menumpuk pada font 160%/200%; `tapTaskTitle` menggeser daftar tugas bila judul baru terlihat sebagian di tepi bawah viewport; `openFilterSheet`/`closeFilterSheet` menunggu transisi sheet dan mencoba ulang membuka sheet hingga 3 kali agar tidak flaky.
+
+Phase 6B M2-C (`m2c-storage.mjs`):
+- `--part=pending`: login akun A development, muat fixture tugas M2B lewat tombol dev (menghasilkan 30 operasi pending), verifikasi `Operasi tertunda akun ini: 30` dan kartu `Penyimpanan dan sinkronisasi`; buka dialog logout dan verifikasi jumlah operasi pending, sinkronisasi cloud belum tersedia, queue tidak dihapus, memory sementara; `Batal` mempertahankan sesi; logout normal; daftarkan/masuk akun B lewat UI dan verifikasi 0 pending + tanpa data akun A; logout B; kembali ke akun A (tanpa force-stop) dan verifikasi 30 pending serta data tugas masih ada.
+- `--part=storage`: simulasikan save failure lalu toggle tugas; verifikasi `Belum tersimpan`, pesan error, pending tetap 30, tugas belum selesai; retry via `Coba lagi` dan verifikasi pending 31 (tanpa duplikasi) serta tugas tampil selesai; simulasikan simpan lambat 30 detik, verifikasi tombol `Keluar` disabled + teks `Menyimpan perubahan`, tap Keluar tidak membuka dialog, setelah selesai pending 42 dan Keluar aktif; simulasikan load error lalu verifikasi blocked state + retry valid; simulasikan corrupt load lalu verifikasi blocked state aman tanpa payload mentah, tetap blocked 3 detik, retry valid memulihkan data; simulasikan `persisted=false` dan verifikasi notice `Belum persisten`; tema Terang/Gelap.
+- `--part=layout`: font 160% dan lebar 450 dp untuk kartu penyimpanan, dialog logout, dan layar storage issue (0 node overflow, tombol retry dalam layar), lalu `ENV-RESTORE-M2C` (font scale dan density kembali).
+- Fault injection memakai tombol diagnostik development-only di `/settings` (`simulate-next-save-failure`, `simulate-slow-save`, `simulate-load-error`, `simulate-corrupt-load`, `simulate-not-persisted`) yang hanya tersedia saat `__DEV__ && isDevelopmentMemory`; semua fault sekali pakai sehingga otomatis pulih.
+- Rekomendasi menjalankan part satu per satu pada emulator MuMuPlayer; bila input dispatch membeku, ikuti langkah restart guest di bagian "Catatan teknis".
 
 Phase 6B M2-A (`m2a-profile.mjs`):
 - `--part=setup`: deep link `/profileSetup` tanpa sesi diarahkan ke login; akun development lengkap langsung ke Beranda (tanpa onboarding); settings menampilkan nama + tipe profil + tombol Edit profil; prefill edit; validasi nama kosong; save failure mempertahankan draft; retry berhasil; perubahan nama/tipe tercermin di Beranda, settings, dan istilah `Mata pelajaran`; tema Terang/Gelap/Ikuti sistem; tema tidak reset saat navigasi, logout, login, dan ganti akun; register tanpa nama diarahkan ke `/profileSetup`; akun baru dengan/tanpa save failure berfungsi.
