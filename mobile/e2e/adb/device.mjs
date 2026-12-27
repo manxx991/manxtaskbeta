@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseHierarchy } from './selectors.mjs';
+import { INPUT_RETRY_MAX_ATTEMPTS, shouldRetryInput } from './inputPolicy.mjs';
 
 export const EXPO_PACKAGE = 'host.exp.exponent';
 export const DEFAULT_EXPO_URL = 'exp://192.168.18.21:8081';
@@ -180,15 +181,19 @@ export function createDevice({ serial: requestedSerial } = {}) {
   let cachedScreen = null;
 
   // Input injection sederhana kadang timeout di emulator saat UI sedang reload (mis. setelah
-  // ganti font scale/density). Ulangi sekali bila ETIMEDOUT; error lain tetap dilempar.
+  // ganti font scale/density). Hanya swipe (scroll) yang aman di-retry otomatis; tap/keyevent
+  // tidak di-retry agar tidak terjadi double tap, double submit, atau navigasi ganda.
+  // Lihat inputPolicy.mjs.
   const runInput = (command) => {
-    for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const maxAttempts = INPUT_RETRY_MAX_ATTEMPTS;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       try {
         device.shell(command, { timeout: 20000 });
         return;
       } catch (error) {
-        if (attempt === 2 || !error || error.code !== 'ETIMEDOUT') throw error;
-        console.log(`[adb] input timeout, ulang sekali: ${command}`);
+        if (!shouldRetryInput({ command, error, attempt, maxAttempts })) throw error;
+        console.log(`[adb] input swipe timeout, ulang (${attempt + 1}/${maxAttempts}): ${command}`);
+        syncSleep(1000);
       }
     }
   };
