@@ -5,9 +5,7 @@
 - Branch: `phase-6b/native-feature-integration`
 - Approved baseline / tag: `338cbe09d1e99d3814dd48db2fd283b1634bd08b` (`phase-6a-complete`)
 - Primary QA device: MuMuPlayer (`127.0.0.1:16384`)
-- Status: **Checkpoint M1 selesai** - Functional Gap Audit + Requirement Traceability + Backend Readiness Audit + Proposed Plan.
-Implementasi M2 menunggu architectural review.
-Tidak ada production application source yang diubah pada checkpoint ini.
+- Status: **M1 selesai; M2-A selesai** - Profile Setup S-23 & Device-scoped Theme Preferences. M2-B (Task Subject Filter) dan M2-C (Pending Operations & Storage Issues) belum dimulai dan menunggu approval. Lihat bagian 8 untuk M2-A.
 
 ## 1.
 Git checkpoint
@@ -139,3 +137,27 @@ Status dan rekomendasi M1
 
 **Rekomendasi M1: GO.** Audit lengkap selesai, requirement traceability tersedia untuk 81 baris requirement, backend readiness jelas dipisahkan antara Phase 7A dan 7B, dan tidak ada production source yang diubah.
 Langkah berikut: architectural review atas keputusan di `PHASE6B_IMPLEMENTATION_PLAN.md` bagian 5 sebelum memulai M2.
+
+## 8.
+Checkpoint M2-A - Profile Setup & Theme Preferences (27 Desember 2026)
+
+Status: **M2-A selesai**; production source diubah untuk fitur M2-A (bukan audit), M2-B/M2-C belum dimulai.
+Bukan tag `phase-6b-complete`.
+
+- Preflight: branch `phase-6b/native-feature-integration`, baseline/HEAD `626197666a284875ea94e62dc0c92ae890fd432e`, working tree bersih, `git diff --check` exit 0, tag `phase-6a-complete` di `338cbe09d1e99d3814dd48db2fd283b1634bd08b`, Metro `packager-status:running`, ADB `127.0.0.1:16384` device, font_scale `1.0`, density `320` (tanpa override).
+- Keputusan D-01..D-06 dicatat di `PHASE6B_M2_REPORT.md` bagian 2.
+- Implementasi:
+  - `mobile/src/app/profileSetup.tsx`, `mobile/src/features/profile/profileState.ts`: S-23 `/profileSetup` (nama panggilan wajib + tipe Mahasiswa default/Siswa), `saveProfile` shared command, CommitQueue, loading/error/duplicate guard, redirect akun belum lengkap, edit dari `/settings`.
+- `src/application/ports.ts` (`DevicePreferences`, `DevicePreferencesRepository`), `mobile/src/platform/memoryDevicePreferences.ts`, `mobile/src/theme/ThemeProvider.tsx` (device-scoped, di atas auth guard, memory adapter; persistence Phase 7A), `src/core/theme/tokens.ts` (`normalizeThemePreference`), `mobile/src/app/_layout.tsx`, `mobile/src/app/settings.tsx`, `mobile/src/app/(tabs)/index.tsx`, `src/core/commands/profileCommands.ts` (tolak nama kosong).
+- Test baru: `mobile/tests/profile.test.ts` (5), `mobile/tests/devicePreferences.test.ts` (6), `mobile/e2e/flows/m2a-profile.mjs` (part setup/responsive).
+- Host verification: web 69/69; boundary 147 file (50 `src` + 97 `mobile/src`) 0 siklus; SVG guard 97 file 0 pelanggaran; web tsc 0; web build exit 0 (`index-BmuYnc2U.js` 374,74 kB, `index-IlUqqkJj.css` 29,18 kB); Auth Emulator 15/15; mobile tsc 0; mobile tests 138/138; lock tests 7/7; Expo Doctor 20/20; expo install --check up to date; chart render check PASS; node smoke 14/14; Android export exit 0 (`entry-d0b71e94861c88cbb994320c2c653a82.hbc`, 3.154.949 bytes); web audit 0; mobile audit 7 findings (Opsi C dipertahankan).
+- MuMuPlayer E2E final (gitHead `a588571`, dirty=false):
+  - `m2a-profile --part=setup`: **23 PASS, 0 FAIL, 0 NV**, 0 runtime error - `.scratch/adb-qa/reports/m2a-setup-2026-12-27T08-08-48-262Z.json`
+- `m2a-profile --part=responsive`: **15 PASS, 0 FAIL, 0 NV**, 0 runtime error - `.scratch/adb-qa/reports/m2a-responsive-2026-12-27T08-17-05-667Z.json`
+- `regression`: **13 PASS, 0 FAIL, 0 NV**, 0 runtime error - `.scratch/adb-qa/reports/regression-2026-12-27T08-33-23-884Z.json`
+- Total M2-A E2E **38 PASS**; 0 runtime error.
+- System theme probe: `cmd uimode night no` -> `Tema aktif: light (preferensi: system)`; `cmd uimode night yes` -> `Tema aktif: dark (preferensi: system)`; restore ke `yes`.
+- Visual verification: `m2a-profile-new-account.png`, `m2a-profile-save-failure.png`, `m2a-beranda-setelah-edit.png`, `m2a-login-light-after-logout.png`, `m2a-beranda-dev.png`, `m2a-profile-font-100/130/160/200.png`, `m2a-profile-450dp.png` diinspeksi Hermes vision: PASS, tanpa overflow horizontal; form dapat di-scroll pada font 200%.
+- Catatan kegagalan run antara (tidak dihitung): run 07-24-17 dan 07-28-51 gagal karena assertion/urutan scroll pada runner (diperbaiki di flow), run 07-40-59 gagal saat logout font 2.0 menunggu `login-email` yang berada di bawah fold (helper diubah menunggu judul `Masuk ke akunmu`), run 07-52-01 dan 08-04-32 gagal karena `spawnSync adb ETIMEDOUT` pada input injection emulator (ditambahkan retry input sekali di `mobile/e2e/adb/device.mjs`; input MuMu pulih setelah reboot guest ADB). Run bersih final di atas yang dipakai sebagai bukti.
+- Git commit: `104746e` (feature M2-A), `a588571` (E2E flow M2-A), ditambah commit dokumentasi M2-A.
+- Rekomendasi: **M2-A GO**; M2-B/M2-C menunggu approval.

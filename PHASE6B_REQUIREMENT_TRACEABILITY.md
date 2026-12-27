@@ -22,11 +22,11 @@
 
 | Klasifikasi | Jumlah |
 | --- | --- |
-| IMPLEMENTED | 45 |
-| PARTIALLY IMPLEMENTED | 17 |
+| IMPLEMENTED | 48 |
+| PARTIALLY IMPLEMENTED | 15 |
 | UI ONLY | 0 |
 | DEVELOPMENT ONLY | 2 |
-| NOT IMPLEMENTED | 2 |
+| NOT IMPLEMENTED | 1 |
 | DEFERRED TO PHASE 7 | 14 |
 | DEFERRED TO PHASE 8 | 1 |
 | OUT OF SCOPE | 0 |
@@ -44,8 +44,8 @@
 | AUTH-06 | Dua provider dengan email sama tidak digabung tanpa verifikasi kepemilikan | 6.1 | - | - | AuthAdapter | Belum ada provider kedua/linking | - | Account linking/verifikasi email | Phase 7A | Putuskan dengan OQ-01/OQ-04 | DEFERRED TO PHASE 7 |
 | AUTH-07 | Logout menghentikan akses tampilan/pengingat akun lama; kebijakan pending OQ-07 | 6.1 | /settings dialog Keluar | signOut; scopeState(raw, null); CommitQueue.setSession(null) | AuthAdapter + CommitQueue | View scoped dibersihkan; CommitQueue generation naik; dialog belum menyebut pending ops; reminder belum ada | auth E2E AUTH-08/09; tests/phase5b concurrency 7-9 | Peringatan pending ops di dialog logout native; reminder cancellation | Phase 7C (notifikasi), Phase 7A (pending persist) | Tambahkan pending count pada dialog logout di M2 | PARTIALLY IMPLEMENTED |
 | AUTH-08 | Kegagalan jaringan/auth memberi pesan dapat ditindaklanjuti dan tidak menghapus catatan lokal | 6.1 | S-22 | mapAuthError; NativeStoreProvider sessionExpired | AuthAdapter | Error kredensial dan sesi berakhir ditampilkan; error jaringan production belum relevan di dev in-memory | auth E2E AUTH-05, AUTH-13/13b | Error jaringan Firebase nyata | Phase 7A | Implementasi saat adapter Firebase 7A | PARTIALLY IMPLEMENTED |
-| S-23 | Profile setup: nama panggilan dan tipe siswa/mahasiswa | 6.1, 6.2, ACA-05 | tidak ada (web: /profileSetup) | saveProfile (src/core/commands/profileCommands.ts) | IdGenerator/commit | Command ada dan diuji; route/UI native belum ada; default studentType mahasiswa | tests/phase5b.test.ts baris 480 (saveProfile) | Layar /profileSetup native + entry settings | - | Implementasi di Phase 6B M2 | NOT IMPLEMENTED |
-| SET-THEME | Preferensi tema system/light/dark | design.md 10.9; DeviceSettings.themePreference | /settings ThemeSwitcher | - | ThemeProvider + NativeStoreProvider | Berfungsi dalam sesi; tidak membaca/menulis AppState.settings.themePreference | auth E2E AUTH-15a/b/c | Persistensi tema ke store/repository | - | Hubungkan ThemeProvider ke state.settings.themePreference di M2 | PARTIALLY IMPLEMENTED |
+| S-23 | Profile setup: nama panggilan dan tipe siswa/mahasiswa | 6.1, 6.2, ACA-05 | /profileSetup (native) + tombol Edit profil di /settings | saveProfile (src/core/commands/profileCommands.ts) | DevicePreferencesRepository + CommitQueue | Route protected; nama wajib (trim), studentType mahasiswa default/siswa; akun baru tanpa nama diarahkan ke S-23; akun development lengkap langsung Beranda; save failure/retry mempertahankan draft | mobile/tests/profile.test.ts (5), tests/phase5b.test.ts baris 480, m2a E2E PROFILE-01..13 | - | - | Selesai Phase 6B M2-A | IMPLEMENTED |
+| SET-THEME | Preferensi tema system/light/dark | design.md 10.9; DeviceSettings.themePreference | /settings ThemeSwitcher | normalizeThemePreference (src/core/theme/tokens.ts) | DevicePreferencesRepository (src/application/ports.ts) + memory adapter | Device-scoped preference di ThemeProvider (di atas auth guard); berlaku saat login/logout/account switching; AppState.settings.themePreference tetap web-only untuk kompatibilitas; persistence lintas process restart Phase 7A | mobile/tests/devicePreferences.test.ts (6), m2a E2E PROFILE-09/12, auth E2E AUTH-15 | Penyimpanan persisten setelah restart (Phase 7A) | Phase 7A | Selesaikan adapter persistent di 7A | IMPLEMENTED |
 | S-22-ID | Identitas akun aktif (nama, email) | 6.1, 7 | /settings, Beranda | activeUser; makeAccount | AuthAdapter + AppState.users | Diisi dari auth currentUser + baris users; default nama dari email dan studentType mahasiswa | auth E2E AUTH-06, AUTH-11d | Edit identitas (S-23) | - | S-23 | IMPLEMENTED |
 | S-22-GUARD | Protected routes, session loading, session expired | 6.1; design.md 10.1 | _layout.tsx; /auth/login | scopeState; CommitQueue.setSession | AuthAdapter + CommitQueue | Stack.Protected + redirectTo; SessionLoadingScreen; banner Sesi berakhir + Tutup; ProductionGuard fail closed | auth E2E AUTH-01, AUTH-09, AUTH-10, AUTH-13/13b | Production APK runtime belum diuji | Phase 8 physical | Pertahankan; uji APK di 8 | IMPLEMENTED |
 | TSK-01 | CRUD tugas: judul, pelajaran opsional, catatan, tenggat, prioritas, status | 6.3 | S-03 /tasks, S-04 /taskDetail, S-05 /new/task | createTask/updateTask/deleteTask | commit/StorageRepository | Lengkap dengan soft delete dan validasi form | mobile/tests/tasks.test.ts baris 102..213 | - | - | Pertahankan | IMPLEMENTED |
@@ -61,7 +61,7 @@
 | ACA-02 | Tugas dan jadwal merujuk entitas pelajaran yang sama | 6.2 | S-05, S-08 | taskSubjectOptions | commit | subjectId dipakai di Task dan WeeklyClass | subjects.test.ts, tasks.test.ts, schedule.test.ts | - | - | Pertahankan | IMPLEMENTED |
 | ACA-03 | Perubahan nama pelajaran tercermin pada tugas/jadwal yang merujuk | 6.2 | S-03, S-06, S-09 | subjectName; create/updateSubject | commit | Nama di-resolve dari state, bukan disalin | subjects.test.ts baris 109 | - | - | Pertahankan | IMPLEMENTED |
 | ACA-04 | Pelajaran terpakai diarsipkan atau penghapusan ditolak; tugas/jadwal tidak dihapus otomatis | 6.2 | S-10 /subjectForm | toggleSubjectArchive/deleteSubject | commit | UI menawarkan arsip bila used; delete hanya bila tidak dipakai; referensi historis tetap | subjects.test.ts baris 150/195 | - | - | Pertahankan | IMPLEMENTED |
-| ACA-05 | Pilihan siswa/mahasiswa mengubah istilah | 6.2 | S-09, S-10, S-11 | subjectTerms | - | Fungsi istilah dipakai; pengguna tidak dapat mengubah studentType tanpa S-23 | subjects.test.ts baris 45 | UI pemilih studentType (S-23) | - | Implementasi S-23 di M2 | PARTIALLY IMPLEMENTED |
+| ACA-05 | Pilihan siswa/mahasiswa mengubah istilah | 6.2 | S-09, S-10, S-11, S-23 | subjectTerms | CommitQueue | Fungsi istilah dipakai; studentType dapat diubah lewat S-23 | subjects.test.ts baris 45, profile.test.ts, m2a E2E PROFILE-08b | - | - | Selesai Phase 6B M2-A | IMPLEMENTED |
 | SCH-01 | CRUD jadwal: pelajaran, hari, waktu mulai/selesai, guru/dosen, ruangan | 6.4 | S-06 /schedule, S-07 /classDetail, S-08 /new/class | createClass/updateClass/deleteClass | commit | Lengkap dengan soft delete | schedule.test.ts baris 161 | - | - | Pertahankan | IMPLEMENTED |
 | SCH-02 | Waktu selesai harus setelah waktu mulai | 6.4 | S-08 | validateScheduleDraft | commit | TIME_PATTERN dan end > start; cross-midnight OQ-09 belum didukung | schedule.test.ts baris 81 | Kelas lintas tengah malam (OQ-09) | Keputusan PRD | Pertahankan sampai OQ-09 diputuskan | IMPLEMENTED |
 | SCH-03 | Tampilan jadwal hari ini dan mingguan terurut berdasarkan waktu | 6.4 | S-06 | classesForDay | - | View Harian/Mingguan, week strip, navigasi minggu; classesForDay diurutkan startLocalTime | schedule.test.ts baris 217 | - | - | Pertahankan | IMPLEMENTED |
@@ -123,6 +123,6 @@
 - PRD `6.1`-`6.13` adalah bagian Functional requirements PRD; `design.md 10.9` adalah Profil dan pengaturan; `design.md 10.1` adalah Login dan pendaftaran.
 - `DEVELOPMENT ONLY` pada auth bukan berarti fitur hilang: UI dan kontrak (`AuthAdapter`) sudah lengkap dan diuji pada MuMuPlayer, tetapi backend Firebase production memang dijadwalkan Phase 7A dan tidak boleh diklaim tersedia.
 - `DEFERRED TO PHASE 7` mengikuti pembagian roadmap yang disetujui: 7A = SQLite Persistence & Firebase Authentication, 7B = Firestore Synchronization & Security Rules, 7C = Android Notifications.
-- `PARTIALLY IMPLEMENTED` yang menjadi kandidat Phase 6B M2: S-23 profile setup, persistensi preferensi tema, filter pelajaran pada Tugas, dialog logout dengan pending ops, dan tampilan storage corrupt/pending read-only.
+- Update 27 Desember 2026 (M2-A): S-23 profile setup, preferensi tema device-scoped, dan pemilih studentType sudah diimplementasikan dan diuji; lihat `PHASE6B_M2_REPORT.md`. Sisa kandidat Phase 6B M2: filter pelajaran pada Tugas (M2-B) serta pending ops/logout warning/storage issue (M2-C).
 - Manual device sub-case edit transaksi lintas bulan tetap NOT VERIFIED sampai ada E2E/manual test di MuMuPlayer, meskipun unit test shared core sudah lulus.
 - Tidak ada requirement MVP yang dinyatakan selesai hanya karena layar tersedia: setiap status di atas merujuk file kode dan/atau test konkret.

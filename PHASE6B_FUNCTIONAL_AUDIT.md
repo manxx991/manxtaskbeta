@@ -7,6 +7,7 @@
 - Primary QA device: MuMuPlayer (`127.0.0.1:16384`, Android 12/API 32, 720x1280 px, density 320 = 360 dp)
 - Official logo: `D:\ManxTask\logo\ManxTask.png`
 - Status: **Checkpoint M1 selesai** - audit source dan dokumen, tanpa perubahan production application source.
+- Update 27 Desember 2026 (M2-A): gap S-23 profile setup, preferensi tema device-scoped, dan pemilih terminology siswa/mahasiswa sudah ditutup di branch yang sama; lihat `PHASE6B_M2_REPORT.md` dan `PHASE6B_REQUIREMENT_TRACEABILITY.md` (status terbaru). M2-B/M2-C belum dikerjakan.
 
 ## 1.
 Ruang lingkup dan metode audit

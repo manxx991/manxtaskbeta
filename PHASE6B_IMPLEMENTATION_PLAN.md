@@ -57,7 +57,7 @@ Acceptance criteria M1:
 
 Estimasi effort: selesai pada checkpoint ini (audit).
 
-### M2 - Remaining Native Features
+### M2 - Remaining Native Features (M2-A SELESAI; M2-B/M2-C menunggu approval)
 Tujuan: menutup gap fungsional native yang jelas dan berujung pada PRD, tanpa menyentuh backend.
 
 Kandidat scope (masing-masing butuh architectural review sebelum implementasi):
@@ -94,6 +94,8 @@ Tidak ada klaim tersinkron.
    - Menangani `LoadResult.corrupt`, `LoadResult.persisted=false`, `message`, `raw` dari `StorageRepository`; tampilkan panel "Data tersimpan tidak dapat dibaca" + aksi backup/kosongkan setelah konfirmasi (port perilaku web `storageIssue`).
 - Tidak menimpa data rusak sebelum user mengonfirmasi.
 - Estimasi: 0,5-1 hari kerja.
+
+Status 27 Desember 2026: **M2-A (S-23 profile setup + device-scoped theme preference) SELESAI** dan terverifikasi di MuMuPlayer (lihat `PHASE6B_M2_REPORT.md`). **M2-B (Task Subject Filter)** dan **M2-C (Pending Operations & Storage Issues)** belum dimulai dan menunggu approval.
 
 Di luar M2 (jangan dikerjakan di 6B):
 - S-25 reminder management dan notifikasi Android (Phase 7C).
@@ -173,7 +175,7 @@ Ringkasan estimasi effort
 | M3 Cross-Feature Integration | 0,5-1 hari kerja |
 | M4 Functional Integrity & Regression | 0,5-1 hari kerja |
 | M5 Backend Readiness & Phase 7A Handoff | 0,5-1 hari kerja |
-| **Total tersisa** | **3,5-6 hari kerja** (estimasi, belum termasuk review/approval) |
+| **Total tersisa** | **sekitar 3-5 hari kerja** setelah M2-A selesai (estimasi M2-B/M2-C + M3-M5, belum termasuk review/approval) |
 
 ## 5.
 Keputusan arsitektur yang diperlukan sebelum M2
