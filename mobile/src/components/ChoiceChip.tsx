@@ -10,6 +10,7 @@ export interface ChoiceChipProps {
   accessibilityLabel?: string;
   accessibilityRole?: 'button' | 'radio';
   disabled?: boolean;
+  testID?: string;
 }
 
 /** Single-choice chip with explicit selected state, 48 dp target, and text label. */
@@ -20,10 +21,12 @@ export function ChoiceChip({
   accessibilityLabel,
   accessibilityRole = 'button',
   disabled = false,
+  testID,
 }: ChoiceChipProps) {
   const { colors, spacing, radius, componentSize } = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={

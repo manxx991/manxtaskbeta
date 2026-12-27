@@ -10,9 +10,11 @@ export interface BottomSheetProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Aksi tetap di bawah sheet (mis. Terapkan/Reset) agar tetap terjangkau saat daftar panjang. */
+  footer?: ReactNode;
 }
 
-export function BottomSheet({ visible, title, onClose, children }: BottomSheetProps) {
+export function BottomSheet({ visible, title, onClose, children, footer }: BottomSheetProps) {
   const { colors, spacing, radius, resolvedTheme } = useTheme();
   const insets = useSafeAreaInsets();
   const scrim = resolvedTheme === 'dark' ? 'rgba(0, 0, 0, 0.6)' : 'rgba(0, 0, 0, 0.4)';
@@ -60,12 +62,25 @@ export function BottomSheet({ visible, title, onClose, children }: BottomSheetPr
             <IconButton iconName="close" accessibilityLabel="Tutup" onPress={onClose} />
           </View>
           <ScrollView
+            style={{ flexShrink: 1 }}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ gap: spacing[3] }}
           >
             {children}
           </ScrollView>
+          {footer ? (
+            <View
+              style={{
+                marginTop: spacing[3],
+                paddingTop: spacing[3],
+                borderTopWidth: 1,
+                borderTopColor: colors.borderSubtle,
+              }}
+            >
+              {footer}
+            </View>
+          ) : null}
         </View>
       </View>
     </Modal>

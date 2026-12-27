@@ -3,6 +3,7 @@ import type { TaskInput } from '@manxtask/core/commands/taskCommands';
 import { localDateKey, timeKey, isOverdue } from '@manxtask/core/format';
 import { isTaskReminderChoice } from '@manxtask/core/reminders';
 import { activeSubjects, activeTasks, sortTasks } from '@manxtask/core/study';
+import { alive } from '@manxtask/core/finance';
 import type { AppState, Priority, Subject, Task } from '@manxtask/core/types';
 
 export type TaskFilterValue = 'semua' | 'belum' | 'selesai';
@@ -12,6 +13,26 @@ export const TASK_FILTERS: Array<{ value: TaskFilterValue; label: string }> = [
   { value: 'belum', label: 'Aktif' },
   { value: 'selesai', label: 'Selesai' },
 ];
+
+/**
+ * Filter pelajaran yang type-safe: tidak memakai sentinel string yang dapat bertabrakan
+ * dengan ID entitas. `subject` memakai stable subject ID.
+ */
+export type TaskSubjectFilter =
+  | { kind: 'all' }
+  | { kind: 'none' }
+  | { kind: 'subject'; subjectId: string };
+
+export const TASK_SUBJECT_FILTER_ALL: TaskSubjectFilter = { kind: 'all' };
+export const TASK_SUBJECT_FILTER_NONE: TaskSubjectFilter = { kind: 'none' };
+
+export interface TaskSubjectFilterOption {
+  key: string;
+  filter: TaskSubjectFilter;
+  label: string;
+  archived: boolean;
+  taskCount: number;
+}
 
 export const TASK_PRIORITIES: Priority[] = ['rendah', 'sedang', 'tinggi'];
 
@@ -65,6 +86,115 @@ export function taskPriorityLabel(priority: Priority): string {
   return priority.charAt(0).toUpperCase() + priority.slice(1);
 }
 
+/** True bila task cocok dengan filter pelajaran yang diberikan. */
+export function matchesTaskSubjectFilter(
+  task: { subjectId?: string },
+  filter: TaskSubjectFilter,
+): boolean {
+  if (filter.kind === 'all') return true;
+  if (filter.kind === 'none') return !task.subjectId;
+  return task.subjectId === filter.subjectId;
+}
+
+/**
+ * Opsi filter pelajaran untuk akun aktif (state sudah owner-scoped):
+ * semua, tanpa pelajaran, seluruh pelajaran aktif, dan pelajaran arsip yang masih
+ * direferensikan tugas historis. Subject identity memakai stable ID.
+ */
+export function taskSubjectFilterOptions(
+  state: AppState,
+  noun = 'pelajaran',
+): TaskSubjectFilterOption[] {
+  const tasks = activeTasks(state);
+  const countBySubject = new Map<string, number>();
+  let noSubjectCount = 0;
+  for (const task of tasks) {
+    if (!task.subjectId) {
+      noSubjectCount += 1;
+      continue;
+    }
+    countBySubject.set(task.subjectId, (countBySubject.get(task.subjectId) ?? 0) + 1);
+  }
+  const active: TaskSubjectFilterOption[] = activeSubjects(state).map((subject) => ({
+    key: `subject:${subject.id}`,
+    filter: { kind: 'subject', subjectId: subject.id },
+    label: subject.name,
+    archived: false,
+    taskCount: countBySubject.get(subject.id) ?? 0,
+  }));
+  const archived: TaskSubjectFilterOption[] = alive(state.subjects)
+    .filter((subject) => Boolean(subject.archivedAt) && countBySubject.has(subject.id))
+    .map((subject) => ({
+      key: `subject:${subject.id}`,
+      filter: { kind: 'subject', subjectId: subject.id },
+      label: subject.name,
+      archived: true,
+      taskCount: countBySubject.get(subject.id) ?? 0,
+    }));
+  const byLabel = (a: TaskSubjectFilterOption, b: TaskSubjectFilterOption) =>
+    a.label.localeCompare(b.label) || a.key.localeCompare(b.key);
+  return [
+    {
+      key: 'all',
+      filter: TASK_SUBJECT_FILTER_ALL,
+      label: `Semua ${noun}`,
+      archived: false,
+      taskCount: tasks.length,
+    },
+    {
+      key: 'none',
+      filter: TASK_SUBJECT_FILTER_NONE,
+      label: `Tanpa ${noun}`,
+      archived: false,
+      taskCount: noSubjectCount,
+    },
+    ...active.sort(byLabel),
+    ...archived.sort(byLabel),
+  ];
+}
+
+/** True bila subject filter masih menunjuk pelajaran yang sah (aktif atau arsip yang direferensikan). */
+export function isTaskSubjectFilterAvailable(
+  filter: TaskSubjectFilter,
+  options: TaskSubjectFilterOption[],
+): boolean {
+  if (filter.kind !== 'subject') return true;
+  return options.some(
+    (option) => option.filter.kind === 'subject' && option.filter.subjectId === filter.subjectId,
+  );
+}
+
+/** Opsi yang cocok dengan filter, dipakai untuk label indikator dan status Arsip. */
+export function findTaskSubjectFilterOption(
+  filter: TaskSubjectFilter,
+  options: TaskSubjectFilterOption[],
+): TaskSubjectFilterOption | undefined {
+  if (filter.kind === 'all') return options.find((option) => option.filter.kind === 'all');
+  if (filter.kind === 'none') return options.find((option) => option.filter.kind === 'none');
+  return options.find(
+    (option) => option.filter.kind === 'subject' && option.filter.subjectId === filter.subjectId,
+  );
+}
+
+export interface TaskSubjectFilterResolution {
+  filter: TaskSubjectFilter;
+  /** True bila filter yang diminta sudah tidak sah dan direset ke Semua pelajaran. */
+  reset: boolean;
+}
+
+/**
+ * Resolusi filter pelajaran terhadap opsi yang tersedia. Filter yang masih sah dipakai apa adanya;
+ * filter subject yang sudah tidak tersedia (dihapus, atau arsip tanpa tugas historis) direset ke
+ * Semua pelajaran agar pengguna tidak terjebak di hasil kosong.
+ */
+export function resolveTaskSubjectFilter(
+  filter: TaskSubjectFilter,
+  options: TaskSubjectFilterOption[],
+): TaskSubjectFilterResolution {
+  if (isTaskSubjectFilterAvailable(filter, options)) return { filter, reset: false };
+  return { filter: TASK_SUBJECT_FILTER_ALL, reset: true };
+}
+
 export function taskPriorityTone(priority: Priority): 'neutral' | 'primary' | 'warning' {
   if (priority === 'tinggi') return 'warning';
   if (priority === 'sedang') return 'primary';
@@ -73,12 +203,20 @@ export function taskPriorityTone(priority: Priority): 'neutral' | 'primary' | 'w
 
 /**
  * Groups tasks using shared study rules: active tasks are sorted by shared `sortTasks`,
- * then split into overdue, upcoming, and completed sections. Filter "belum" = "Aktif".
+ * then split into overdue, upcoming, and completed sections.
+ * Status filter (`Semua/Aktif/Selesai`) dan subject filter dapat digabungkan; keduanya
+ * hanya memproyeksikan tampilan dan tidak mengubah state/persisted data.
  */
-export function groupTasksForList(state: AppState, filter: TaskFilterValue): TaskListResult {
+export function groupTasksForList(
+  state: AppState,
+  filter: TaskFilterValue,
+  subjectFilter: TaskSubjectFilter = TASK_SUBJECT_FILTER_ALL,
+): TaskListResult {
   const all = activeTasks(state);
-  const filtered = sortTasks(all).filter((task) =>
-    filter === 'semua' ? true : task.status === filter,
+  const filtered = sortTasks(all).filter(
+    (task) =>
+      (filter === 'semua' || task.status === filter) &&
+      matchesTaskSubjectFilter(task, subjectFilter),
   );
   const overdue = filtered.filter(
     (task) => task.status === 'belum' && isOverdue(task.dueAt, task.status),

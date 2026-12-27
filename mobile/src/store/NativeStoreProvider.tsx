@@ -23,6 +23,7 @@ import {
   type MemoryStorageRepository,
 } from '@/platform/memoryStorageRepository';
 import { buildChartFixture, buildFinanceFixture, chartFixturePeriod } from '@/features/finance/financeFixtures';
+import { buildTaskFixture } from '@/features/tasks/taskFixtures';
 import { monthLabel } from '@manxtask/core/format';
 
 export type SaveOutcome = 'saved' | 'failed';
@@ -57,6 +58,8 @@ export interface NativeStoreValue {
   loadFinanceFixture: () => Promise<{ ok: boolean; message: string }>;
   /** Development fixture: deterministic M4C.1 chart data for the previous month. */
   loadChartFixture: () => Promise<{ ok: boolean; message: string }>;
+  /** Development fixture: task/subject data (20 aktif + 1 arsip) untuk QA filter M2-B. */
+  loadTaskFixture: () => Promise<{ ok: boolean; message: string }>;
   /** Development fixture: next repository.save call fails once (memory adapter only). */
   simulateNextSaveFailure: () => void;
 }
@@ -308,6 +311,21 @@ export function NativeStoreProvider({
     };
   }, [commitInternal]);
 
+  const loadTaskFixtureAction = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    const queue = queueRef.current;
+    const owner = uidRef.current;
+    if (!queue) return { ok: false, message: 'Data belum selesai dimuat. Coba lagi sebentar.' };
+    if (!owner) return { ok: false, message: 'Masuk dulu sebelum memuat fixture tugas.' };
+    const plan = buildTaskFixture(queue.getRaw(), owner, new Date());
+    if (!plan.ok) return { ok: false, message: plan.reason };
+    const result = await commitInternal(() => plan.state);
+    if (!result.ok) return { ok: false, message: result.error ?? 'Fixture tugas gagal disimpan.' };
+    return {
+      ok: true,
+      message: `Fixture tugas M2B dimuat (${plan.added} entri: ${plan.activeSubjectCount} mata kuliah aktif + 1 arsip, ${plan.taskCount} tugas). Semua bertanda Contoh.`,
+    };
+  }, [commitInternal]);
+
   const notify = useCallback((message: string) => {
     setSnackbar(message);
     globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
@@ -368,9 +386,10 @@ export function NativeStoreProvider({
       removeDemo: dropDemo,
       loadFinanceFixture: loadFinanceFixtureAction,
       loadChartFixture: loadChartFixtureAction,
+      loadTaskFixture: loadTaskFixtureAction,
       simulateNextSaveFailure,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, simulateNextSaveFailure],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, loadTaskFixtureAction, simulateNextSaveFailure],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;

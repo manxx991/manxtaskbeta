@@ -37,6 +37,7 @@ export default function SettingsScreen() {
     simulateNextSaveFailure,
     loadFinanceFixture,
     loadChartFixture,
+    loadTaskFixture,
   } = useNativeStore();
   const { resolvedTheme, preference, colors, spacing } = useTheme();
   const [demoError, setDemoError] = useState<string | null>(null);
@@ -45,6 +46,8 @@ export default function SettingsScreen() {
   const [fixtureBusy, setFixtureBusy] = useState(false);
   const [chartFixtureError, setChartFixtureError] = useState<string | null>(null);
   const [chartFixtureBusy, setChartFixtureBusy] = useState(false);
+  const [taskFixtureError, setTaskFixtureError] = useState<string | null>(null);
+  const [taskFixtureBusy, setTaskFixtureBusy] = useState(false);
 
   const name = user?.displayName?.trim() || 'Pengguna';
 
@@ -148,6 +151,32 @@ export default function SettingsScreen() {
         {
           text: 'Muat fixture keuangan',
           onPress: () => void runFinanceFixture(),
+        },
+      ],
+    );
+  };
+
+  const runTaskFixture = async () => {
+    setTaskFixtureError(null);
+    setTaskFixtureBusy(true);
+    try {
+      const result = await loadTaskFixture();
+      if (!result.ok) setTaskFixtureError(result.message);
+      else notify(result.message);
+    } finally {
+      setTaskFixtureBusy(false);
+    }
+  };
+
+  const confirmTaskFixture = () => {
+    Alert.alert(
+      'Muat fixture tugas M2B?',
+      'Fixture development berisi 20 mata kuliah aktif + 1 arsip dengan tugas historis, tugas tanpa pelajaran, aktif, selesai, terlambat, dan nama panjang. Hanya dapat dimuat bila akun belum memiliki tugas atau mata pelajaran. Semua entri diberi tanda Contoh.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Muat fixture tugas',
+          onPress: () => void runTaskFixture(),
         },
       ],
     );
@@ -352,6 +381,25 @@ export default function SettingsScreen() {
               message={chartFixtureError}
               dismissLabel="Tutup"
               onDismiss={() => setChartFixtureError(null)}
+            />
+          ) : null}
+          {isDevelopmentMemory ? (
+            <AppButton
+              testID="load-task-fixture-button"
+              label="Muat fixture tugas M2B (dev)"
+              variant="secondary"
+              fullWidth
+              loading={taskFixtureBusy}
+              disabled={taskFixtureBusy || saving}
+              onPress={confirmTaskFixture}
+            />
+          ) : null}
+          {taskFixtureError ? (
+            <ErrorState
+              title="Fixture tugas gagal dimuat"
+              message={taskFixtureError}
+              dismissLabel="Tutup"
+              onDismiss={() => setTaskFixtureError(null)}
             />
           ) : null}
           <AppButton
