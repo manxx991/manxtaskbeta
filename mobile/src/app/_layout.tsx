@@ -90,12 +90,12 @@ function RootNavigator() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Protected guard={!uid}>
+        <Stack.Protected guard={!uid} redirectTo="(tabs)">
           {AUTH_ROUTES.map((name) => (
             <Stack.Screen key={name} name={name} />
           ))}
         </Stack.Protected>
-        <Stack.Protected guard={Boolean(uid)}>
+        <Stack.Protected guard={Boolean(uid)} redirectTo="auth/login">
           {PROTECTED_ROUTES.map((name) => (
             <Stack.Screen key={name} name={name} />
           ))}
