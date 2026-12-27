@@ -112,7 +112,8 @@ mobile/e2e/
     smoke.mjs        # Proof of Concept: deep link, login, Beranda, Pengaturan, Chart Probe, testID, logcat
     m4c-chart.mjs    # M4C.2: 13 pending QA, theme, archive, rename, font, many, long, density
     a11y-chart.mjs   # M4C.3: kombinasi font scale, 450/360 dp, light/dark, Rp400.000, nominal maksimum, empty
-    auth.mjs         # M5: login/register/forgot/session guard/logout/account isolation/light/font scaling
+    auth.mjs         # M5: login/register/forgot/session guard/logout/account isolation/light/font scaling/450 dp/tab label
+    regression.mjs   # M5: targeted navigation/task/schedule/finance regression setelah login development
   README.md
 ```
 
@@ -279,12 +280,16 @@ node mobile/e2e/flows/m4c-chart.mjs --suite=fixture --serial=127.0.0.1:16384
 node mobile/e2e/flows/a11y-chart.mjs --case=w360f200 --serial=127.0.0.1:16384
 node mobile/e2e/flows/auth.mjs --part=core --serial=127.0.0.1:16384
 node mobile/e2e/flows/auth.mjs --part=branding --serial=127.0.0.1:16384
+node mobile/e2e/flows/regression.mjs --serial=127.0.0.1:16384
 # atau: ANDROID_SERIAL=127.0.0.1:16384 node mobile/e2e/flows/smoke.mjs
 ```
 
 Authentication E2E M5 (`auth.mjs`) mencakup:
 - initial auth state (belum login; development auth tidak auto-restore),
 - validasi login/register/lupa kata sandi,
+- keyboard behavior (fokus input meminta IME, IME dapat ditutup, field tetap ada; catatan: MuMuPlayer
+  memakai IME tanpa tinggi visual sehingga avoidance keyboard diverifikasi lewat kode
+  `softwareKeyboardLayoutMode: "resize"` + `keyboardShouldPersistTaps="handled"`),
 - toggle tampil/sembunyikan kata sandi,
 - error kredensial salah,
 - login akun development (`dev@manxtask.local`) -> Beranda,
@@ -294,7 +299,20 @@ Authentication E2E M5 (`auth.mjs`) mencakup:
 - session expired state + dismiss,
 - reset password hanya mencatat permintaan (email belum dikirim),
 - light mode + font scaling 1.3/1.6/2.0 pada layar login,
+- label tab `Beranda` tetap satu baris pada font 1.3/1.6/2.0 (`AUTH-16-<scale>-TAB`),
+- lebar 450 dp (`wm density 256`) untuk layar login (`AUTH-17-450`),
+- pemulihan font scale dan density ke nilai awal (`ENV-RESTORE-AUTH`),
 - logo rendering/aspect ratio dan 0 runtime error.
+
+Targeted regression (`regression.mjs`) setelah login development mencakup:
+- Beranda beserta elemen utama dan 4 tab,
+- tab Tugas (filter + empty state),
+- tab Jadwal (Harian/Mingguan + empty state),
+- tab Uang/Keuangan (saldo, dompet, ringkasan bulanan),
+- kembali ke Beranda,
+- Pengaturan (identitas akun, tema, tombol Keluar, kartu branding ManxTask + logo mark),
+- tombol Kembali dari Pengaturan,
+- 0 node overflow horizontal dan 0 runtime error logcat.
 
 Semua flow memakai `resetAppToBeranda` yang memulai Expo Go tanpa sesi lalu login akun development via testID. Akun development berada di `mobile/src/platform/memoryAuth.ts` (hanya development, bukan production authentication).
 

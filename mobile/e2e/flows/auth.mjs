@@ -90,10 +90,10 @@ async function coldLaunchToLoginOrBeranda(device) {
   }
 }
 
-async function clearAndType(device, testId, value) {
+async function clearAndType(device, testId, value, { maxScrolls = 12 } = {}) {
   await tapSelector(device, { id: testId }, {
     direction: 'down',
-    maxScrolls: 6,
+    maxScrolls,
     label: `input ${testId}`,
     settle: 300,
   });
@@ -102,10 +102,10 @@ async function clearAndType(device, testId, value) {
   await hideKeyboard(device);
 }
 
-async function submitLogin(device) {
+async function submitLogin(device, { maxScrolls = 12 } = {}) {
   await tapSelector(device, { id: 'login-submit' }, {
     direction: 'down',
-    maxScrolls: 6,
+    maxScrolls,
     label: 'tombol Masuk',
     settle: 600,
   });
@@ -212,6 +212,35 @@ async function runCore({ device, evidence, checks, info }) {
       };
     },
   );
+
+  // AUTH-02b: keyboard behavior - fokus input meminta keyboard dan dapat ditutup kembali.
+  await tapSelector(device, { id: 'login-email' }, {
+    direction: 'down',
+    maxScrolls: 6,
+    label: 'input login-email untuk cek keyboard',
+    settle: 500,
+  });
+  const imeShown = /mInputShown=true/.test(
+    device.shell('dumpsys input_method', { allowFailure: true }),
+  );
+  const emailWhileFocused = find(device.dumpHierarchy().nodes, { id: 'login-email' });
+  await hideKeyboard(device);
+  const imeHidden = !/mInputShown=true/.test(
+    device.shell('dumpsys input_method', { allowFailure: true }),
+  );
+  checks.check(
+    'AUTH-02b',
+    'Keyboard behavior: fokus input meminta keyboard, keyboard dapat ditutup, field tetap terlihat',
+    {
+      expected:
+        'mInputShown=true saat fokus, mInputShown=false setelah ditutup, login-email tetap ditemukan',
+    },
+    () => ({
+      pass: imeShown && imeHidden && Boolean(emailWhileFocused),
+      actual: `imeShown=${imeShown}, imeHidden=${imeHidden}, login-email=${Boolean(emailWhileFocused)}`,
+    }),
+  );
+  await scrollToTop(device, { maxScrolls: 10 });
 
   // AUTH-03: validasi input login.
   await submitLogin(device);
@@ -476,6 +505,7 @@ async function runBranding({ device, evidence, checks, info }) {
   const density = info.screen.density || 320;
   const expectedLogoPx = Math.round((104 * density) / 160);
   const initialFontScale = device.getFontScale();
+  const initialScreen = device.getScreen({ refresh: true });
 
   // AUTH-14: forgot password flow.
   await coldLaunchToLoginOrBeranda(device);
@@ -635,6 +665,41 @@ async function runBranding({ device, evidence, checks, info }) {
             : 'logo tidak ditemukan',
         }),
       );
+
+      // AUTH-16-<scale>-TAB: setelah login, label tab Beranda harus tetap satu baris.
+      await clearAndType(device, 'login-email', DEV_EMAIL);
+      await clearAndType(device, 'login-password', DEV_PASSWORD);
+      await submitLogin(device);
+      await waitFor(device, { desc: 'Beranda' }, {
+        timeout: 30000,
+        label: `tab Beranda font ${scale.value}`,
+      });
+      await sleep(700);
+      const berandaDump = evidence.hierarchy(device, `auth-beranda-font-${scale.tag}.xml`);
+      const tabLabel = berandaDump.nodes.find((node) => node.text === 'Beranda') || null;
+      const tabItem = berandaDump.nodes.find((node) => node.contentDesc === 'Beranda') || null;
+      const tabOverflow = findOutOfBounds(berandaDump.nodes, info.screen.width);
+      const singleLineHeightPx = 16 * Number(scale.value) * (density / 160) * 1.35;
+      checks.check(
+        `AUTH-16-${scale.tag}-TAB`,
+        `Font scale ${scale.value}: label tab Beranda tetap satu baris`,
+        {
+          expected: `node text "Beranda" ada, tinggi <= ${singleLineHeightPx.toFixed(1)} px (satu baris labelSm), 0 node overflow`,
+        },
+        () => ({
+          pass:
+            Boolean(tabLabel) &&
+            Boolean(tabItem) &&
+            tabLabel.bounds.height <= singleLineHeightPx &&
+            tabOverflow.length === 0,
+          actual: tabLabel
+            ? `label ${tabLabel.bounds.width}x${tabLabel.bounds.height} px (batas satu baris ${singleLineHeightPx.toFixed(1)} px), tab item ${tabItem ? `${tabItem.bounds.width}x${tabItem.bounds.height} px` : 'tidak ditemukan'}, overflow=${tabOverflow.length}`
+            : 'label Beranda tidak ditemukan',
+        }),
+      );
+      if (scale.tag === '200') {
+        evidence.screenshot(device, 'auth-beranda-font-200.png');
+      }
     }
   } finally {
     // Pulihkan font scale ke nilai awal.
@@ -643,6 +708,80 @@ async function runBranding({ device, evidence, checks, info }) {
     device.setFontScale(initialFontScale);
     await sleep(500);
   }
+
+  // AUTH-17: lebar 450 dp (720 px @ density 256) - logo proporsional, tanpa overflow, form dapat dicapai.
+  const density450 = Math.round((initialScreen.width * 160) / 450);
+  try {
+    device.forceStopExpo();
+    await sleep(1200);
+    device.shell(`wm density ${density450}`);
+    await sleep(1200);
+    device.launchExpo(EXPO_URL);
+    await waitFor(device, { text: 'Masuk ke akunmu' }, {
+      timeout: 60000,
+      label: 'layar login 450 dp',
+    });
+    await waitFor(device, { id: 'login-email' }, { timeout: 15000, label: 'login-email 450 dp' });
+    await sleep(500);
+    await scrollToTop(device, { maxScrolls: 20 });
+    const screen450 = device.getScreen({ refresh: true });
+    const expectedLogo450 = Math.round((104 * screen450.density) / 160);
+    const collected450 = await collectScroll(device, evidence, {
+      prefix: 'auth-login-450dp',
+      maxScrolls: 6,
+    });
+    const nodes450 = collected450.snapshots.flatMap((snapshot) => snapshot.nodes);
+    const image450 = find(nodes450, { id: 'brand-logo-image' });
+    const email450 = find(nodes450, { id: 'login-email' });
+    const submit450 = find(nodes450, { id: 'login-submit' });
+    const overflow450 = collected450.snapshots.flatMap((snapshot) =>
+      findOutOfBounds(snapshot.nodes, screen450.width),
+    );
+    checks.check(
+      'AUTH-17-450',
+      'Lebar 450 dp: logo proporsional, tanpa overflow, form login dapat dicapai',
+      {
+        expected: `density ${density450} (~450 dp), logo ${expectedLogo450}x${expectedLogo450} px, 0 node overflow, login-email dan login-submit ditemukan`,
+      },
+      () => ({
+        pass:
+          screen450.density === density450 &&
+          Boolean(image450) &&
+          Math.abs(image450.bounds.width - expectedLogo450) <= 1 &&
+          Math.abs(image450.bounds.height - expectedLogo450) <= 1 &&
+          overflow450.length === 0 &&
+          Boolean(email450) &&
+          Boolean(submit450),
+        actual: image450
+          ? `density ${screen450.density} (${(screen450.width / (screen450.density / 160)).toFixed(0)} dp), logo ${image450.bounds.width}x${image450.bounds.height} px, overflow=${overflow450.length}, email=${Boolean(email450)}, submit=${Boolean(submit450)}`
+          : 'logo 450 dp tidak ditemukan',
+      }),
+    );
+    evidence.screenshot(device, 'auth-login-450dp.png');
+  } finally {
+    device.forceStopExpo();
+    await sleep(1000);
+    if (initialScreen.overrideDensity === null) device.shell('wm density reset');
+    else device.shell(`wm density ${initialScreen.overrideDensity}`);
+    await sleep(800);
+  }
+
+  const finalScreen = device.getScreen({ refresh: true });
+  const finalFontScale = device.getFontScale();
+  checks.check(
+    'ENV-RESTORE-AUTH',
+    'Font scale dan density dipulihkan ke nilai awal setelah auth E2E',
+    {
+      expected: `font_scale ${initialFontScale}, density ${initialScreen.density} (override ${initialScreen.overrideDensity ?? 'null'})`,
+    },
+    () => ({
+      pass:
+        String(finalFontScale) === String(initialFontScale) &&
+        finalScreen.density === initialScreen.density &&
+        (finalScreen.overrideDensity ?? null) === (initialScreen.overrideDensity ?? null),
+      actual: `font_scale ${finalFontScale}, density ${finalScreen.density} (override ${finalScreen.overrideDensity ?? null})`,
+    }),
+  );
 
   return { forgotShot, forgotSentShot, lightShot };
 }
