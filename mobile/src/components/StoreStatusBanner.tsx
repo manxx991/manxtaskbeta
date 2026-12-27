@@ -17,6 +17,7 @@ export function StoreStatusBanner() {
         <ErrorState
           title="Belum tersimpan"
           message={lastError}
+          actionsInline
           actionLabel="Coba lagi"
           onAction={() => {
             void (async () => {

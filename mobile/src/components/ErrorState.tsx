@@ -10,6 +10,8 @@ export interface ErrorStateProps {
   onAction?: () => void;
   dismissLabel?: string;
   onDismiss?: () => void;
+  /** Tampilkan aksi utama dan tutup dalam satu baris agar hemat ruang vertikal. */
+  actionsInline?: boolean;
 }
 
 export function ErrorState({
@@ -19,8 +21,31 @@ export function ErrorState({
   onAction,
   dismissLabel,
   onDismiss,
+  actionsInline = false,
 }: ErrorStateProps) {
   const { colors, spacing, radius, componentSize } = useTheme();
+  const action =
+    actionLabel && onAction ? (
+      <AppButton label={actionLabel} onPress={onAction} variant="secondary" />
+    ) : null;
+  const dismiss =
+    dismissLabel && onDismiss ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={dismissLabel}
+        onPress={onDismiss}
+        style={{
+          minHeight: componentSize.touchTarget,
+          justifyContent: 'center',
+          alignSelf: actionsInline ? 'center' : 'flex-start',
+          paddingHorizontal: spacing[2],
+        }}
+      >
+        <AppText variant="labelMd" color="danger">
+          {dismissLabel}
+        </AppText>
+      </Pressable>
+    ) : null;
   return (
     <View
       accessibilityRole="alert"
@@ -39,26 +64,24 @@ export function ErrorState({
       <AppText variant="bodySm" color="danger">
         {message}
       </AppText>
-      {actionLabel && onAction ? (
-        <AppButton label={actionLabel} onPress={onAction} variant="secondary" />
-      ) : null}
-      {dismissLabel && onDismiss ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={dismissLabel}
-          onPress={onDismiss}
+      {actionsInline && (action || dismiss) ? (
+        <View
           style={{
-            minHeight: componentSize.touchTarget,
-            justifyContent: 'center',
-            alignSelf: 'flex-start',
-            paddingHorizontal: spacing[2],
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: spacing[2],
           }}
         >
-          <AppText variant="labelMd" color="danger">
-            {dismissLabel}
-          </AppText>
-        </Pressable>
-      ) : null}
+          {action}
+          {dismiss}
+        </View>
+      ) : (
+        <>
+          {action}
+          {dismiss}
+        </>
+      )}
     </View>
   );
 }

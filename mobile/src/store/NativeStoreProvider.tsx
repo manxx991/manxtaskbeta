@@ -24,6 +24,15 @@ import {
 } from '@/platform/memoryStorageRepository';
 import { buildChartFixture, buildFinanceFixture, chartFixturePeriod } from '@/features/finance/financeFixtures';
 import { buildTaskFixture } from '@/features/tasks/taskFixtures';
+import {
+  blockedCommitError,
+  isStorageBlocked,
+  pendingOperationsFor,
+  type StorageLoadStatus,
+  type StorageMode,
+} from '@/features/storage/storageState';
+import { canSignOut, saveRetryPending } from '@/features/storage/logoutPolicy';
+import { createStorageLoadRunner } from '@/features/storage/storageLoadRunner';
 import { monthLabel } from '@manxtask/core/format';
 
 export type SaveOutcome = 'saved' | 'failed';
@@ -41,6 +50,14 @@ export interface NativeStoreValue {
   /** true when the default in-memory development repository is active. */
   isDevelopmentMemory: boolean;
   hasDemoData: boolean;
+  /** Status load storage: loading | ready | corrupt | load-error. */
+  storageStatus: StorageLoadStatus;
+  /** Mode penyimpanan aktual: memory (development) atau persistent. */
+  storageMode: StorageMode;
+  /** Jumlah operasi pending milik akun aktif (owner-scoped). */
+  pendingOperationCount: number;
+  /** True bila failed save terakhir masih menunggu retry. */
+  hasPendingSaveRetry: boolean;
   /** True bila sesi hilang tanpa logout eksplisit (mis. sesi kedaluwarsa). */
   sessionExpired: boolean;
   dismissSessionExpired: () => void;
@@ -50,6 +67,8 @@ export interface NativeStoreValue {
   commit: (mutate: Mutate) => Promise<CommitResult>;
   update: (mutate: Mutate) => Promise<SaveOutcome>;
   retrySave: () => Promise<SaveOutcome>;
+  /** Memuat ulang data lokal (retry setelah load gagal/corrupt). Tidak tumpang tindih. */
+  retryLoad: () => Promise<boolean>;
   notify: (message: string) => void;
   dismissError: () => void;
   seedDemo: () => Promise<{ ok: boolean; message: string }>;
@@ -62,6 +81,14 @@ export interface NativeStoreValue {
   loadTaskFixture: () => Promise<{ ok: boolean; message: string }>;
   /** Development fixture: next repository.save call fails once (memory adapter only). */
   simulateNextSaveFailure: () => void;
+  /** Development fixture: next repository.save call waits 30 detik (memory adapter only). */
+  simulateSlowSave: () => void;
+  /** Development fixture: next load gagal lalu storage dimuat ulang. */
+  simulateLoadError: () => Promise<void>;
+  /** Development fixture: next load corrupt lalu storage dimuat ulang. */
+  simulateCorruptLoad: () => Promise<void>;
+  /** Development fixture: next load persisted=false lalu storage dimuat ulang. */
+  simulateNotPersistedLoad: () => Promise<void>;
 }
 
 const NativeStoreContext = createContext<NativeStoreValue | null>(null);
@@ -105,32 +132,107 @@ export function NativeStoreProvider({
   const [auth] = useState<AuthAdapter>(() => providedAuth ?? createDevelopmentAuth());
   const [idGenerator] = useState<IdGenerator>(() => providedIdGenerator ?? nativeIdGenerator);
   const isDevelopmentMemory = providedRepository === undefined;
+  const storageMode: StorageMode = isDevelopmentMemory ? 'memory' : 'persistent';
 
   const [raw, setRaw] = useState<AppState>(() => structuredClone(emptyState));
   const rawRef = useRef<AppState>(raw);
   const [uid, setUid] = useState<string | null>(null);
   const uidRef = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [storageStatus, setStorageStatus] = useState<StorageLoadStatus>({ kind: 'loading' });
+  const storageStatusRef = useRef<StorageLoadStatus>({ kind: 'loading' });
   const [saving, setSaving] = useState(false);
   const savingCount = useRef(0);
   const [lastError, setLastError] = useState<string | null>(null);
+  const lastErrorRef = useRef<string | null>(null);
   const [snackbar, setSnackbar] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const explicitLogoutRef = useRef(false);
   const previousUidRef = useRef<string | null>(null);
   const queueRef = useRef<CommitQueue | null>(null);
+  const signOutInFlightRef = useRef<Promise<void> | null>(null);
+  const loadInFlightRef = useRef<Promise<StorageLoadStatus> | null>(null);
 
   const publishRaw = useCallback((next: AppState) => {
     rawRef.current = next;
     setRaw(next);
   }, []);
 
-  // 1) Load the injected repository once and build the serial CommitQueue.
+  const updateStorageStatus = useCallback((next: StorageLoadStatus) => {
+    storageStatusRef.current = next;
+    setStorageStatus(next);
+  }, []);
+
+  const [loadRunner] = useState(() =>
+    createStorageLoadRunner({ repository, getUid: () => uidRef.current }),
+  );
+
+  const loadStorage = useCallback(async (): Promise<StorageLoadStatus> => {
+    if (loadInFlightRef.current) return loadInFlightRef.current;
+    const promise = (async (): Promise<StorageLoadStatus> => {
+      const outcome = await loadRunner.load();
+      if (!outcome.applied) {
+        setReady(true);
+        return storageStatusRef.current;
+      }
+      if (outcome.status.kind !== 'ready' || !outcome.load) {
+        // Corrupt / load gagal: fallback state tidak dipublikasikan dan tidak ada save otomatis.
+        queueRef.current = null;
+        updateStorageStatus(outcome.status);
+        setReady(true);
+        return outcome.status;
+      }
+
+      const queue = new CommitQueue({
+        raw: outcome.load.state,
+        blocked: false,
+        save: (next) => repository.save(next),
+        nextId: () => idGenerator.next(),
+      });
+      const sessionUid = uidRef.current;
+      queue.setSession(sessionUid);
+      queueRef.current = queue;
+
+      let initialRaw = outcome.load.state;
+      if (sessionUid && !initialRaw.users.some((row) => row.id === sessionUid)) {
+        const account = makeAccount(sessionUid, auth.currentUser());
+        const result = await queue.commit((s) => ({
+          ...s,
+          currentUserId: sessionUid,
+          users: [...s.users, account],
+        }));
+        if (result.ok) initialRaw = result.state;
+        else setLastError(result.error ?? STORAGE_ERROR);
+      }
+
+      publishRaw(initialRaw);
+      updateStorageStatus(outcome.status);
+      setReady(true);
+      return outcome.status;
+    })();
+    loadInFlightRef.current = promise;
+    try {
+      return await promise;
+    } finally {
+      if (loadInFlightRef.current === promise) loadInFlightRef.current = null;
+    }
+  }, [auth, idGenerator, loadRunner, publishRaw, repository, updateStorageStatus]);
+
+  const retryLoad = useCallback(async (): Promise<boolean> => {
+    const status = await loadStorage();
+    return status.kind === 'ready';
+  }, [loadStorage]);
+
+  // 1) Init auth, lalu muat repository sekali dan build serial CommitQueue.
   useEffect(() => {
     let active = true;
     void (async () => {
-      const load = await repository.load();
-      const signedIn = await auth.init();
+      let signedIn: AuthUser | null = null;
+      try {
+        signedIn = await auth.init();
+      } catch {
+        signedIn = null;
+      }
       if (!active) return;
 
       const currentUid = signedIn?.uid ?? null;
@@ -138,35 +240,8 @@ export function NativeStoreProvider({
       previousUidRef.current = currentUid;
       setUid(currentUid);
 
-      const queue = new CommitQueue({
-        raw: load.state,
-        blocked: load.corrupt,
-        save: (next) => repository.save(next),
-        nextId: () => idGenerator.next(),
-      });
-      queue.setSession(currentUid);
-      queueRef.current = queue;
-
-      let initialRaw = load.state;
-      if (currentUid && !initialRaw.users.some((row) => row.id === currentUid)) {
-        const account = makeAccount(currentUid, signedIn);
-        const result = await queue.commit((s) => ({
-          ...s,
-          currentUserId: currentUid,
-          users: [...s.users, account],
-        }));
-        if (!active) return;
-        if (result.ok) initialRaw = result.state;
-        else setLastError(result.error ?? STORAGE_ERROR);
-      }
-
-      publishRaw(initialRaw);
-      setReady(true);
-    })().catch((error: unknown) => {
-      if (!active) return;
-      setLastError(error instanceof Error ? error.message : String(error));
-      setReady(true);
-    });
+      await loadStorage();
+    })();
 
     const off = auth.onChange((signedIn) => {
       const nextUid = signedIn?.uid ?? null;
@@ -184,11 +259,12 @@ export function NativeStoreProvider({
       active = false;
       off();
     };
-  }, [auth, repository, idGenerator, publishRaw]);
+  }, [auth, loadStorage]);
 
   // 2) Keep currentUserId and the profile row aligned with the signed-in account.
   useEffect(() => {
     if (!ready || !uid) return;
+    if (isStorageBlocked(storageStatus)) return;
     const current = rawRef.current;
     if (current.currentUserId === uid && current.users.some((row) => row.id === uid)) return;
     void commitInternal((s) => {
@@ -201,12 +277,12 @@ export function NativeStoreProvider({
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, uid]);
+  }, [ready, uid, storageStatus]);
 
   const commitInternal = useCallback(async (mutate: Mutate): Promise<CommitResult> => {
     const queue = queueRef.current;
-    if (!queue) {
-      const error = 'Data belum selesai dimuat. Coba lagi sebentar.';
+    if (!queue || isStorageBlocked(storageStatusRef.current)) {
+      const error = blockedCommitError(storageStatusRef.current);
       setLastError(error);
       return { ok: false, state: rawRef.current, error, appended: 0 };
     }
@@ -234,7 +310,10 @@ export function NativeStoreProvider({
 
   const retrySave = useCallback(async (): Promise<SaveOutcome> => {
     const queue = queueRef.current;
-    if (!queue) return 'failed';
+    if (!queue || isStorageBlocked(storageStatusRef.current)) {
+      setLastError(blockedCommitError(storageStatusRef.current));
+      return 'failed';
+    }
     savingCount.current += 1;
     setSaving(true);
     try {
@@ -331,18 +410,65 @@ export function NativeStoreProvider({
     globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
   }, []);
 
+  useEffect(() => {
+    lastErrorRef.current = lastError;
+  }, [lastError]);
+
   const simulateNextSaveFailure = useCallback(() => {
     const memoryRepository = repository as Partial<MemoryStorageRepository>;
     memoryRepository.failNextSave?.(1);
   }, [repository]);
 
+  const simulateSlowSave = useCallback(() => {
+    const memoryRepository = repository as Partial<MemoryStorageRepository>;
+    memoryRepository.delayNextSave?.(30000, 1);
+  }, [repository]);
+
+  const simulateLoadError = useCallback(async () => {
+    const memoryRepository = repository as Partial<MemoryStorageRepository>;
+    memoryRepository.failNextLoad?.(1);
+    await retryLoad();
+  }, [repository, retryLoad]);
+
+  const simulateCorruptLoad = useCallback(async () => {
+    const memoryRepository = repository as Partial<MemoryStorageRepository>;
+    memoryRepository.corruptNextLoad?.(1);
+    await retryLoad();
+  }, [repository, retryLoad]);
+
+  const simulateNotPersistedLoad = useCallback(async () => {
+    const memoryRepository = repository as Partial<MemoryStorageRepository>;
+    memoryRepository.notPersistedNextLoad?.(1);
+    await retryLoad();
+  }, [repository, retryLoad]);
+
   const signOut = useCallback(async () => {
-    explicitLogoutRef.current = true;
+    if (signOutInFlightRef.current) return signOutInFlightRef.current;
+    const guard = canSignOut({
+      saving: savingCount.current > 0,
+      hasPendingSaveRetry: saveRetryPending(
+        lastErrorRef.current,
+        queueRef.current?.hasPendingRetry() ?? false,
+      ),
+    });
+    if (!guard.allowed) {
+      setSnackbar(guard.message);
+      return;
+    }
+    const promise = (async () => {
+      explicitLogoutRef.current = true;
+      try {
+        await auth.signOut();
+      } finally {
+        explicitLogoutRef.current = false;
+        setSessionExpired(false);
+      }
+    })();
+    signOutInFlightRef.current = promise;
     try {
-      await auth.signOut();
+      await promise;
     } finally {
-      explicitLogoutRef.current = false;
-      setSessionExpired(false);
+      if (signOutInFlightRef.current === promise) signOutInFlightRef.current = null;
     }
   }, [auth]);
 
@@ -356,6 +482,11 @@ export function NativeStoreProvider({
   const state = useMemo(() => scopeState(raw, uid), [raw, uid]);
   const user = useMemo(() => activeUser(raw, uid), [raw, uid]);
   const hasDemoData = useMemo(() => (uid ? hasDemo(raw, uid) : false), [raw, uid]);
+  const pendingOperationCount = useMemo(() => pendingOperationsFor(raw, uid), [raw, uid]);
+  const hasPendingSaveRetry = saveRetryPending(
+    lastError,
+    queueRef.current?.hasPendingRetry() ?? false,
+  );
 
   const value = useMemo<NativeStoreValue>(
     () => ({
@@ -370,6 +501,10 @@ export function NativeStoreProvider({
       snackbar,
       isDevelopmentMemory,
       hasDemoData,
+      storageStatus,
+      storageMode,
+      pendingOperationCount,
+      hasPendingSaveRetry,
       sessionExpired,
       dismissSessionExpired,
       signOut,
@@ -377,6 +512,7 @@ export function NativeStoreProvider({
       commit: commitInternal,
       update,
       retrySave,
+      retryLoad,
       notify,
       dismissError: () => {
         setLastError(null);
@@ -388,8 +524,12 @@ export function NativeStoreProvider({
       loadChartFixture: loadChartFixtureAction,
       loadTaskFixture: loadTaskFixtureAction,
       simulateNextSaveFailure,
+      simulateSlowSave,
+      simulateLoadError,
+      simulateCorruptLoad,
+      simulateNotPersistedLoad,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, loadTaskFixtureAction, simulateNextSaveFailure],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, storageStatus, storageMode, pendingOperationCount, hasPendingSaveRetry, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, retryLoad, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, loadTaskFixtureAction, simulateNextSaveFailure, simulateSlowSave, simulateLoadError, simulateCorruptLoad, simulateNotPersistedLoad],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;

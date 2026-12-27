@@ -168,6 +168,7 @@ export default function TasksScreen() {
     <ScreenContainer
       title="Tugas"
       scroll={false}
+      contentStyle={{ paddingBottom: 0 }}
       headerRight={
         <IconButton
           iconName="add"

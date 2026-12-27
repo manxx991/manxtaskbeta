@@ -14,6 +14,8 @@ import {
 import { useNativeStore } from '@/store/NativeStoreProvider';
 import { useTheme } from '@/theme';
 import { studentTypeLabel } from '@/features/profile/profileState';
+import { logoutPrompt } from '@/features/storage/logoutPolicy';
+import { storageModeLabel, storageNotices } from '@/features/storage/storageState';
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -35,9 +37,18 @@ export default function SettingsScreen() {
     signOut,
     simulateSessionExpiry,
     simulateNextSaveFailure,
+    simulateSlowSave,
+    simulateLoadError,
+    simulateCorruptLoad,
+    simulateNotPersistedLoad,
     loadFinanceFixture,
     loadChartFixture,
     loadTaskFixture,
+    storageStatus,
+    storageMode,
+    pendingOperationCount,
+    hasPendingSaveRetry,
+    retrySave,
   } = useNativeStore();
   const { resolvedTheme, preference, colors, spacing } = useTheme();
   const [demoError, setDemoError] = useState<string | null>(null);
@@ -48,22 +59,54 @@ export default function SettingsScreen() {
   const [chartFixtureBusy, setChartFixtureBusy] = useState(false);
   const [taskFixtureError, setTaskFixtureError] = useState<string | null>(null);
   const [taskFixtureBusy, setTaskFixtureBusy] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const name = user?.displayName?.trim() || 'Pengguna';
 
+  const runLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await signOut();
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
   const confirmLogout = () => {
-    Alert.alert(
-      'Keluar dari akun?',
-      'Anda akan kembali ke layar masuk. Data development tetap tersimpan di memori sampai aplikasi ditutup.',
-      [
-        { text: 'Batal', style: 'cancel' },
+    const prompt = logoutPrompt({
+      pendingCount: pendingOperationCount,
+      isMemory: isDevelopmentMemory,
+      saving,
+      hasPendingSaveRetry,
+    });
+    if (prompt.kind === 'saving') {
+      Alert.alert(prompt.title, prompt.message);
+      return;
+    }
+    if (prompt.kind === 'unsaved') {
+      Alert.alert(prompt.title, prompt.message, [
+        { text: prompt.cancelLabel, style: 'cancel' },
         {
-          text: 'Keluar',
-          style: 'destructive',
-          onPress: () => void signOut(),
+          text: prompt.retryLabel,
+          onPress: () => {
+            void (async () => {
+              const outcome = await retrySave();
+              if (outcome === 'saved') notify('Perubahan tersimpan di perangkat ini');
+            })();
+          },
         },
-      ],
-    );
+      ]);
+      return;
+    }
+    Alert.alert(prompt.title, prompt.message, [
+      { text: prompt.cancelLabel, style: 'cancel' },
+      {
+        text: prompt.confirmLabel,
+        style: 'destructive',
+        onPress: () => void runLogout(),
+      },
+    ]);
   };
 
   const runDemoAction = async (mode: 'seed' | 'remove') => {
@@ -228,8 +271,14 @@ export default function SettingsScreen() {
             label="Keluar"
             variant="destructive"
             fullWidth
+            disabled={saving || loggingOut}
             onPress={confirmLogout}
           />
+          {saving ? (
+            <AppText variant="bodySm" color="muted">
+              Menyimpan perubahan… tombol Keluar aktif setelah penyimpanan selesai.
+            </AppText>
+          ) : null}
         </View>
       </AppCard>
 
@@ -309,26 +358,48 @@ export default function SettingsScreen() {
         </AppText>
       </AppCard>
 
-      {isDevelopmentMemory ? (
-        <AppCard>
-          <AppText variant="labelMd" color="warning">
-            Penyimpanan: memory adapter (development)
+      <AppCard>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing[2],
+            flexWrap: 'wrap',
+          }}
+        >
+          <AppText variant="titleMd" style={{ flexGrow: 1 }}>
+            Penyimpanan dan sinkronisasi
           </AppText>
-          <AppText variant="bodySm" color="secondary">
-            Data tidak persisten dan hilang saat aplikasi ditutup. Bukan mode offline persisten.
-            SQLite belum diimplementasikan.
-          </AppText>
-          <AppText variant="bodySm" color="secondary">
-            Sinkronisasi cloud: belum tersedia pada Phase 6A. Firebase Authentication production
-            dan Firestore belum diimplementasikan; data hanya tersimpan di memori perangkat ini.
-          </AppText>
-          {saving ? (
+          <StatusTag
+            testID="storage-mode-tag"
+            label={storageMode === 'memory' ? 'Memori sementara' : 'Penyimpanan perangkat'}
+            tone={storageMode === 'memory' ? 'warning' : 'success'}
+          />
+        </View>
+        <AppText variant="bodySm" color="secondary" testID="storage-mode-label">
+          Mode penyimpanan: {storageModeLabel(storageMode)}.
+        </AppText>
+        <AppText variant="bodySm" color="secondary" testID="pending-operations-count">
+          Operasi tertunda akun ini: {pendingOperationCount}
+        </AppText>
+        <AppText variant="bodySm" color="secondary">
+          Sinkronisasi cloud belum tersedia. Operasi tertunda tetap disimpan di perangkat ini dan
+          belum dikirim ke server.
+        </AppText>
+        {storageNotices(storageMode, storageStatus).map((notice) => (
+          <View key={notice.key} style={{ gap: 2 }}>
+            <StatusTag
+              testID={`storage-notice-${notice.key}`}
+              label={notice.label}
+              tone={notice.tone === 'warning' ? 'warning' : 'primary'}
+            />
             <AppText variant="bodySm" color="muted">
-              Menyimpan perubahan…
+              {notice.message}
             </AppText>
-          ) : null}
-        </AppCard>
-      ) : null}
+          </View>
+        ))}
+      </AppCard>
 
       {__DEV__ ? (
         <AppCard>
@@ -338,6 +409,7 @@ export default function SettingsScreen() {
           </AppText>
           {isDevelopmentMemory ? (
             <AppButton
+              testID="simulate-next-save-failure"
               label="Simulasikan gagal simpan berikutnya"
               variant="secondary"
               fullWidth
@@ -345,6 +417,45 @@ export default function SettingsScreen() {
                 simulateNextSaveFailure();
                 notify('Fixture dev: simpan berikutnya akan gagal sekali');
               }}
+            />
+          ) : null}
+          {isDevelopmentMemory ? (
+            <AppButton
+              testID="simulate-slow-save"
+              label="Simulasikan simpan lambat 30 detik (dev)"
+              variant="secondary"
+              fullWidth
+              onPress={() => {
+                simulateSlowSave();
+                notify('Fixture dev: simpan berikutnya akan lambat 30 detik');
+              }}
+            />
+          ) : null}
+          {isDevelopmentMemory ? (
+            <AppButton
+              testID="simulate-load-error"
+              label="Simulasikan gagal muat (dev)"
+              variant="secondary"
+              fullWidth
+              onPress={() => void simulateLoadError()}
+            />
+          ) : null}
+          {isDevelopmentMemory ? (
+            <AppButton
+              testID="simulate-corrupt-load"
+              label="Simulasikan data lokal rusak (dev)"
+              variant="secondary"
+              fullWidth
+              onPress={() => void simulateCorruptLoad()}
+            />
+          ) : null}
+          {isDevelopmentMemory ? (
+            <AppButton
+              testID="simulate-not-persisted"
+              label="Simulasikan penyimpanan tidak persisten (dev)"
+              variant="secondary"
+              fullWidth
+              onPress={() => void simulateNotPersistedLoad()}
             />
           ) : null}
           {isDevelopmentMemory ? (

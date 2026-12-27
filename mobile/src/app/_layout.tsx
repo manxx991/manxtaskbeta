@@ -4,6 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BrandLogo, ErrorState, LoadingState, ScreenContainer, Snackbar } from '@/components';
 import { profileNeedsSetup } from '@/features/profile/profileState';
+import { StorageIssueScreen } from '@/features/storage/StorageIssueScreen';
+import { isStorageBlocked } from '@/features/storage/storageState';
 import { createMemoryDevicePreferences } from '@/platform/memoryDevicePreferences';
 import { NativeStoreProvider, useNativeStore } from '@/store/NativeStoreProvider';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -62,7 +64,7 @@ function SessionLoadingScreen() {
 }
 
 function RootNavigator() {
-  const { ready, uid, user } = useNativeStore();
+  const { ready, uid, user, storageStatus } = useNativeStore();
   const { resolvedTheme, colors } = useTheme();
   const segments = useSegments();
   const router = useRouter();
@@ -70,12 +72,13 @@ function RootNavigator() {
   const inAuthGroup = segments[0] === 'auth';
   const onProfileSetup = segments[0] === 'profileSetup';
   const needsProfileSetup = profileNeedsSetup(user);
+  const storageBlocked = isStorageBlocked(storageStatus);
 
   // Guard deklaratif tambahan selain Stack.Protected: pastikan deep link protected tidak
   // pernah tampil saat belum login, akun tanpa nama diarahkan ke /profileSetup, dan
   // layar auth tidak tampil saat sudah login.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || storageBlocked) return;
     if (!uid) {
       if (!inAuthGroup) router.replace('/auth/login');
       return;
@@ -89,10 +92,19 @@ function RootNavigator() {
     if (inAuthGroup) {
       router.replace('/');
     }
-  }, [ready, uid, user, inAuthGroup, onProfileSetup, needsProfileSetup, router]);
+  }, [ready, storageBlocked, uid, user, inAuthGroup, onProfileSetup, needsProfileSetup, router]);
 
   if (!ready) {
     return <SessionLoadingScreen />;
+  }
+
+  if (storageBlocked) {
+    return (
+      <>
+        <StatusBar style={statusBarStyle} />
+        <StorageIssueScreen />
+      </>
+    );
   }
 
   return (

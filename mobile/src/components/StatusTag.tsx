@@ -7,10 +7,11 @@ export type StatusTagTone = 'neutral' | 'primary' | 'success' | 'warning' | 'dan
 export interface StatusTagProps {
   label: string;
   tone?: StatusTagTone;
+  testID?: string;
 }
 
 /** Small status label with a token color pair; never color alone because label is always text. */
-export function StatusTag({ label, tone = 'neutral' }: StatusTagProps) {
+export function StatusTag({ label, tone = 'neutral', testID }: StatusTagProps) {
   const { colors, spacing, radius } = useTheme();
   const background = {
     neutral: colors.surfaceMuted,
@@ -29,6 +30,7 @@ export function StatusTag({ label, tone = 'neutral' }: StatusTagProps) {
 
   return (
     <View
+      testID={testID}
       accessibilityRole="text"
       style={{
         paddingHorizontal: spacing[2],

@@ -66,6 +66,11 @@ export class CommitQueue {
     return this.blocked;
   }
 
+  /** True bila commit terakhir yang gagal ditulis masih menunggu retry pada state terbaru. */
+  hasPendingRetry(): boolean {
+    return this.pendingRetry !== null;
+  }
+
   isBusy(): boolean {
     return this.queued > 0;
   }
