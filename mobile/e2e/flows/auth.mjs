@@ -7,6 +7,7 @@
 //   node mobile/e2e/flows/auth.mjs --part=branding --serial=127.0.0.1:16384
 
 import { createDevice, DEFAULT_EXPO_URL } from '../adb/device.mjs';
+import { acquireDeviceLock } from '../adb/deviceLock.mjs';
 import {
   find,
   findOutOfBounds,
@@ -814,6 +815,11 @@ async function runBranding({ device, evidence, checks, info, logcatStart }) {
 async function main() {
   const startedAt = new Date().toISOString();
   const device = createDevice();
+  const deviceLock = acquireDeviceLock(device.serial, {
+    flow: 'auth',
+    command: process.argv.join(' '),
+  });
+  try {
   const info = device.deviceInfo();
   const evidence = createEvidence(`auth-${PART}`, { deviceType: info.deviceType });
   const checks = createCheckList();
@@ -907,6 +913,9 @@ async function main() {
     return;
   }
   process.exitCode = summary.FAIL > 0 ? 1 : 0;
+  } finally {
+    deviceLock.release();
+  }
 }
 
 main().catch((error) => {

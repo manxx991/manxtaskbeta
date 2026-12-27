@@ -18,6 +18,7 @@
 //   node mobile/e2e/flows/a11y-chart.mjs --case=max360f200
 
 import { createDevice, DEFAULT_EXPO_URL } from '../adb/device.mjs';
+import { acquireDeviceLock } from '../adb/deviceLock.mjs';
 import {
   allStrings,
   find,
@@ -790,6 +791,11 @@ async function main() {
   if (!config) throw new Error(`Case tidak dikenal: ${CASE_NAME}`);
   const startedAt = new Date().toISOString();
   const device = createDevice();
+  const deviceLock = acquireDeviceLock(device.serial, {
+    flow: 'a11y-chart',
+    command: process.argv.join(' '),
+  });
+  try {
   const info = device.deviceInfo();
   const evidence = createEvidence(`a11y-${CASE_NAME}`, { deviceType: info.deviceType });
   const checks = createCheckList();
@@ -913,6 +919,9 @@ async function main() {
     return;
   }
   process.exitCode = summary.FAIL > 0 ? 1 : 0;
+  } finally {
+    deviceLock.release();
+  }
 }
 
 main().catch((error) => {

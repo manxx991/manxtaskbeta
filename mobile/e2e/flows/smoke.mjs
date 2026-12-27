@@ -14,6 +14,7 @@
 // 9. Memeriksa runtime error aplikasi dari logcat app-scoped.
 
 import { createDevice, DEFAULT_EXPO_URL } from '../adb/device.mjs';
+import { acquireDeviceLock } from '../adb/deviceLock.mjs';
 import {
   allStrings,
   find,
@@ -47,6 +48,11 @@ async function fetchText(url, headers = {}) {
 async function main() {
   const startedAt = new Date().toISOString();
   const device = createDevice();
+  const deviceLock = acquireDeviceLock(device.serial, {
+    flow: 'smoke',
+    command: process.argv.join(' '),
+  });
+  try {
   const info = device.deviceInfo();
   const evidence = createEvidence('smoke', { deviceType: info.deviceType });
   const checks = createCheckList();
@@ -364,6 +370,9 @@ async function main() {
   console.log(`RUNTIME_ERRORS: ${runtimeErrors.length}`);
 
   process.exitCode = summary.FAIL > 0 ? 1 : 0;
+  } finally {
+    deviceLock.release();
+  }
 }
 
 main().catch((error) => {

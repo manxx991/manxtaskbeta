@@ -27,6 +27,7 @@
 // - density : uji lebar 360 dp (density 320) lalu pulihkan density awal.
 
 import { createDevice, DEFAULT_EXPO_URL } from '../adb/device.mjs';
+import { acquireDeviceLock } from '../adb/deviceLock.mjs';
 import {
   allStrings,
   find,
@@ -1233,6 +1234,11 @@ async function runDensitySuite({ device, evidence, checks, info, fixturePeriod, 
 async function main() {
   const startedAt = new Date().toISOString();
   const device = createDevice();
+  const deviceLock = acquireDeviceLock(device.serial, {
+    flow: 'm4c-chart',
+    command: process.argv.join(' '),
+  });
+  try {
   const info = device.deviceInfo();
   const evidence = createEvidence(`m4c-${SUITE}`, { deviceType: info.deviceType });
   const checks = createCheckList();
@@ -1362,6 +1368,9 @@ async function main() {
   console.log(`RUNTIME_ERRORS: ${logcat.errorLines.length}`);
 
   process.exitCode = summary.FAIL > 0 ? 1 : 0;
+  } finally {
+    deviceLock.release();
+  }
 }
 
 main().catch((error) => {

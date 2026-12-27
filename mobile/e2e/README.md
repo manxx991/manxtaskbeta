@@ -94,6 +94,7 @@ Set `EXPO_HIDE_DEV_MENU=0` untuk menonaktifkan perilaku ini.
 | `EXPO_HIDE_DEV_MENU` | aktif | `0` untuk menampilkan kembali tombol "Tools" Expo Go |
 | `E2E_SUITE` | `all` | Alternatif `--suite=` |
 | `E2E_CASE` | `base450` | Alternatif `--case=` |
+| `E2E_LOCK_DIR` | `<repo>/.scratch/adb-qa/locks` | Lokasi lock per-device (gitignored) |
 
 ## Struktur
 
@@ -101,6 +102,7 @@ Set `EXPO_HIDE_DEV_MENU=0` untuk menonaktifkan perilaku ini.
 mobile/e2e/
   adb/
     device.mjs       # resolve adb/perangkat, shell, screenshot, dump, logcat, font/density, launcher params
+    deviceLock.mjs   # exclusive per-device lock (atomic, stale-safe, dilepas di finally)
     selectors.mjs    # parser XML uiautomator + selector + helper string/urutan/bounds
     actions.mjs      # waitFor, scroll, tapSelector, typeText, clearText, hideKeyboard, bringIntoView,
                       #   collectScroll, scrollToTop, snapshotHasOrdered
@@ -114,8 +116,45 @@ mobile/e2e/
     a11y-chart.mjs   # M4C.3: kombinasi font scale, 450/360 dp, light/dark, Rp400.000, nominal maksimum, empty
     auth.mjs         # M5: login/register/forgot/session guard/logout/account isolation/light/font scaling/450 dp/tab label
     regression.mjs   # M5: targeted navigation/task/schedule/finance regression setelah login development
+  tests/
+    deviceLock.test.mjs  # 7 targeted tests untuk exclusive per-device lock
   README.md
 ```
+
+## Exclusive per-device lock
+
+Setiap flow (`smoke`, `m4c-chart`, `a11y-chart`, `auth`, `regression`) memanggil
+`acquireDeviceLock(device.serial, { flow, command })` dari `adb/deviceLock.mjs` tepat setelah
+`createDevice()` me-resolve ADB target, lalu melepasnya di blok `finally`.
+
+Mekanisme:
+- Lock file per resolved serial: `<repo>/.scratch/adb-qa/locks/<serial-aman>-<sha256(serial) 10 hex>.lock`
+  (tidak pernah di-commit; `.scratch/` ada di `.gitignore`).
+- Isi lock: `serial`, `flow`, `pid`, `ppid`, `startedAt`, `hostname`, `command`, `token` (UUID).
+- Akuisisi atomik memakai `fs.openSync(file, 'wx')` (`O_CREAT | O_EXCL`); hanya modul bawaan Node.js,
+  tanpa dependency baru.
+- Bila lock sudah ada dan `pid` pemiliknya masih hidup (`process.kill(pid, 0)`), runner kedua langsung
+  gagal dengan `DeviceLockError` (`code: DEVICE_LOCKED`) tanpa menyentuh perangkat/evidence.
+- Bila pemilik sudah tidak hidup (stale lock), file dipindah atomik (`renameSync`) lalu dihapus, dan
+  acquire dicoba ulang. Lock milik proses yang masih aktif tidak pernah dihapus.
+- `release()` hanya menghapus file bila `token` masih miliknya; juga terpasang handler `SIGINT`,
+  `SIGTERM`, `SIGHUP`, dan `exit` agar lock dilepas saat proses diinterupsi.
+- Serial berbeda memakai file berbeda sehingga perangkat lain tidak terblokir.
+- Lock dilepas lewat `finally` untuk normal completion maupun exception.
+
+Targeted tests (wajib lulus setelah perubahan runner):
+
+```bash
+node --test mobile/e2e/tests/deviceLock.test.mjs
+```
+
+Mencakup: runner pertama memperoleh lock; runner kedua pada device sama ditolak; device berbeda tidak
+saling memblokir; lock dilepas setelah normal completion; lock dilepas setelah exception; stale lock
+ditangani aman; lock milik proses aktif tidak dihapus.
+
+Catatan environment MuMuPlayer: jika Expo Go gagal membuka URL LAN `exp://192.168.18.21:8081`,
+gunakan alias host MuMu `EXPO_URL=exp://10.0.2.2:8081` (dipakai pada run integrasi lock
+`regression-2026-12-27T06-37-28-283Z.json`). Nilai default runner tidak diubah.
 
 ## Layout evidence
 
@@ -251,6 +290,12 @@ berjalan setelah fixture dimuat, lalu memeriksa laporan bulan berjalan.
 - `input text` memakai `%s` untuk spasi. Karakter `&` dikirim dalam single quote remote shell.
 - Mengubah `font_scale` atau `wm density` menyebabkan Expo Go me-reload experience sehingga
   data in-memory (fixture) hilang. Runner memuat ulang fixture setelah perubahan.
+- MuMuPlayer melaporkan `mInputShown=true` saat input difokuskan, tetapi IME window memiliki tinggi 0
+  (`ITYPE_IME frame=[0,1280][720,1280]`, `mImeHeight=0`) walau `show_ime_with_hard_keyboard=1` dan
+  hanya tersedia IME sistem `com.sohu.inputmethod.sogou.chuizi`. Keyboard avoidance visual tidak dapat
+  diverifikasi di emulator ini; `AUTH-02b` hanya memverifikasi lifecycle IME show/hide.
+- Jangan menjalankan dua flow bersamaan: lock per-device akan menolak runner kedua. Lihat bagian
+  "Exclusive per-device lock".
 - `adb shell input keyevent 4` (back) dipakai untuk menutup keyboard; keyboard yang masih
   terbuka dapat menutupi tombol Simpan sehingga swipe tidak mengenai ScrollView.
 - Mengubah `font_scale` ke 2.0 membuat header + banner tinggi (~465-565 px); swipe scroll-up

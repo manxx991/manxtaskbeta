@@ -6,6 +6,7 @@
 //   node mobile/e2e/flows/regression.mjs --serial=127.0.0.1:16384
 
 import { createDevice, DEFAULT_EXPO_URL } from '../adb/device.mjs';
+import { acquireDeviceLock } from '../adb/deviceLock.mjs';
 import { find, findOutOfBounds, stringsOfNodes } from '../adb/selectors.mjs';
 import { createCheckList, summarize } from '../adb/assertions.mjs';
 import { createEvidence } from '../adb/evidence.mjs';
@@ -223,6 +224,11 @@ async function run({ device, evidence, checks, info }) {
 async function main() {
   const startedAt = new Date().toISOString();
   const device = createDevice();
+  const deviceLock = acquireDeviceLock(device.serial, {
+    flow: 'regression',
+    command: process.argv.join(' '),
+  });
+  try {
   const info = device.deviceInfo();
   const evidence = createEvidence('regression', { deviceType: info.deviceType });
   const checks = createCheckList();
@@ -298,6 +304,9 @@ async function main() {
     return;
   }
   process.exitCode = summary.FAIL > 0 ? 1 : 0;
+  } finally {
+    deviceLock.release();
+  }
 }
 
 main().catch((error) => {
