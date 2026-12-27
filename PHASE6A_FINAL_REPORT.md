@@ -103,7 +103,9 @@ Urutan commit logis:
 10. `54a95a5` - `fix(mobile): retry auth login launch after font scale change`
 11. `cf782ba` - `test(mobile): capture runtime logcat across Expo Go process segments`
 12. `ffbfd9d` - `test(mobile): capture 450dp login screenshot before scrolling`
-13. `docs: update final M5 and Phase 6A verification reports` - commit dokumentasi terakhir (HEAD)
+13. `f7398ba` - `docs: update final M5 and Phase 6A verification reports`
+14. `a3cbe12` - `test(mobile): add exclusive per-device lock for ADB automation`
+15. `docs: record Phase 6A final closure, visual verification, and concurrency protection` - commit dokumentasi terakhir (HEAD)
 
 Commit hash final HEAD dapat dilihat dari `git log -1 --oneline`.
 
@@ -125,3 +127,80 @@ Commit hash final HEAD dapat dilihat dari `git log -1 --oneline`.
 - Phase 6B/7 untuk authentication/storage/sync produksi dan aset branding final.
 
 **Bukan production-ready** dan **M5 bukan production authentication**. Belum ada tag `phase-6a-complete` dan belum ada push/deployment.
+
+## 9. Final closure reconciliation (27 Desember 2026)
+
+### 9.1 Git ancestry dan source fingerprint
+- Expected HEAD dari instruksi: `ffbfd9da152d27a6e8b5778d25bacd5efa278d41`. Actual HEAD saat finalisasi: `a3cbe12` (sebelum commit dokumentasi final ini); `ffbfd9d` adalah ancestor langsung dari HEAD.
+- Production source (`src/`, `mobile/src/`) terakhir berubah pada commit `b92f4c2` (`mobile/src/app/_layout.tsx`, menambah `redirectTo` pada `Stack.Protected`). Setelah itu hanya perubahan test runner (`fe6166c`, `4056bcc`, `54a95a5`, `cf782ba`, `ffbfd9d`, `a3cbe12`) dan dokumentasi (`0afec42`, `f7398ba`, commit ini).
+- Tree hash production source pada HEAD: `src` = `95b72f28afb070ea9ea3e3fe5a370550ba89433b`; `mobile/src` = `802149a2d16679878caf72c28796acba74e5edd6`.
+- Semua report final memakai `gitHead` yang sudah mencakup commit `b92f4c2` dan `dirty=false`: auth core, targeted regression, smoke, dan M4C fixture pada `cf782ba`; auth branding pada `ffbfd9d`.
+
+### 9.2 Rekonsiliasi latest valid JSON reports
+| Item | Report | Git HEAD | Hasil |
+| --- | --- | --- | --- |
+| Authentication core | `.scratch/adb-qa/reports/auth-core-2026-12-27T05-32-28-734Z.json` | `cf782ba` (dirty=false) | **22 PASS, 0 FAIL, 0 NV**, 0 runtime error |
+| Authentication branding | `.scratch/adb-qa/reports/auth-branding-2026-12-27T06-05-49-969Z.json` | `ffbfd9d` (dirty=false) | **16 PASS, 0 FAIL, 0 NV**, 0 runtime error |
+| Total authentication | gabungan dua report di atas | - | **38 PASS, 0 FAIL, 0 NV** |
+| Targeted regression | `.scratch/adb-qa/reports/regression-2026-12-27T05-51-54-493Z.json` | `cf782ba` (dirty=false) | **13 PASS, 0 FAIL, 0 NV**, 0 runtime error |
+| Smoke | `.scratch/adb-qa/reports/smoke-2026-12-27T05-54-58-893Z.json` | `cf782ba` (dirty=false) | **10 PASS, 0 FAIL, 3 visual NV**, 0 runtime error |
+| M4C fixture | `.scratch/adb-qa/reports/m4c-chart-fixture-2026-12-27T05-56-16-099Z.json` | `cf782ba` (dirty=false) | **24 PASS, 0 FAIL, 3 visual NV**, 0 runtime error |
+| Native smoke harness (`/smoke`) | probe MuMu pada source final, screenshot `.scratch/mumu-probe/native-smoke.png` | `f7398ba` (clean) | **14/14 PASS**, Hermes true (99), TZ Asia/Jakarta |
+
+- M4C.3 historical emulator QA tetap terpisah: **207 automated PASS, 0 FAIL, 25 visual items** (smoke 10 + m4c-chart 55 + a11y-chart 142). Rerun M5/M4C fixture tidak dihitung sebagai coverage unik tambahan; M5 auth dan targeted regression adalah suite terpisah.
+- Seluruh report final di atas memiliki `dirty=false` dan `runtimeErrors=[]`.
+
+### 9.3 Final visual verification (terpisah dari automated assertion)
+Semua screenshot berasal dari report yang tersedia; tidak ada screenshot baru yang diambil:
+- `POC-07A` (smoke-2026-12-27T05-54-58-893Z, `probe-top.png`): **PASS visual** - dua batang vertikal hijau (80 dp) dan biru (40 dp), hijau lebih tinggi, di dalam panel 200x100 dp.
+- `POC-07B` (screenshot sama): **PASS visual** - cincin biru 120x120 dp, stroke tebal, tengah kosong.
+- `POC-07C` (`probe-snap-1.png`): **PASS visual** - donut 3 segmen 50/30/20, teks `Total` dan `Rp100.000` di tengah.
+- `VR-01` (m4c-chart-fixture-2026-12-27T05-56-16-099Z, `report-nov-chart.png` + `report-nov-total.png`): **PASS visual** - grouped bar mingguan, sumbu Y Rp0..Rp500 rb, grid lines, legend Pemasukan Rp500.000 / Pengeluaran Rp100.000; minggu 1 batang hijau Rp500.000, minggu 2-4 batang biru Rp50.000/Rp30.000/Rp20.000; daftar nominal per minggu terlihat pada `report-nov-total.png`.
+- `VR-02` (`report-nov-donut.png` + `report-nov-total.png`): **PASS visual** - donut 3 segmen 50/30/20, `Total pengeluaran Rp100.000` di tengah, legend Makanan Rp50.000 (50%), Transportasi Rp30.000 (30%), Pendidikan Rp20.000 (20%).
+- `VR-09` (`report-nov-total.png`): **PASS visual** - kartu terakhir tercapai sampai bawah, diakhiri `Diagnostik dev: donut 220 dp, 3 segmen.` dan sudut bawah kartu; tidak tertutup tab bar atau FAB.
+- Catatan minor dev-only (bukan blocker): caption Probe A menyebut "di atas latar abu" padahal panel memakai `colors.surfaceMuted` tema gelap; heading `Probe B` terpotong di `probe-snap-1.png` karena posisi scroll, bukan defect Probe C.
+
+### 9.4 Keyboard verification status
+- IME lifecycle: **PASS** - `AUTH-02b` pada `auth-core-2026-12-27T05-32-28-734Z.json` (`imeShown=true`, `imeHidden=true`, `login-email=true`).
+- Keyboard avoidance code inspection: **PASS** - `mobile/app.json` memakai `softwareKeyboardLayoutMode: "resize"`; `ScreenContainer` memakai `ScrollView` dengan `keyboardShouldPersistTaps="handled"`.
+- Visual keyboard avoidance: **NOT VERIFIED** - MuMuPlayer melaporkan `mInputShown=true` tetapi `ITYPE_IME frame=[0,1280][720,1280]`, `mImeHeight=0`; `settings get secure show_ime_with_hard_keyboard` = `1`; hanya IME sistem `com.sohu.inputmethod.sogou.chuizi/com.sohu.inputmethod.sogou.SogouIME` (`nemu-vinput-pack.apk`) yang terpasang. Tidak dilakukan perubahan spekulatif pada konfigurasi emulator/root/keamanan.
+- Physical Android keyboard validation: **PENDING** (release gate).
+
+### 9.5 ADB automation concurrency protection
+- Modul baru: `mobile/e2e/adb/deviceLock.mjs`, hanya memakai modul bawaan Node.js (tanpa dependency baru).
+- Lock per resolved serial di `.scratch/adb-qa/locks/<serial-aman>-<sha256(serial) 10 hex>.lock` (gitignored, dapat dioverride `E2E_LOCK_DIR`).
+- Akuisisi atomik `fs.openSync(file, 'wx')` dengan metadata `serial`, `flow`, `pid`, `ppid`, `startedAt`, `hostname`, `command`, `token`.
+- Lock oleh proses hidup ditolak `DeviceLockError` (`code: DEVICE_LOCKED`), lock tidak dihapus. Stale lock (pid mati) dipindah atomik dengan `renameSync` lalu dihapus. File yang belum selesai ditulis diberi grace period agar tidak dihapus saat proses lain sedang membuat lock.
+- `release()` hanya menghapus file dengan token sendiri; handler `SIGINT`, `SIGTERM`, `SIGHUP`, dan `exit` terpasang. Semua flow (`smoke`, `m4c-chart`, `a11y-chart`, `auth`, `regression`) acquire setelah `createDevice()` dan release di `finally`.
+- Targeted tests: `node --test mobile/e2e/tests/deviceLock.test.mjs` -> **7/7 PASS** (lock pertama, penolakan kedua pada device sama, device berbeda tidak memblokir, release setelah normal completion, release setelah exception, stale lock, lock proses aktif tidak dihapus).
+- Integrasi nyata: `regression-2026-12-27T06-37-28-283Z.json` -> **13 PASS, 0 FAIL, 0 NV**, 0 runtime error dengan lock aktif (`EXPO_URL=exp://10.0.2.2:8081`, `dirty=true` karena perubahan runner belum di-commit saat run). Percobaan `smoke.mjs` kedua pada serial yang sama ditolak seketika dengan `DeviceLockError` dan exit 1; lock proses pertama tetap utuh; lock hilang setelah run selesai.
+
+### 9.6 Failed runs / environment race (tidak dihitung sebagai PASS)
+- `auth-core-2026-12-27T05-01-27-888Z.json` dan `auth-core-2026-12-27T05-01-57-610Z.json`: dua runner auth berjalan bersamaan pada device yang sama; hasil tercampur (`AUTH-02` 208x154, validasi tidak terlihat, dialog fixture timeout). Menjadi alasan implementasi lock.
+- `auth-core-2026-12-27T05-05-30-930Z.json`: 22 PASS (run bersih antara, sebelum perubahan runner lanjutan).
+- `auth-branding-2026-12-27T05-10-23-930Z.json`: gagal `Elemen tidak ditemukan: input login-email` pada font 2.0 (runner perlu `scrollToTop` setelah `collectScroll`).
+- `auth-branding-2026-12-27T05-16-39-493Z.json`: gagal timeout `layar login font 1.6` (Expo Go reload race).
+- `auth-branding-2026-12-27T06-00-58-208Z.json`: gagal `spawnSync adb ETIMEDOUT` saat scroll setelah ganti font.
+- Run bersih final: `auth-core-2026-12-27T05-32-28-734Z.json` (22 PASS) dan `auth-branding-2026-12-27T06-05-49-969Z.json` (16 PASS). Rerun tidak menambah coverage.
+
+### 9.7 Metode hitung 94 mobile source vs 75 mobile UI
+- Sourcemap final (`.scratch/m5-final-export`) berisi **1.416 entri**: 1.293 `node_modules`, 23 shared core/application (`src/core` 22 + `src/application` 1), **94 source `mobile/src`** (`/src/...`), 2 aset branding (`/assets/branding/logo-full.png`, `/assets/branding/logo-mark.png`), dan 4 entri runtime prelude/polyfill/shim.
+- Angka **94** sama dengan jumlah file `mobile/src` yang diperiksa `scripts/check-boundaries.mjs` (144 = 50 `src` + 94 `mobile/src`): 38 `components`, 28 `app`, 18 `features`, 3 `theme`, 3 `platform`, 1 `navigation`, 1 `store`, 1 `dev`, 1 virtual `app?ctx=...`.
+- Angka **75** pada laporan sebelumnya adalah hitungan subset/heuristik UI ad-hoc, bukan seluruh source dan bukan jumlah komponen UI. Jangan menyamakan 1.416 sourcemap entries dengan jumlah komponen UI.
+
+### 9.8 Security review (dipertahankan)
+- Temporary risk acceptance **Opsi C** untuk `react-native-svg@15.16.0` tetap berlaku; bukan security clearance untuk production release.
+- Web `npm audit`: **0 vulnerabilities**. Mobile `npm audit`: **7 findings (5 moderate, 2 high)** transitive; fix yang ditawarkan adalah downgrade breaking (`react-native-svg@10.0.0`, `expo@52.0.49`) dan tidak dijalankan; tidak ada `npm audit fix --force`.
+- Static SVG guard: hanya `Svg` dan `Circle`; 94 file `mobile/src`, **0 pelanggaran**.
+- Production bundle reachability: 113 source `react-native-svg`; 0 `react-native-svg/css`; 0 `css-select`/`css-what`/`domutils`/`css-tree`/`minimatch`; 0 `react-dom`/`react-native-web`.
+- Tidak ada perubahan dependency/lockfile pada M5.
+
+### 9.9 Backlog per fase
+- **Phase 6B (auth/storage/sync/profile produksi)**: Firebase Authentication production, Google Sign-In sesuai scope PRD, verifikasi email, email reset nyata, profile setup (S-23), SQLite persistence, Firestore synchronization, Firestore Security Rules, sync status UI (S-26).
+- **Phase 7**: reminder management (S-25) dan Android notifications.
+- **Phase 6B/8 (QA lanjutan)**: physical keyboard avoidance, TalkBack, edit transaksi lintas bulan regression (M4C QA-13 tetap NOT VERIFIED), lint.
+- **Phase 8 (release)**: standalone APK build, physical APK validation, final Android branding assets (app icon 1024, adaptive icon foreground/background, monochrome, splash, notification icon, favicon), iOS validation bila masuk scope.
+- Tidak ada penambahan scope MVP.
+
+### 9.10 Final recommendation
+**Phase 6A: GO untuk development milestone** (M5 GO; seluruh development gate otomatis PASS, tidak ada FAIL, 0 runtime error). Belum production-ready; production auth/storage/sync, final branding assets, dan physical APK validation tetap pekerjaan berikutnya. Tidak membuat tag `phase-6a-complete` sebelum architectural approval terakhir; tidak memulai Phase 6B; tidak push/deployment.

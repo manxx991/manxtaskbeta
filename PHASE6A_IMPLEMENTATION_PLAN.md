@@ -78,7 +78,7 @@ Batasan yang tetap berlaku:
 - Login, registrasi, password visibility, validasi, error/loading/session state, production guard.
 - Regression native UI menyeluruh.
 - Firebase Authentication produksi dan Google Sign-In tetap tidak diimplementasikan pada Phase 6A.
-- Implementasi M5 (27 Desember 2026): `/auth/login`, `/auth/register`, `/auth/forgot-password` native, `BrandLogo` dengan aset resmi, guard `Stack.Protected` + `redirectTo`, logout confirmation, session expired state, kartu branding settings; dev auth tidak auto-restore. Auth E2E MuMuPlayer: **38 PASS, 0 FAIL, 0 NV** (core 22 + branding 16; termasuk IME, label tab Beranda satu baris, 450 dp); targeted regression 13 PASS; host regression final lengkap. Detail: `PHASE6A_M5_REPORT.md`, `BRAND_GUIDELINES.md`, `PHASE6A_FINAL_REPORT.md`.
+- Implementasi M5 (27 Desember 2026): `/auth/login`, `/auth/register`, `/auth/forgot-password` native, `BrandLogo` dengan aset resmi, guard `Stack.Protected` + `redirectTo`, logout confirmation, session expired state, kartu branding settings; dev auth tidak auto-restore. Auth E2E MuMuPlayer: **38 PASS, 0 FAIL, 0 NV** (core 22 + branding 16; termasuk IME, label tab Beranda satu baris, 450 dp); targeted regression 13 PASS; host regression final lengkap. ADB exclusive per-device lock ditambahkan di `mobile/e2e/adb/deviceLock.mjs` (7/7 targeted tests PASS, runner kedua ditolak `DEVICE_LOCKED`). Final closure: `PHASE6A_FINAL_REPORT.md` bagian 9.
 
 ## 3. Rencana teknis M2
 

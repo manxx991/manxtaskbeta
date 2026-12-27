@@ -102,6 +102,7 @@ Catatan native:
 - Security: `npm audit` mobile masih melaporkan 3 moderate vulnerabilities transitive `minimatch` via `@expo/fingerprint`/`expo`; dependency ini tidak masuk bundle Android (0 source di source map). Jangan menjalankan `npm audit fix --force` karena menurunkan Expo ke 52. Detail: `PHASE5C_REPORT.md` bagian 13.3.
 - Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication produksi, Google Sign-In, SQLite persistence, Firestore Security Rules, Firestore synchronization, Android notifications, TalkBack, Lint, iOS.
 - QA otomatis Android (MuMuPlayer primary): lihat `mobile/e2e/README.md` (smoke, 13 item M4C, theme, archive, rename, font scaling, many categories, long nominal, density 360 dp, a11y cases, auth core/branding, targeted regression). Laporan: `PHASE6A_M5_REPORT.md`, `PHASE6A_FINAL_REPORT.md`, `MUMUPLAYER_QA_INTEGRATION_REPORT.md`, `PHASE6A_M4C_ACCESSIBILITY_REPORT.md`; historical physical: `PHYSICAL_ANDROID_AUTOMATION_REPORT.md`.
+- Automation ADB memakai exclusive per-device lock (`mobile/e2e/adb/deviceLock.mjs`, lock di `.scratch/adb-qa/locks/`); targeted tests: `node --test mobile/e2e/tests/deviceLock.test.mjs` (7/7 PASS). Bila Expo Go menolak URL LAN, gunakan `EXPO_URL=exp://10.0.2.2:8081`.
 
 ## Firebase Authentication lokal (Auth Emulator)
 

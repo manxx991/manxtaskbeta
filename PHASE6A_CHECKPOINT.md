@@ -432,6 +432,7 @@ Status: **selesai pada mode development in-memory; emulator-verified di MuMuPlay
 - Regression post-M5 di MuMuPlayer (source final): `regression` (baru) **13 PASS, 0 FAIL, 0 NV**; `smoke` **10 PASS, 0 FAIL, 3 visual NV**; `m4c-chart --suite=fixture` **24 PASS, 0 FAIL, 3 visual NV**; native smoke harness 14/14 PASS; 0 runtime error.
 - Host regression final: web 69/69, boundary 144 file 0 siklus, SVG guard 94 file 0 pelanggaran, web tsc 0, web build exit 0 (`index-BntA4C1k.js` 374,68 kB, `index-IlUqqkJj.css` 29,18 kB), Auth Emulator 15/15, mobile tsc 0, native tests 127/127, Expo Doctor 20/20, expo install --check ok, Android export exit 0 (`entry-2a3e86b6be514f29d83e435d1317c644.hbc`, 3.143.990 bytes; logo-full & logo-mark SHA-256 identik original), chart render check PASS, node smoke harness 14/14, sourcemap 1.416 source / 113 react-native-svg / 0 package terdampak, web audit 0, mobile audit 7 findings (Opsi C dipertahankan).
 - Laporan: `PHASE6A_M5_REPORT.md`, `PHASE6A_FINAL_REPORT.md`, `BRAND_GUIDELINES.md`, `mobile/e2e/README.md`.
+- Final closure (27 Desember 2026): ADB exclusive per-device lock di `mobile/e2e/adb/deviceLock.mjs` dipakai semua flow (7/7 targeted tests PASS; runner kedua ditolak `DEVICE_LOCKED`); visual verification `POC-07A/B/C` dan `VR-01/VR-02/VR-09` PASS terpisah dari automated assertion; keyboard visual NOT VERIFIED (MuMu IME height 0); source fingerprint `src` `95b72f28...`, `mobile/src` `802149a2...`; detail lengkap di `PHASE6A_FINAL_REPORT.md` bagian 9.
 
 ## Environment
 

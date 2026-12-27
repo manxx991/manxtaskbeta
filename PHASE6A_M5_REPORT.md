@@ -262,6 +262,7 @@ Semua dijalankan pada source final M5:
 | Chart component rendering check (`npm run test:charts`) | **PASS**, exit 0 |
 | Node smoke harness | **14/14 PASS, 0 FAIL**, exit 0 |
 | Auth E2E MuMuPlayer | **38 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error (core 22 + branding 16) |
+| ADB concurrency lock tests (`node --test mobile/e2e/tests/deviceLock.test.mjs`) | **7/7 PASS**, exit 0; integration run `regression-2026-12-27T06-37-28-283Z.json` 13 PASS dengan lock aktif, runner kedua ditolak `DEVICE_LOCKED` |
 | MuMuPlayer targeted regression (post-M5) | **13 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error |
 | MuMuPlayer smoke (post-M5) | **10 PASS, 0 FAIL, 3 visual NV**, 0 runtime error |
 | MuMuPlayer M4C fixture (post-M5) | **24 PASS, 0 FAIL, 3 visual NV**, 0 runtime error |
@@ -295,3 +296,13 @@ Semua dijalankan pada source final M5:
 ## 14. Rekomendasi
 
 M5 development authentication UI + branding + guard **selesai dan lulus seluruh automated test pada MuMuPlayer** (auth E2E 38 PASS, targeted regression 13 PASS, smoke 10 PASS + 3 visual NV, M4C fixture 24 PASS + 3 visual NV, 0 runtime error), tetapi Phase 6A belum boleh disebut production-ready. Rekomendasi: **M5 GO untuk development milestone (conditional)**, lanjut ke finalisasi Phase 6A/architectural review, dengan physical APK validation tetap release gate dan Phase 6B/7 untuk authentication/storage/sync produksi.
+
+## 15. Final closure Phase 6A (27 Desember 2026)
+
+- Expected HEAD instruksi: `ffbfd9da152d27a6e8b5778d25bacd5efa278d41`; HEAD final mencakup commit lock runner `a3cbe12` dan commit dokumentasi final. Production source (`src/`, `mobile/src/`) terakhir berubah di `b92f4c2` (`mobile/src/app/_layout.tsx`, `redirectTo`); source fingerprint: `src` tree `95b72f28afb070ea9ea3e3fe5a370550ba89433b`, `mobile/src` tree `802149a2d16679878caf72c28796acba74e5edd6`.
+- Rekonsiliasi evidence final (detail di `PHASE6A_FINAL_REPORT.md` bagian 9): auth core **22 PASS**, auth branding **16 PASS**, total auth **38 PASS**, targeted regression **13 PASS**, smoke **10 PASS + 3 visual NV**, M4C fixture **24 PASS + 3 visual NV**, native smoke harness **14/14 PASS**; seluruhnya 0 FAIL dan 0 runtime error. M4C.3 historical **207 PASS, 0 FAIL, 25 visual items** tetap terpisah.
+- Visual verification PASS terpisah dari automated assertion: `POC-07A`, `POC-07B`, `POC-07C`, `VR-01`, `VR-02`, `VR-09` (screenshot aktual dari report, tanpa screenshot ulang).
+- Keyboard: IME lifecycle PASS (`AUTH-02b`), keyboard avoidance code inspection PASS (`softwareKeyboardLayoutMode: "resize"` + `keyboardShouldPersistTaps="handled"`), visual keyboard avoidance **NOT VERIFIED** (MuMuPlayer IME height 0), physical Android validation **PENDING**.
+- ADB concurrency protection: `mobile/e2e/adb/deviceLock.mjs` (lock per resolved serial, atomic `wx`, stale-safe, release via `finally` + signal handlers); 7/7 targeted tests PASS; semua flow memakai lock; lock files di `.scratch/adb-qa/locks/` (gitignored).
+- Failed run / environment race dan perbedaan metode hitung 94 vs 75 didokumentasikan lengkap di `PHASE6A_FINAL_REPORT.md` bagian 9.6 dan 9.7.
+- Status: **M5 GO**; **Phase 6A GO untuk development milestone**; bukan production authentication dan bukan production-ready. Tidak ada tag `phase-6a-complete`, tidak ada push/deployment, Phase 6B belum dimulai.

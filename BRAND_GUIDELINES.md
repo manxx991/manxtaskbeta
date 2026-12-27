@@ -105,7 +105,7 @@ Logo tidak dipakai pada tab bar atau ikon navigasi lainnya, dan tidak diulang di
 
 | Aset | Spesifikasi yang dibutuhkan | Status |
 | --- | --- | --- |
-| App icon master | PNG 1024 x 1024 px, logo resmi | **BELUM** - `mobile/assets/icon.png` (1024x1024, RGB) masih aset awal Phase 5C berupa chevron biru + garis panduan di atas latar biru muda, bukan monogram MT resmi |
+| App icon master | PNG 1024 x 1024 px, logo resmi | **BELUM** - `mobile/assets/icon.png` (1024x1024, RGB) masih aset awal Phase 5C (commit `0335e9e`) berupa chevron biru + garis panduan di atas latar biru muda, bukan monogram MT resmi |
 | Android adaptive icon foreground | 108 x 108 dp (kanvas), safe zone 66 dp, PNG transparan, logo di tengah | **BELUM** - `android-icon-foreground.png` (512x512, RGBA) berisi chevron biru, bukan monogram MT resmi |
 | Android adaptive icon background | 108 x 108 dp, warna/pattern solid brand (`#FFFFFF` atau brand navy) | **BELUM** - `android-icon-background.png` (512x512, RGBA) berisi garis panduan/lingkaran konsentris |
 | Monochrome icon | 108 x 108 dp, silhouette satu warna (putih) transparan | **BELUM** - `android-icon-monochrome.png` (432x432, RGBA) berisi chevron abu-abu, bukan monogram MT |
