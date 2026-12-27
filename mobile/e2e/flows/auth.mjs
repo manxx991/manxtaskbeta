@@ -90,6 +90,25 @@ async function coldLaunchToLoginOrBeranda(device) {
   }
 }
 
+async function launchLoginScreen(device, label) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      device.launchExpo(EXPO_URL);
+      await waitFor(device, { text: 'Masuk ke akunmu' }, { timeout: 60000, label });
+      return;
+    } catch (error) {
+      lastError = error;
+      console.log(`[launchLoginScreen] ${label} percobaan ${attempt} gagal: ${error.message}`);
+      if (attempt < 3) {
+        device.forceStopExpo();
+        await sleep(2500);
+      }
+    }
+  }
+  throw lastError;
+}
+
 async function clearAndType(device, testId, value, { maxScrolls = 12 } = {}) {
   await tapSelector(device, { id: testId }, {
     direction: 'down',
@@ -625,11 +644,7 @@ async function runBranding({ device, evidence, checks, info }) {
       await sleep(1200);
       device.setFontScale(scale.value);
       await sleep(500);
-      device.launchExpo(EXPO_URL);
-      await waitFor(device, { text: 'Masuk ke akunmu' }, {
-        timeout: 60000,
-        label: `layar login font ${scale.value}`,
-      });
+      await launchLoginScreen(device, `layar login font ${scale.value}`);
       await sleep(500);
       await scrollToTop(device, { maxScrolls: 20 });
       const topDump = evidence.hierarchy(device, `auth-login-font-${scale.tag}-top.xml`);
@@ -717,11 +732,7 @@ async function runBranding({ device, evidence, checks, info }) {
     await sleep(1200);
     device.shell(`wm density ${density450}`);
     await sleep(1200);
-    device.launchExpo(EXPO_URL);
-    await waitFor(device, { text: 'Masuk ke akunmu' }, {
-      timeout: 60000,
-      label: 'layar login 450 dp',
-    });
+    await launchLoginScreen(device, 'layar login 450 dp');
     await waitFor(device, { id: 'login-email' }, { timeout: 15000, label: 'login-email 450 dp' });
     await sleep(500);
     await scrollToTop(device, { maxScrolls: 20 });
