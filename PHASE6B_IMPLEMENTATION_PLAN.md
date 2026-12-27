@@ -57,7 +57,7 @@ Acceptance criteria M1:
 
 Estimasi effort: selesai pada checkpoint ini (audit).
 
-### M2 - Remaining Native Features (M2-A SELESAI; M2-B/M2-C menunggu approval)
+### M2 - Remaining Native Features (M2-A dan M2-B SELESAI; M2-C menunggu approval)
 Tujuan: menutup gap fungsional native yang jelas dan berujung pada PRD, tanpa menyentuh backend.
 
 Kandidat scope (masing-masing butuh architectural review sebelum implementasi):
@@ -77,11 +77,13 @@ Kandidat scope (masing-masing butuh architectural review sebelum implementasi):
 - Test: unit test + E2E `AUTH-15`.
 - Estimasi: 0,5 hari kerja.
 3.
-**Filter tugas berdasarkan pelajaran** (`TSK-04`):
-   - Mengikuti pola web `TasksScreen`: filter status + pelajaran (subject aktif), reset filter, empty `no-match` yang jelas.
+**Filter tugas berdasarkan pelajaran** (`TSK-04`): **SELESAI (M2-B)**.
+   - Mengikuti pola web `TasksScreen`: filter status + pelajaran, reset filter, empty `no-match` yang jelas.
+Filter dibatasi ke pelajaran aktif + pelajaran arsip yang masih direferensikan tugas historis.
 - Acceptance: memilih pelajaran hanya menampilkan tugas pelajaran tersebut; arsip tidak muncul untuk filter baru tetapi referensi historis tetap terbaca.
 - Test: unit test `taskState` + E2E regression.
-- Estimasi: 0,5 hari kerja.
+- Implementasi: `mobile/src/features/tasks/taskState.ts` (`TaskSubjectFilter` type-safe, `taskSubjectFilterOptions`, `isTaskSubjectFilterAvailable`, `findTaskSubjectFilterOption`, `resolveTaskSubjectFilter`, `groupTasksForList`), `mobile/src/app/(tabs)/tasks.tsx` (BottomSheet draft/applied), `mobile/tests/taskFilter.test.ts` (26 tes), `mobile/e2e/flows/m2b-task-filter.mjs` (main/responsive).
+- Estimasi: 0,5 hari kerja (selesai).
 4.
 **Pending ops read-only + logout warning** (`AUTH-07`, `FIN-09`, persiapan `S-26`):
    - Menampilkan jumlah operasi pending akun aktif di `/settings` dengan bahasa jujur "Tersimpan lokal, belum dikirim".
@@ -95,7 +97,8 @@ Tidak ada klaim tersinkron.
 - Tidak menimpa data rusak sebelum user mengonfirmasi.
 - Estimasi: 0,5-1 hari kerja.
 
-Status 27 Desember 2026: **M2-A (S-23 profile setup + device-scoped theme preference) SELESAI** dan terverifikasi di MuMuPlayer (lihat `PHASE6B_M2_REPORT.md`). **M2-B (Task Subject Filter)** dan **M2-C (Pending Operations & Storage Issues)** belum dimulai dan menunggu approval.
+Status 27 Desember 2026: **M2-A (S-23 profile setup + device-scoped theme preference) SELESAI** dan **M2-B (Task Subject Filter) SELESAI**, keduanya terverifikasi di MuMuPlayer (lihat `PHASE6B_M2_REPORT.md`).
+**M2-C (Pending Operations & Storage Issues)** belum dimulai dan menunggu approval.
 
 Di luar M2 (jangan dikerjakan di 6B):
 - S-25 reminder management dan notifikasi Android (Phase 7C).
@@ -106,7 +109,7 @@ Di luar M2 (jangan dikerjakan di 6B):
 Acceptance criteria M2:
 - Semua item yang dipilih lulus unit tests dan targeted E2E di MuMuPlayer (explicit serial, lock, run-scoped evidence, 0 runtime error).
 - Tidak ada functional placeholder yang tidak terdokumentasi.
-- Existing test suite tetap 69/69 web, 127/127+ native, 15/15 auth emulator, 0 pelanggaran boundary/SVG.
+- Existing test suite tetap 69/69 web, 164/164 native, 15/15 auth emulator, 0 pelanggaran boundary/SVG.
 
 Estimasi total M2: 2-3 hari kerja.
 
@@ -175,7 +178,7 @@ Ringkasan estimasi effort
 | M3 Cross-Feature Integration | 0,5-1 hari kerja |
 | M4 Functional Integrity & Regression | 0,5-1 hari kerja |
 | M5 Backend Readiness & Phase 7A Handoff | 0,5-1 hari kerja |
-| **Total tersisa** | **sekitar 3-5 hari kerja** setelah M2-A selesai (estimasi M2-B/M2-C + M3-M5, belum termasuk review/approval) |
+| **Total tersisa** | **sekitar 2-4 hari kerja** setelah M2-B selesai (estimasi M2-C + M3-M5, belum termasuk review/approval) |
 
 ## 5.
 Keputusan arsitektur yang diperlukan sebelum M2

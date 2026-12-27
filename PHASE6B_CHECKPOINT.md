@@ -161,3 +161,31 @@ Bukan tag `phase-6b-complete`.
 - Catatan kegagalan run antara (tidak dihitung): run 07-24-17 dan 07-28-51 gagal karena assertion/urutan scroll pada runner (diperbaiki di flow), run 07-40-59 gagal saat logout font 2.0 menunggu `login-email` yang berada di bawah fold (helper diubah menunggu judul `Masuk ke akunmu`), run 07-52-01 dan 08-04-32 gagal karena `spawnSync adb ETIMEDOUT` pada input injection emulator (ditambahkan retry input sekali di `mobile/e2e/adb/device.mjs`; input MuMu pulih setelah reboot guest ADB). Run bersih final di atas yang dipakai sebagai bukti.
 - Git commit: `104746e` (feature M2-A), `a588571` (E2E flow M2-A), ditambah commit dokumentasi M2-A.
 - Rekomendasi: **M2-A GO**; M2-B/M2-C menunggu approval.
+
+## 9.
+Checkpoint M2-B - Task Subject Filter (27 Desember 2026)
+
+Status: **M2-B selesai**; production source diubah untuk fitur M2-B.
+M2-C belum dimulai.
+Bukan tag `phase-6b-complete`.
+
+- Preflight: branch `phase-6b/native-feature-integration`, baseline/approved HEAD `ebe4e477117033bc4959b5fddf8f964c0e9b97e7`, `git diff --check` exit 0, tag `phase-6a-complete` di `338cbe09d1e99d3814dd48db2fd283b1634bd08b`, Metro `packager-status:running`, ADB `127.0.0.1:16384` device, tidak ada stale device lock.
+Working tree saat preflight berisi perubahan M2-B belum commit dari sesi sebelumnya yang dilanjutkan di sesi ini.
+- Implementasi:
+  - `mobile/src/features/tasks/taskState.ts`: `TaskSubjectFilter = { kind: 'all' } | { kind: 'none' } | { kind: 'subject'; subjectId: string }`, `TASK_SUBJECT_FILTER_ALL`, `TASK_SUBJECT_FILTER_NONE`, `TaskSubjectFilterOption`, `matchesTaskSubjectFilter`, `taskSubjectFilterOptions`, `isTaskSubjectFilterAvailable`, `findTaskSubjectFilterOption`, `resolveTaskSubjectFilter`, `groupTasksForList(state, filter, subjectFilter)` (owner-scoped via `scopeState`, `activeTasks`, `sortTasks`, grouping Terlambat/Mendatang/Selesai).
+  - `mobile/src/app/(tabs)/tasks.tsx`: status filter `ChoiceChip` (`Semua/Aktif/Selesai`) + filter pelajaran (`BottomSheet` "Filter tugas", draft vs applied, indikator `Filter aktif`, tombol hapus 48 dp, empty state dapat di-scroll dengan `Ubah filter`/`Atur ulang filter`, terminology `subjectTerms`, reset saat `uid` berubah, reset otomatis + snackbar bila filter tidak tersedia).
+- `mobile/src/components/BottomSheet.tsx` (prop opsional `footer`), `ChoiceChip.tsx` (prop opsional `testID`), `SubjectOptionRow.tsx` (prop opsional `metaLabel`, `archivedTag`, `accessibilityLabel`, `testID`), `EmptyState.tsx` (prop opsional `compact`).
+- `mobile/src/features/tasks/taskFixtures.ts` (20 mata kuliah aktif + 1 arsip bertugas historis, 9 tugas), `mobile/src/store/NativeStoreProvider.tsx` (`loadTaskFixture`), `mobile/src/app/settings.tsx` (tombol dev `Muat fixture tugas M2B (dev)`, hanya `isDevelopmentMemory`).
+- `mobile/e2e/adb/inputPolicy.mjs` + `mobile/e2e/adb/device.mjs`: retry otomatis hanya untuk `input swipe` pada `ETIMEDOUT` (maks 3 percobaan total, jeda 1 detik); `tap`/`keyevent` tidak di-retry, `input text` di luar `runInput`.
+- `mobile/tests/taskFilter.test.ts`: 28 tes.
+`mobile/e2e/tests/inputPolicy.test.mjs`: 7 tes.
+`mobile/e2e/flows/m2b-task-filter.mjs`: flow reusable (`--part=main`, `--part=responsive`).
+- Audit follow-up M2-A: `profileNeedsSetup` hanya memeriksa nama panggilan; akun baru yang mengisi nama saat registrasi memakai default `studentType: 'mahasiswa'` dan dapat mengubahnya lewat `/settings` -> `Edit profil`.
+Ini sesuai PRD `ACA-05` (pilihan hanya mengubah istilah tampilan), bukan onboarding wajib; tidak ada schema field baru.
+ADB input retry sudah dibatasi ke swipe (idempoten) sehingga tidak ada blind retry untuk tap/keyevent/input teks.
+- Host verification: web 69/69, boundary 148 file 0 siklus, SVG guard 98 file 0 pelanggaran, web tsc exit 0, web build exit 0, mobile tsc exit 0, mobile tests 166/166 (13 file; taskFilter 28), inputPolicy 7/7, deviceLock 7/7, Android export exit 0 (`entry-ac62b57c6c92b453cec185723641530e.hbc`, 3.170.837 bytes).
+- MuMuPlayer E2E M2-B: main **30 PASS**, responsive **11 PASS** = **41 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error** pada `gitHead 33fd032` (dirty=false); report `.scratch/adb-qa/reports/m2b-main-2026-12-27T13-12-49-568Z.json` dan `m2b-responsive-2026-12-27T13-35-15-795Z.json`; regression `regression.mjs` **13 PASS** (`regression-2026-12-27T13-47-57-748Z.json`), `m2a-profile --part=setup` **23 PASS** (`m2a-setup-2026-12-27T13-51-02-555Z.json`).
+- Visual evidence: 7 screenshot main + 9 screenshot responsive di `.scratch/adb-qa/runs/emulator/<runId>/screenshots/`; inspeksi vision: tanpa overflow horizontal, empty state filter menampilkan `Ubah filter` dan `Atur ulang filter`, light mode terbaca, akun B kosong tanpa data akun A.
+- Catatan kegagalan run antara (tidak dihitung): run `m2b-main-2026-12-27T12-40-19-869Z` (8 PASS) dan `m2b-responsive-2026-12-27T12-45-19-956Z` (9 PASS) gagal karena MuMuPlayer membekukan input dispatch (`DispatchFrozen: true`, `Input event injection ... timed out`); dipulihkan dengan restart guest via `MuMuManager.exe control --vmindex 0 shutdown` lalu `launch`. Run `m2b-main-2026-12-27T11-52-21-798Z` (30 PASS) dan `m2b-responsive-2026-12-27T12-25-02-715Z` (11 PASS) sukses pada working tree dirty (diffSha256 `8945e97d...`) dan dipertahankan sebagai historical evidence.
+- Git commit: `dc85037` (implementasi filter), `fcec8de` (unit test), `baffad3` (flow E2E + kebijakan retry input), ditambah commit dokumentasi M2-B.
+- Rekomendasi: **M2-B GO**; **M2-C (Pending Operations & Storage Issues)** belum dimulai dan menunggu approval.

@@ -389,3 +389,23 @@ Akun development dengan nama lengkap langsung ke Beranda; akun baru tanpa nama d
 Settings menyediakan tombol `Edit profil` dan menampilkan tipe profil aktual.
 Istilah siswa/mahasiswa memakai `subjectTerms` yang sudah ada.
 - **Auth guard:** `mobile/src/app/_layout.tsx` menambahkan `profileSetup` ke `PROTECTED_ROUTES`, redirect berbasis `profileNeedsSetup`, dan tetap mempertahankan `Stack.Protected` + redirectTo serta production fail-closed guard `__DEV__ ? NativeStoreProvider : ProductionGuard`.
+
+## 15.
+Implementasi Phase 6B M2-B (27 Desember 2026)
+
+- **Representasi filter type-safe:** `mobile/src/features/tasks/taskState.ts` mengekspor `TaskSubjectFilter = { kind: 'all' } | { kind: 'none' } | { kind: 'subject'; subjectId: string }` beserta konstanta `TASK_SUBJECT_FILTER_ALL` dan `TASK_SUBJECT_FILTER_NONE`.
+Tidak ada sentinel string (mis.
+`'semua'`/`''`) yang dapat bertabrakan dengan ID entitas; identitas pelajaran selalu stable `subjectId`.
+- **Pure selectors:** `matchesTaskSubjectFilter(task, filter)`, `taskSubjectFilterOptions(state, noun)` (Semua, Tanpa, pelajaran aktif terurut nama, pelajaran arsip yang masih direferensikan tugas aktif; masing-masing dengan jumlah tugas), `isTaskSubjectFilterAvailable(filter, options)`, `findTaskSubjectFilterOption(filter, options)`, dan `resolveTaskSubjectFilter(filter, options)` (filter sah dipertahankan; filter basi direset ke semua dengan `reset: true`).
+Semua dipakai bersama oleh layar dan unit test, tanpa duplikasi logika filter.
+- **Pipeline daftar:** `groupTasksForList(state, filterStatus, subjectFilter)` tetap memakai shared `activeTasks`, `sortTasks`, dan `isOverdue` dari `src/core/study.ts`/`src/core/format.ts`, lalu membagi hasil menjadi section Terlambat/Mendatang/Selesai.
+State yang masuk layar sudah owner-scoped lewat `scopeState` di `NativeStoreProvider`.
+Filter hanya memproyeksikan tampilan: tidak mengubah `AppState`, tidak memanggil command/commit, dan tidak membuat `syncQueue` operation.
+- **Layer UI:** `mobile/src/app/(tabs)/tasks.tsx` menyimpan tiga state lokal: `filter` (status), `subjectFilter` (applied), `draftSubjectFilter` (sheet) + `filterSheetOpen`.
+Effect reset saat `uid` berubah menjaga isolasi antar akun; effect kedua mereset filter pelajaran yang sudah tidak tersedia dan memberi snackbar.
+Komponen existing dipakai ulang: `BottomSheet` (prop baru opsional `footer` agar tombol aksi tetap terjangkau), `ChoiceChip` (prop opsional `testID`), `SubjectOptionRow` (prop opsional `metaLabel`, `archivedTag`, `accessibilityLabel`, `testID`), `IconButton`, `EmptyState` (prop opsional `compact`), `AppButton`, `AppText`, `StatusTag`; istilah dari `subjectTerms`.
+- **Fixture development (bukan runtime production):** `mobile/src/features/tasks/taskFixtures.ts` (`buildTaskFixture`) dan action `loadTaskFixture` di `NativeStoreProvider` hanya dimuat lewat tombol `Muat fixture tugas M2B (dev)` (`testID="load-task-fixture-button"`) di `/settings` ketika `isDevelopmentMemory` true.
+Fixture berisi 20 mata kuliah aktif + 1 arsip dengan tugas historis, 9 tugas (tanpa pelajaran, aktif, selesai, terlambat, nama panjang), semua bertanda `isDemo`/`demoBatchId`; fixture menolak menimpa akun yang sudah memiliki tugas atau pelajaran.
+- **Test:** `mobile/tests/taskFilter.test.ts` (26 tes) dan flow MuMuPlayer `mobile/e2e/flows/m2b-task-filter.mjs` (`--part=main` dan `--part=responsive`).
+- **Kebijakan input ADB:** `mobile/e2e/adb/inputPolicy.mjs` membatasi retry otomatis hanya untuk `input swipe` pada `ETIMEDOUT` (maks 2 percobaan); `tap`/`keyevent` tidak pernah di-retry otomatis untuk mencegah double tap, double submit, atau navigasi ganda.
+Test: `mobile/e2e/tests/inputPolicy.test.mjs` (6 tes).

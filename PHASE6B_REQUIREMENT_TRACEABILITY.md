@@ -5,6 +5,7 @@
 - Baseline: `338cbe09d1e99d3814dd48db2fd283b1634bd08b` (tag `phase-6a-complete`)
 - Branch: `phase-6b/native-feature-integration`
 - Status: Checkpoint M1 - audit selesai, belum ada perubahan production source.
+- Update: M2-A dan M2-B SELESAI (lihat `PHASE6B_M2_REPORT.md` dan catatan di bawah).
 - Dokumen pendamping: `PHASE6B_FUNCTIONAL_AUDIT.md`, `PHASE6B_IMPLEMENTATION_PLAN.md`, `PHASE6B_CHECKPOINT.md`.
 
 ## Legenda klasifikasi
@@ -22,8 +23,8 @@
 
 | Klasifikasi | Jumlah |
 | --- | --- |
-| IMPLEMENTED | 48 |
-| PARTIALLY IMPLEMENTED | 15 |
+| IMPLEMENTED | 49 |
+| PARTIALLY IMPLEMENTED | 14 |
 | UI ONLY | 0 |
 | DEVELOPMENT ONLY | 2 |
 | NOT IMPLEMENTED | 1 |
@@ -51,7 +52,7 @@
 | TSK-01 | CRUD tugas: judul, pelajaran opsional, catatan, tenggat, prioritas, status | 6.3 | S-03 /tasks, S-04 /taskDetail, S-05 /new/task | createTask/updateTask/deleteTask | commit/StorageRepository | Lengkap dengan soft delete dan validasi form | mobile/tests/tasks.test.ts baris 102..213 | - | - | Pertahankan | IMPLEMENTED |
 | TSK-02 | Prioritas rendah/sedang/tinggi; status belum/selesai | 6.3 | S-04/S-05 | createTask/updateTask/toggleTaskDone | commit | Diimplementasikan dan ditampilkan sebagai tag | tasks.test.ts baris 156, 192 | - | - | Pertahankan | IMPLEMENTED |
 | TSK-03 | Overdue dihitung, bukan status tersimpan | 6.3 | S-03/S-04/S-01 | isOverdue; groupTasksForList | - | Section Terlambat/Mendatang/Selesai dihitung dari dueAt + status | tasks.test.ts baris 230 | - | - | Pertahankan | IMPLEMENTED |
-| TSK-04 | Daftar dapat difilter berdasarkan pelajaran dan status | 6.3 | S-03 /tasks | groupTasksForList | commit | Filter status Semua/Aktif/Selesai ada; filter pelajaran native belum ada (web ada) | tasks.test.ts baris 230 (status saja) | Filter pelajaran native | - | Tambahkan filter pelajaran di M2 | PARTIALLY IMPLEMENTED |
+| TSK-04 | Daftar dapat difilter berdasarkan pelajaran dan status | 6.3 | S-03 /tasks | groupTasksForList(..., subjectFilter); taskSubjectFilterOptions; isTaskSubjectFilterAvailable; findTaskSubjectFilterOption; resolveTaskSubjectFilter | commit (state tampilan, tanpa operasi) | Filter status Semua/Aktif/Selesai (ChoiceChip) + filter pelajaran type-safe (all/none/subject ID) via BottomSheet; draft vs applied; pelajaran arsip bertanda Arsip yang masih direferensikan tugas historis; reset draft di sheet; reset subject tidak mengubah status; empty state filter dengan Ubah/Atur ulang filter; reset saat akun berubah; filter direset bila pilihan tidak tersedia | mobile/tests/taskFilter.test.ts (26), m2b-task-filter E2E main/responsive | - | - | Selesai Phase 6B M2-B | IMPLEMENTED |
 | TSK-05 | Tandai selesai dan buka kembali; pengingat dibatalkan saat selesai/dihapus | 6.3 | S-03/S-04/S-05 | toggleTaskDone/deleteTask | commit | Tandai selesai/buka kembali berfungsi; belum ada notifikasi untuk dibatalkan | tasks.test.ts baris 192, 213 | Pembatalan notifikasi nyata | Phase 7C | Implementasi saat 7C | PARTIALLY IMPLEMENTED |
 | TSK-06 | Ubah tenggat/pengingat menjadwalkan ulang notifikasi tanpa sisa lama | 6.3 | S-05 | updateTask | commit | Preferensi reminder disimpan; penjadwalan belum ada | reminders.test.ts | Notifikasi lokal dan idempotensi | Phase 7C | Implementasi 7C | DEFERRED TO PHASE 7 |
 | TSK-07 | Tenggat lewat disimpan sebagai tugas terlambat tanpa pengingat masa lalu | 6.3 | S-05/S-03 | validateTaskDraft; isOverdue | commit | Tanggal lampau diizinkan; status terlambat dihitung; tidak ada notifikasi | tasks.test.ts baris 126/230 | - | - | Pertahankan | IMPLEMENTED |
@@ -124,5 +125,6 @@
 - `DEVELOPMENT ONLY` pada auth bukan berarti fitur hilang: UI dan kontrak (`AuthAdapter`) sudah lengkap dan diuji pada MuMuPlayer, tetapi backend Firebase production memang dijadwalkan Phase 7A dan tidak boleh diklaim tersedia.
 - `DEFERRED TO PHASE 7` mengikuti pembagian roadmap yang disetujui: 7A = SQLite Persistence & Firebase Authentication, 7B = Firestore Synchronization & Security Rules, 7C = Android Notifications.
 - Update 27 Desember 2026 (M2-A): S-23 profile setup, preferensi tema device-scoped, dan pemilih studentType sudah diimplementasikan dan diuji; lihat `PHASE6B_M2_REPORT.md`. Sisa kandidat Phase 6B M2: filter pelajaran pada Tugas (M2-B) serta pending ops/logout warning/storage issue (M2-C).
+- Update 27 Desember 2026 (M2-B): TSK-04 filter pelajaran pada daftar Tugas native SELESAI (stable subject ID, draft/applied, pelajaran arsip historis, reset, empty state filter, isolasi akun); lihat `PHASE6B_M2_REPORT.md`. Sisa kandidat Phase 6B M2: pending ops/logout warning/storage issue (M2-C).
 - Manual device sub-case edit transaksi lintas bulan tetap NOT VERIFIED sampai ada E2E/manual test di MuMuPlayer, meskipun unit test shared core sudah lulus.
 - Tidak ada requirement MVP yang dinyatakan selesai hanya karena layar tersedia: setiap status di atas merujuk file kode dan/atau test konkret.

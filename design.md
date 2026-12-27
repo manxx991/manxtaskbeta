@@ -346,6 +346,12 @@ Catatan implementasi native (24 Desember 2026, masukan pengguna): pada Beranda, 
 - Empty state: Belum ada tugas. Aksi: Tambah tugas.
 - Filter tanpa hasil: Tidak ada tugas yang sesuai. Aksi: Atur ulang filter.
 
+Catatan M2-B (27 Desember 2026): Daftar Tugas native mempertahankan filter status `Semua/Aktif/Selesai` (ChoiceChip) dan menambahkan filter pelajaran lewat `BottomSheet` "Filter tugas". Isi sheet: `Semua <pelajaran>`, `Tanpa <pelajaran>`, seluruh pelajaran aktif milik akun (terurut nama, dengan jumlah tugas), pelajaran arsip yang masih direferensikan tugas historis (tag `Arsip`, terurut setelah yang aktif), tombol `Reset filter` dan `Terapkan filter` yang tetap di bawah daftar yang dapat di-scroll. Pilihan di sheet adalah draft; baru berlaku setelah `Terapkan filter`, dan menutup sheet (ikon tutup atau tombol Back Android) tidak mengubah filter yang aktif. `Reset filter` hanya mengubah draft ke Semua pelajaran. Istilah mengikuti `subjectTerms`: mahasiswa memakai `mata kuliah`, siswa memakai `mata pelajaran`.
+
+Filter pelajaran yang diterapkan tampil pada tombol filter (`Filter <pelajaran>` saat tidak aktif, `Tanpa <pelajaran>`, atau `<Mata kuliah>: <nama>` saat aktif), tombol hapus filter 48 dp di sebelahnya, dan baris `Filter aktif` + deskripsi filter (menambahkan `(arsip)` untuk pelajaran arsip). Menghapus filter pelajaran tidak mengubah filter status; reset seluruh filter hanya lewat aksi `Atur ulang filter` pada empty state. Bila pelajaran yang difilter sudah tidak tersedia secara sah (dihapus atau arsip tanpa tugas historis), filter pelajaran direset ke Semua pelajaran dan pengguna diberi tahu lewat snackbar.
+
+Empty state dibedakan: `Belum ada tugas` (tekanan utama `Tambah tugas`), `Tidak ada tugas yang sesuai` dengan deskripsi filter aktif dan aksi `Ubah filter` (membuka sheet) serta `Atur ulang filter` (kembali ke semua status dan semua pelajaran), dan pesan `Belum ada <pelajaran> aktif` di dalam sheet filter. Filter adalah state tampilan per akun: tidak disimpan ke database/cloud, tidak membuat operasi sinkronisasi, dan direset saat akun berganti.
+
 ### 10.4 Tambah atau edit tugas
 
 Formulir penuh dengan urutan: judul, pelajaran, tenggat, prioritas, pengingat, catatan, lalu Simpan tugas.

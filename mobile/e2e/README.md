@@ -103,6 +103,7 @@ mobile/e2e/
   adb/
     device.mjs       # resolve adb/perangkat, shell, screenshot, dump, logcat, font/density, launcher params
     deviceLock.mjs   # exclusive per-device lock (atomic, stale-safe, dilepas di finally)
+    inputPolicy.mjs  # kebijakan retry input injection (hanya swipe pada ETIMEDOUT)
     selectors.mjs    # parser XML uiautomator + selector + helper string/urutan/bounds
     actions.mjs      # waitFor, scroll, tapSelector, typeText, clearText, hideKeyboard, bringIntoView,
                       #   collectScroll, scrollToTop, snapshotHasOrdered
@@ -117,16 +118,19 @@ mobile/e2e/
     auth.mjs         # M5: login/register/forgot/session guard/logout/account isolation/light/font scaling/450 dp/tab label
     regression.mjs   # M5: targeted navigation/task/schedule/finance regression setelah login development
     m2a-profile.mjs  # Phase 6B M2-A: profile setup S-23 + device theme preference (setup/responsive)
+    m2b-task-filter.mjs  # Phase 6B M2-B: task subject filter (main/responsive)
   tests/
     deviceLock.test.mjs  # 7 targeted tests untuk exclusive per-device lock
+    inputPolicy.test.mjs # 7 targeted tests untuk kebijakan retry input injection
   README.md
 ```
 
 ## Exclusive per-device lock
 
-Setiap flow (`smoke`, `m4c-chart`, `a11y-chart`, `auth`, `regression`) memanggil
-`acquireDeviceLock(device.serial, { flow, command })` dari `adb/deviceLock.mjs` tepat setelah
-`createDevice()` me-resolve ADB target, lalu melepasnya di blok `finally`.
+Setiap flow (`smoke`, `m4c-chart`, `a11y-chart`, `auth`, `regression`, `m2a-profile`,
+`m2b-task-filter`) memanggil `acquireDeviceLock(device.serial, { flow, command })` dari
+`adb/deviceLock.mjs` tepat setelah `createDevice()` me-resolve ADB target, lalu melepasnya di
+blok `finally`.
 
 Mekanisme:
 - Lock file per resolved serial: `<repo>/.scratch/adb-qa/locks/<serial-aman>-<sha256(serial) 10 hex>.lock`
@@ -312,6 +316,8 @@ berjalan setelah fixture dimuat, lalu memeriksa laporan bulan berjalan.
   `/c/Program Files/nodejs/node.exe` bila perlu.
 - Runner tidak membaca pesan/kontak/galeri. Logcat dibatasi `--pid` proses Expo Go.
   Reset state hanya `am force-stop host.exp.exponent` (aplikasi memakai memory adapter).
+- Input injection (`input tap/swipe/keyevent`) memakai timeout 20 detik. Hanya `input swipe` yang di-retry otomatis (maksimal 3 percobaan total, jeda 1 detik) bila `ETIMEDOUT` (`adb/inputPolicy.mjs`) karena efek scroll toleran; `tap`/`keyevent` tidak di-retry agar tidak terjadi double tap, double submit, atau navigasi ganda, dan `input text` tidak melalui `runInput`. Targeted tests: `node --test mobile/e2e/tests/inputPolicy.test.mjs` (7 tests).
+- Bila MuMuPlayer tampak `offline` atau semua `input` menggantung, periksa `adb shell dumpsys input | grep DispatchFrozen`. Saat `DispatchFrozen: true`, restart guest lewat `MuMuManager.exe control --vmindex 0 shutdown` lalu `MuMuManager.exe control --vmindex 0 launch` (lokasi: `D:\Program Files\Netease\MuMuPlayerGlobal-12.0\nx_main`). Restart guest juga memulihkan Expo Go yang menampilkan layar hitam. Setelah pulih, verifikasi `font_scale 1.0` dan `wm density` physical 320 tanpa override sebelum menjalankan flow.
 - Runner tidak menyimpan pairing code di file, log, maupun dokumentasi.
 - Evidence emulator ada di `.scratch/adb-qa/runs/emulator/<runId>/`; evidence physical
   historical ada di `.scratch/adb-qa/runs/physical/<runId>/` (run baru) dan folder flat
@@ -329,6 +335,8 @@ node mobile/e2e/flows/auth.mjs --part=branding --serial=127.0.0.1:16384
 node mobile/e2e/flows/regression.mjs --serial=127.0.0.1:16384
 node mobile/e2e/flows/m2a-profile.mjs --part=setup --serial=127.0.0.1:16384
 node mobile/e2e/flows/m2a-profile.mjs --part=responsive --serial=127.0.0.1:16384
+node mobile/e2e/flows/m2b-task-filter.mjs --part=main --serial=127.0.0.1:16384
+node mobile/e2e/flows/m2b-task-filter.mjs --part=responsive --serial=127.0.0.1:16384
 # atau: ANDROID_SERIAL=127.0.0.1:16384 node mobile/e2e/flows/smoke.mjs
 ```
 
@@ -361,6 +369,12 @@ Targeted regression (`regression.mjs`) setelah login development mencakup:
 - Pengaturan (identitas akun, tema, tombol Keluar, kartu branding ManxTask + logo mark),
 - tombol Kembali dari Pengaturan,
 - 0 node overflow horizontal dan 0 runtime error logcat.
+
+Phase 6B M2-B (`m2b-task-filter.mjs`):
+- Fixture development `Muat fixture tugas M2B (dev)` di `/settings` (`testID="load-task-fixture-button"`, hanya ketika `isDevelopmentMemory`): 20 mata kuliah aktif + 1 arsip bertugas historis, tugas tanpa pelajaran, aktif, selesai, terlambat, nama panjang. Fixture menolak menimpa akun yang sudah memiliki tugas/pelajaran.
+- `--part=main`: buka sheet filter, cek semua/tanpa/20 aktif/arsip bertanda `Arsip`/nama panjang, draft selection (FILTER-03), batal tanpa apply (FILTER-03b), Reset filter di dalam sheet hanya mengubah draft (FILTER-03c), apply subject filter (FILTER-04/04b), kombinasi status + subject (FILTER-05a/b), clear subject tanpa mengubah status (FILTER-06), filter tanpa subject (FILTER-07), filter arsip historis (FILTER-08/08b), rename subject dengan ID tetap (FILTER-09), edit tugas pindah subject (FILTER-10a/b/c, termasuk empty state dengan `Ubah filter` dan `Atur ulang filter`), completion dengan filter aktif (FILTER-11a/b), tombol Back Android menutup sheet tanpa apply (FILTER-12), light mode pada daftar dan sheet (FILTER-13a/b), logout/account switching isolation (FILTER-14a..e), dan 0 runtime error logcat.
+- `--part=responsive`: font scale 100/130/160/200% dan 450 dp untuk daftar Tugas dan sheet filter (opsi all/none/Matematika/nama panjang/arsip ditemukan lewat scroll sheet, tombol Reset/Terapkan tersedia, 0 node overflow), lalu restore environment (`ENV-RESTORE-M2B`).
+- Catatan scroll: flow memakai `scrollSheet`/`scrollSheetToTop` di area daftar sheet (bukan swipe layar penuh) agar tetap bekerja saat footer sheet menumpuk pada font 160%/200%; `tapTaskTitle` menggeser daftar tugas bila judul baru terlihat sebagian di tepi bawah viewport; `openFilterSheet`/`closeFilterSheet` menunggu transisi sheet dan mencoba ulang membuka sheet hingga 3 kali agar tidak flaky.
 
 Phase 6B M2-A (`m2a-profile.mjs`):
 - `--part=setup`: deep link `/profileSetup` tanpa sesi diarahkan ke login; akun development lengkap langsung ke Beranda (tanpa onboarding); settings menampilkan nama + tipe profil + tombol Edit profil; prefill edit; validasi nama kosong; save failure mempertahankan draft; retry berhasil; perubahan nama/tipe tercermin di Beranda, settings, dan istilah `Mata pelajaran`; tema Terang/Gelap/Ikuti sistem; tema tidak reset saat navigasi, logout, login, dan ganti akun; register tanpa nama diarahkan ke `/profileSetup`; akun baru dengan/tanpa save failure berfungsi.

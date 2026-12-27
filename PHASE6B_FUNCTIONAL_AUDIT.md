@@ -8,6 +8,7 @@
 - Official logo: `D:\ManxTask\logo\ManxTask.png`
 - Status: **Checkpoint M1 selesai** - audit source dan dokumen, tanpa perubahan production application source.
 - Update 27 Desember 2026 (M2-A): gap S-23 profile setup, preferensi tema device-scoped, dan pemilih terminology siswa/mahasiswa sudah ditutup di branch yang sama; lihat `PHASE6B_M2_REPORT.md` dan `PHASE6B_REQUIREMENT_TRACEABILITY.md` (status terbaru). M2-B/M2-C belum dikerjakan.
+- Update 27 Desember 2026 (M2-B): gap filter pelajaran native (`TSK-04`) sudah ditutup di branch yang sama dengan filter pelajaran pada daftar Tugas (BottomSheet, stable subject ID, pelajaran arsip historis, empty state filter, isolasi akun); lihat `PHASE6B_M2_REPORT.md` dan `PHASE6B_REQUIREMENT_TRACEABILITY.md` (status terbaru). M2-C belum dikerjakan.
 
 ## 1.
 Ruang lingkup dan metode audit
