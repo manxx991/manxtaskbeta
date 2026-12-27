@@ -1,0 +1,207 @@
+# PHASE6B_IMPLEMENTATION_PLAN.md
+
+- Proyek: `D:\ManxTask`
+- Tanggal: 27 Desember 2026
+- Branch: `phase-6b/native-feature-integration`
+- Baseline: `338cbe09d1e99d3814dd48db2fd283b1634bd08b` (tag `phase-6a-complete`)
+- Status: rencana awal Phase 6B berdasarkan hasil M1 Functional Gap Audit.
+Implementasi M2 menunggu architectural review.
+
+## 1.
+Roadmap correction (mengikuti keputusan yang disetujui)
+
+Pembagian fase yang berlaku:
+- **Phase 6B**: Native Feature Integration & Backend Readiness.
+  Fokus pada gap fitur native, integrasi lintas fitur, integritas fungsional, dan kesiapan backend.
+Tidak mengimplementasikan backend production.
+- **Phase 7A**: SQLite Persistence & Firebase Authentication.
+- **Phase 7B**: Firestore Synchronization & Security Rules.
+- **Phase 7C**: Android Notifications.
+- **Phase 8**: Android QA & APK Release.
+
+Dokumen yang sebelumnya memasukkan production authentication, SQLite, dan Firestore sekaligus ke "Phase 6B" sudah dikoreksi mengikuti pembagian di atas.
+Tidak menggabungkan fase tersebut tanpa architectural approval.
+
+## 2.
+Prinsip yang dijaga
+
+- React Native + Expo SDK 58 + TypeScript strict + Expo Router + React Context/Hooks + StyleSheet + shared design tokens.
+- Shared domain core (`src/core/`), application ports (`src/application/`), CommitQueue, session generation, ownership isolation, existing auth guards, existing branding assets.
+- Tidak menambah framework/dependency tanpa kebutuhan yang terbukti; tidak melakukan redesign besar; tidak menduplikasi business logic.
+- Tidak menjalankan `npm audit fix --force`, tidak downgrade Expo, tidak downgrade `react-native-svg` breaking, tidak melemahkan SVG guard atau production auth guard.
+- Phase 6A bukan production-ready release; production authentication tetap Phase 7A.
+
+## 3.
+Milestone
+
+### M1 - Functional Gap Audit (SELESAI pada checkpoint ini)
+Tujuan: menemukan gap aktual dari source, dokumen, dan evidence yang ada.
+
+Deliverable:
+- `PHASE6B_FUNCTIONAL_AUDIT.md`
+- `PHASE6B_REQUIREMENT_TRACEABILITY.md`
+- `PHASE6B_IMPLEMENTATION_PLAN.md`
+- `PHASE6B_CHECKPOINT.md`
+
+Hasil utama:
+- 81 requirement diaudit: 45 IMPLEMENTED, 17 PARTIALLY IMPLEMENTED, 2 DEVELOPMENT ONLY, 2 NOT IMPLEMENTED, 14 DEFERRED TO PHASE 7, 1 DEFERRED TO PHASE 8.
+- Gap native yang layak dikerjakan di 6B: S-23 profile setup, persistensi preferensi tema, filter pelajaran pada Tugas, dialog logout dengan pending ops, penanganan storage corrupt/persisted=false native, ringkasan pending read-only.
+- Gap deferred: S-25/notifikasi (7C), S-26/sync UI (7B), backend rules/validation (7B).
+- Kontrak backend: cukup untuk 7A, perlu ekstensi untuk 7B.
+
+Acceptance criteria M1:
+- Traceability matrix lengkap dengan 11 kolom yang diminta dan klasifikasi per requirement.
+- Audit mencakup semua area pada instruksi (auth/profile, tasks, schedule/subjects, finance, settings/system states, cross-feature, backend readiness).
+- Tidak ada perubahan production source.
+- Git checkpoint: tag `phase-6a-complete` dan branch `phase-6b/native-feature-integration`.
+
+Estimasi effort: selesai pada checkpoint ini (audit).
+
+### M2 - Remaining Native Features
+Tujuan: menutup gap fungsional native yang jelas dan berujung pada PRD, tanpa menyentuh backend.
+
+Kandidat scope (masing-masing butuh architectural review sebelum implementasi):
+1.
+**S-23 Profil awal** (`/profileSetup` native):
+   - Form nama panggilan (wajib, trim) + pilihan Siswa/Mahasiswa dengan penjelasan istilah.
+- Memakai `saveProfile` di `src/core/commands/profileCommands.ts`.
+- Entry point dari `/settings`; menampilkan identitas aktif.
+- Acceptance: nama kosong ditolak; pilihan siswa mengubah istilah `Mata pelajaran/Guru`, mahasiswa `Mata kuliah/Dosen`; perubahan tersimpan pada repository dan tercermin di `/settings`, `/subjects`, `/subjectForm`; ownership guard tetap berlaku.
+- Test: unit test `mobile/tests/profile.test.ts` (baru) + targeted E2E `regression.mjs`/flow baru.
+- Estimasi: 0,5-1 hari kerja.
+2.
+**Persistensi preferensi tema**:
+   - `ThemeProvider` membaca `state.settings.themePreference` dan menulis perubahan lewat commit ke `AppState.settings` (reuse `DeviceSettings`), atau rancangan provider yang disetujui.
+- Tidak membuat status theme tersinkron palsu.
+- Acceptance: pilihan Terang/Gelap/Ikuti sistem tersimpan, dibaca ulang setelah reload state/repository, dan mode light/dark tetap berfungsi.
+- Test: unit test + E2E `AUTH-15`.
+- Estimasi: 0,5 hari kerja.
+3.
+**Filter tugas berdasarkan pelajaran** (`TSK-04`):
+   - Mengikuti pola web `TasksScreen`: filter status + pelajaran (subject aktif), reset filter, empty `no-match` yang jelas.
+- Acceptance: memilih pelajaran hanya menampilkan tugas pelajaran tersebut; arsip tidak muncul untuk filter baru tetapi referensi historis tetap terbaca.
+- Test: unit test `taskState` + E2E regression.
+- Estimasi: 0,5 hari kerja.
+4.
+**Pending ops read-only + logout warning** (`AUTH-07`, `FIN-09`, persiapan `S-26`):
+   - Menampilkan jumlah operasi pending akun aktif di `/settings` dengan bahasa jujur "Tersimpan lokal, belum dikirim".
+Tidak ada klaim tersinkron.
+- Dialog logout menyebut jumlah pending dan meminta konfirmasi (OQ-07 policy tetap belum final; default hanya peringatan informatif).
+- Test: unit test `pendingCount`/store + E2E.
+- Estimasi: 0,5 hari kerja.
+5.
+**Native storage issue state** (persiapan Phase 7A):
+   - Menangani `LoadResult.corrupt`, `LoadResult.persisted=false`, `message`, `raw` dari `StorageRepository`; tampilkan panel "Data tersimpan tidak dapat dibaca" + aksi backup/kosongkan setelah konfirmasi (port perilaku web `storageIssue`).
+- Tidak menimpa data rusak sebelum user mengonfirmasi.
+- Estimasi: 0,5-1 hari kerja.
+
+Di luar M2 (jangan dikerjakan di 6B):
+- S-25 reminder management dan notifikasi Android (Phase 7C).
+- S-26 sync screen penuh, sync worker, Firestore (Phase 7B).
+- Firebase Auth production, Google Sign-In, email reset nyata, SQLite (Phase 7A).
+- Aset branding Android final, APK, iOS (Phase 8).
+
+Acceptance criteria M2:
+- Semua item yang dipilih lulus unit tests dan targeted E2E di MuMuPlayer (explicit serial, lock, run-scoped evidence, 0 runtime error).
+- Tidak ada functional placeholder yang tidak terdokumentasi.
+- Existing test suite tetap 69/69 web, 127/127+ native, 15/15 auth emulator, 0 pelanggaran boundary/SVG.
+
+Estimasi total M2: 2-3 hari kerja.
+
+### M3 - Cross-Feature Integration
+Tujuan: memverifikasi seluruh relasi data yang sudah ada tetap konsisten setelah M2 dan menambah bukti device untuk relasi yang belum diuji E2E.
+
+Scope:
+- Verifikasi Beranda <-> Tugas <-> Jadwal <-> Keuangan <-> Pengaturan setelah S-23/theme/filter/pending.
+- Tambah test/assertion untuk: task update tercermin di Beranda; subject rename di task/schedule; archived subject tidak tersedia untuk entri baru; schedule update di Beranda; transaction update di wallet/budget/report; transfer exclusion; category rename di laporan historis; account switching dan logout scoping.
+- Tambah targeted E2E baru bila memungkinkan untuk subject rename atau minimal perluas `regression.mjs` dengan penandaan yang stabil.
+Tidak membuat perhitungan saldo/laporan baru di UI.
+
+Deliverable:
+- Update `PHASE6B_FUNCTIONAL_AUDIT.md`/traceability dengan bukti E2E baru.
+- Targeted E2E report dengan explicit serial dan per-device lock.
+
+Acceptance criteria:
+- Semua relasi pada bagian 7 instruksi terverifikasi oleh unit test atau E2E; tidak ada FAIL; 0 runtime error.
+- Ownership isolation dan financial integrity tetap lulus.
+
+Estimasi: 0,5-1 hari kerja.
+
+### M4 - Functional Integrity & Regression
+Tujuan: menjalankan regression lengkap setelah perubahan M2/M3.
+
+Scope dan test strategy:
+- Web: `npm test` (69/69), `npx tsc -b`, `npm run build`, boundary check, SVG security guard, `npm run test:auth:emulator` (15/15).
+- Mobile: `npx tsc --noEmit`, 10+ mobile test files, Expo Doctor 20/20, `npx expo install --check`, Android export, `npm run test:charts`, node smoke harness 14/14.
+- MuMuPlayer: `auth --part=core`, `auth --part=branding`, `regression`, `smoke`, `m4c-chart --suite=fixture`, native smoke harness 14/14; semua dengan explicit serial + exclusive lock.
+- Manual/automated khusus: edit transaksi lintas bulan (M4C QA-13) minimal satu E2E atau manual terverifikasi.
+- Verifikasi aset logo dan bundle tetap identik.
+
+Acceptance criteria:
+- 0 FAIL, 0 runtime error pada seluruh suite final.
+Visual NV yang tersisa harus diinspeksi terpisah.
+- Tidak ada regresi pada CommitQueue, ownership, financial integrity.
+- Report final dengan gitHead bersih (dirty=false) dan evidence lengkap.
+
+Estimasi: 0,5-1 hari kerja.
+
+### M5 - Backend Readiness & Phase 7A Handoff
+Tujuan: menyiapkan spesifikasi integrasi Phase 7A tanpa mengimplementasikan backend production.
+
+Deliverable:
+- Spesifikasi SQLite `StorageRepository` (schema/tabel atau dokumen JSON, transaksi atomik, backup/corrupt recovery, migrasi `migrateState`).
+- Spesifikasi adapter Firebase Auth native (pemetaan `AuthAdapter`, error mapping, sesi, email verification/Google decision).
+- Spesifikasi ekstensi `SyncOperation`/`SyncTransport` untuk Phase 7B, termasuk daftar keputusan yang belum diambil (OQ-12).
+- Daftar risiko dan rencana mitigasi final (duplicate write, partial commit, lost update, account race, stale session, corrupt storage, offline replay, financial integrity, migration, sync conflict).
+- Update dokumen roadmap/handoff.
+- Tidak menginstal `expo-sqlite`/Firebase native dependency pada checkpoint audit; implementasi setelah approval.
+
+Acceptance criteria:
+- Kontrak dan keputusan arsitektur tercatat; semua risiko punya status dan mitigasi.
+- Tidak ada perubahan production backend/source yang tidak disetujui.
+- Phase 6B exit criteria terpenuhi.
+
+Estimasi: 0,5-1 hari kerja.
+
+## 4.
+Ringkasan estimasi effort
+
+| Milestone | Estimasi |
+| --- | --- |
+| M1 Functional Gap Audit | selesai |
+| M2 Remaining Native Features | 2-3 hari kerja |
+| M3 Cross-Feature Integration | 0,5-1 hari kerja |
+| M4 Functional Integrity & Regression | 0,5-1 hari kerja |
+| M5 Backend Readiness & Phase 7A Handoff | 0,5-1 hari kerja |
+| **Total tersisa** | **3,5-6 hari kerja** (estimasi, belum termasuk review/approval) |
+
+## 5.
+Keputusan arsitektur yang diperlukan sebelum M2
+
+1.
+Sumber preferensi tema: `AppState.settings.themePreference` (rekomendasi) vs preferensi lokal perangkat; bagaimana urutan `ThemeProvider` dan `NativeStoreProvider`.
+2.
+Isi layar S-23: nama panggilan + studentType, apa ada keterangan istilah; apakah default tetap `mahasiswa`.
+3.
+Filter pelajaran tugas: sheet filter (paritas web) atau chips; apakah mencakup pelajaran arsip.
+4.
+Pending ops di settings: tampilkan jumlah saja atau daftar ringkas; apakah logout memblokir atau hanya memberi peringatan (OQ-07).
+5.
+Penanganan storage corrupt: perilaku backup/kosongkan dan apakah memakai `moveCorruptAside`/`backupText`/`corruptRaw` directly.
+6.
+Perluasan `AuthAdapter` untuk verifikasi email/Google dan `SyncTransport` untuk pull/ack (diputuskan sebelum 7A/7B).
+7.
+Kebijakan konflik `OQ-12` tetap menjadi keputusan pemilik produk sebelum Phase 7B; jangan diasumsikan.
+
+## 6.
+Proposed Phase 6B exit criteria
+
+- Seluruh requirement Phase 6B (M1-M5) terpenuhi dan `PHASE6B_*` docs diperbarui dengan evidence final.
+- Tidak ada functional placeholder yang tidak terdokumentasi (S-25/S-26/S-27 yang memang deferred ditandai jelas).
+- Cross-feature consistency terverifikasi (unit + E2E).
+- Ownership isolation dan financial integrity terjaga; tidak ada FAIL pada test terkait.
+- Existing regression suite tetap lulus: web 69/69, mobile 127/127+, Auth Emulator 15/15, Expo Doctor 20/20, boundary 0 siklus, SVG guard 0 pelanggaran, lock tests lulus.
+- MuMuPlayer targeted E2E lulus dengan explicit serial, per-device lock, run-scoped evidence, 0 runtime error.
+- Backend readiness plan tersedia untuk Phase 7A/7B, termasuk risiko dan keputusan yang belum diputuskan.
+- Production-only requirements tetap terpisah di Phase 7A/7B/7C/8.
+- Working tree bersih, `git diff --check` PASS, tidak ada raw evidence/credential yang di-commit, tidak ada tag `phase-6b-complete` tanpa approval.

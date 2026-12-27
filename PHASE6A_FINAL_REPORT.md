@@ -20,7 +20,7 @@
 | M4C | Budget & Financial Analytics (M4C.1/M4C.2/M4C.3) | **GO untuk development milestone (conditional)** - emulator-verified; physical APK validation tetap release gate | `PHASE6A_M4C_REPORT.md`, `PHASE6A_M4C_REFINEMENT_REPORT.md`, `PHASE6A_M4C_RENDERING_FIX_REPORT.md`, `PHASE6A_M4C_ACCESSIBILITY_REPORT.md` |
 | M5 | Authentication UI, Branding & Final Native QA | **GO untuk development milestone (conditional)** - emulator-verified | `PHASE6A_M5_REPORT.md`, `BRAND_GUIDELINES.md`, `MUMUPLAYER_QA_INTEGRATION_REPORT.md` |
 
-Phase 6A **feature-complete pada mode development in-memory** (Expo Go). **Belum production-ready**: production auth/storage/sync dan physical APK validation belum selesai. Phase 6B/7 belum dimulai.
+Phase 6A **feature-complete pada mode development in-memory** (Expo Go). **Belum production-ready**: production auth/storage/sync dan physical APK validation belum selesai. Phase 6B (Native Feature Integration & Backend Readiness) dimulai setelah Phase 6A disetujui; Phase 7A/7B/7C/8 belum dimulai.
 
 ## 2. Perhitungan final (tanpa penggandaan rerun)
 
@@ -110,7 +110,7 @@ Urutan commit logis:
 Commit hash final HEAD dapat dilihat dari `git log -1 --oneline`.
 
 ## 7. Known limitations & remaining work
-- Firebase Authentication production, Google Sign-In, verifikasi email, email reset nyata: belum diimplementasikan (Phase 6B/7). `google: 'unavailable'`.
+- Firebase Authentication production, Google Sign-In, verifikasi email, email reset nyata: belum diimplementasikan (Phase 7A). `google: 'unavailable'`.
 - SQLite/AsyncStorage persistence belum ada; semua data in-memory dan hilang saat aplikasi ditutup.
 - Firestore sync belum ada; `/sync` dan `/reminders` (S-25/S-26) belum dibuat.
 - `/profileSetup` (S-23) belum dibuat; edit profil belum tersedia.
@@ -124,7 +124,7 @@ Commit hash final HEAD dapat dilihat dari `git log -1 --oneline`.
 **GO untuk development milestone Phase 6A** (M1-M5 selesai pada mode development in-memory, automated regression 0 FAIL, emulator MuMuPlayer 0 FAIL, 0 runtime error), **dengan syarat**:
 - architectural review/approval pengguna,
 - physical APK validation sebelum release,
-- Phase 6B/7 untuk authentication/storage/sync produksi dan aset branding final.
+- Phase 6B untuk Native Feature Integration & Backend Readiness; Phase 7A untuk SQLite Persistence & Firebase Authentication; Phase 7B untuk Firestore Synchronization & Security Rules; Phase 7C untuk Android Notifications; Phase 8 untuk Android QA & APK Release.
 
 **Bukan production-ready** dan **M5 bukan production authentication**. Belum ada tag `phase-6a-complete` dan belum ada push/deployment.
 
@@ -195,12 +195,17 @@ Semua screenshot berasal dari report yang tersedia; tidak ada screenshot baru ya
 - Production bundle reachability: 113 source `react-native-svg`; 0 `react-native-svg/css`; 0 `css-select`/`css-what`/`domutils`/`css-tree`/`minimatch`; 0 `react-dom`/`react-native-web`.
 - Tidak ada perubahan dependency/lockfile pada M5.
 
-### 9.9 Backlog per fase
-- **Phase 6B (auth/storage/sync/profile produksi)**: Firebase Authentication production, Google Sign-In sesuai scope PRD, verifikasi email, email reset nyata, profile setup (S-23), SQLite persistence, Firestore synchronization, Firestore Security Rules, sync status UI (S-26).
-- **Phase 7**: reminder management (S-25) dan Android notifications.
-- **Phase 6B/8 (QA lanjutan)**: physical keyboard avoidance, TalkBack, edit transaksi lintas bulan regression (M4C QA-13 tetap NOT VERIFIED), lint.
-- **Phase 8 (release)**: standalone APK build, physical APK validation, final Android branding assets (app icon 1024, adaptive icon foreground/background, monochrome, splash, notification icon, favicon), iOS validation bila masuk scope.
+### 9.9 Backlog per fase (roadmap final)
+- **Phase 6B (Native Feature Integration & Backend Readiness)**: gap audit, remaining native features (profile setup S-23, theme preference persistence, task subject filter, pending/logout readiness, corrupt-storage state), cross-feature integration, functional integrity & regression, backend readiness & Phase 7A handoff. Production backend TIDAK diimplementasikan di 6B.
+- **Phase 7A (SQLite Persistence & Firebase Authentication)**: SQLite persistence, Firebase Authentication production, Google Sign-In sesuai scope PRD, verifikasi email, email reset nyata.
+- **Phase 7B (Firestore Synchronization & Security Rules)**: Firestore synchronization, Firestore Security Rules, sync status UI (S-26), conflict resolution sesuai OQ-12.
+- **Phase 7C (Android Notifications)**: reminder management (S-25), Android notifications, izin notifikasi, penjadwalan ulang.
+- **Phase 8 (Android QA & APK Release)**: standalone APK build, physical APK validation, final Android branding assets (app icon 1024, adaptive icon foreground/background, monochrome, splash, notification icon, favicon), physical keyboard avoidance, TalkBack, lint, iOS validation bila masuk scope.
+- **QA manual yang tetap terbuka**: edit transaksi lintas bulan (M4C QA-13) tetap NOT VERIFIED manual pada Phase 6A; dijadwalkan pada Phase 6B M4/Phase 7A.
+- **OUT OF SCOPE MVP**: integrasi bank/e-wallet, LMS, pembayaran, dsb (lihat PRD non-goals).
 - Tidak ada penambahan scope MVP.
 
 ### 9.10 Final recommendation
 **Phase 6A: GO untuk development milestone** (M5 GO; seluruh development gate otomatis PASS, tidak ada FAIL, 0 runtime error). Belum production-ready; production auth/storage/sync, final branding assets, dan physical APK validation tetap pekerjaan berikutnya. Tidak membuat tag `phase-6a-complete` sebelum architectural approval terakhir; tidak memulai Phase 6B; tidak push/deployment.
+
+Update 27 Desember 2026: Phase 6A disetujui GO; tag `phase-6a-complete` dibuat pada `338cbe09d1e99d3814dd48db2fd283b1634bd08b`; Phase 6B dimulai pada branch `phase-6b/native-feature-integration` (Checkpoint M1: `PHASE6B_CHECKPOINT.md`).

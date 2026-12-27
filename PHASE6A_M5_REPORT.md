@@ -282,7 +282,7 @@ Semua dijalankan pada source final M5:
 
 ## 13. Known limitations & pekerjaan tersisa
 
-- **Production authentication belum tersedia**: Firebase Authentication production, Google Sign-In, verifikasi email, dan reset email nyata belum diimplementasikan/diuji (Phase 6B/7).
+- **Production authentication belum tersedia**: Firebase Authentication production, Google Sign-In, verifikasi email, dan reset email nyata belum diimplementasikan/diuji (Phase 7A/7B).
 - `MemoryAuth` hanya menyimpan akun di memori proses Expo Go; semua akun hilang saat aplikasi ditutup/force-stop. Tidak ada persistence SQLite/AsyncStorage.
 - Tidak ada update profil (nama/ganti password) pada layar ini; `/profileSetup` (S-23) belum dibuat. Identitas berasal dari `auth.currentUser()` dan baris `users` lokal.
 - `/reminders` (S-25) dan `/sync` (S-26) belum dibuat; sinkronisasi cloud belum tersedia.
@@ -295,7 +295,7 @@ Semua dijalankan pada source final M5:
 
 ## 14. Rekomendasi
 
-M5 development authentication UI + branding + guard **selesai dan lulus seluruh automated test pada MuMuPlayer** (auth E2E 38 PASS, targeted regression 13 PASS, smoke 10 PASS + 3 visual NV, M4C fixture 24 PASS + 3 visual NV, 0 runtime error), tetapi Phase 6A belum boleh disebut production-ready. Rekomendasi: **M5 GO untuk development milestone (conditional)**, lanjut ke finalisasi Phase 6A/architectural review, dengan physical APK validation tetap release gate dan Phase 6B/7 untuk authentication/storage/sync produksi.
+M5 development authentication UI + branding + guard **selesai dan lulus seluruh automated test pada MuMuPlayer** (auth E2E 38 PASS, targeted regression 13 PASS, smoke 10 PASS + 3 visual NV, M4C fixture 24 PASS + 3 visual NV, 0 runtime error), tetapi Phase 6A belum boleh disebut production-ready. Rekomendasi: **M5 GO untuk development milestone (conditional)**, lanjut ke finalisasi Phase 6A/architectural review, dengan physical APK validation tetap release gate dan Phase 7A/7B untuk authentication/storage/sync produksi (Phase 6B = Native Feature Integration & Backend Readiness).
 
 ## 15. Final closure Phase 6A (27 Desember 2026)
 
@@ -305,4 +305,4 @@ M5 development authentication UI + branding + guard **selesai dan lulus seluruh 
 - Keyboard: IME lifecycle PASS (`AUTH-02b`), keyboard avoidance code inspection PASS (`softwareKeyboardLayoutMode: "resize"` + `keyboardShouldPersistTaps="handled"`), visual keyboard avoidance **NOT VERIFIED** (MuMuPlayer IME height 0), physical Android validation **PENDING**.
 - ADB concurrency protection: `mobile/e2e/adb/deviceLock.mjs` (lock per resolved serial, atomic `wx`, stale-safe, release via `finally` + signal handlers); 7/7 targeted tests PASS; semua flow memakai lock; lock files di `.scratch/adb-qa/locks/` (gitignored).
 - Failed run / environment race dan perbedaan metode hitung 94 vs 75 didokumentasikan lengkap di `PHASE6A_FINAL_REPORT.md` bagian 9.6 dan 9.7.
-- Status: **M5 GO**; **Phase 6A GO untuk development milestone**; bukan production authentication dan bukan production-ready. Tidak ada tag `phase-6a-complete`, tidak ada push/deployment, Phase 6B belum dimulai.
+- Status: **M5 GO**; **Phase 6A GO untuk development milestone**; bukan production authentication dan bukan production-ready. Update 27 Desember 2026: Phase 6A disetujui GO; tag `phase-6a-complete` dibuat pada `338cbe09d1e99d3814dd48db2fd283b1634bd08b`; Phase 6B dimulai pada branch `phase-6b/native-feature-integration` (lihat `PHASE6B_CHECKPOINT.md`).
