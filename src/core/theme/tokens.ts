@@ -76,6 +76,11 @@ export function resolveTheme(
   return preference === 'system' ? (systemScheme ?? 'light') : preference;
 }
 
+/** Menormalkan input/penyimpanan preferensi tema ke ThemePreference yang valid. */
+export function normalizeThemePreference(value: unknown): ThemePreference {
+  return value === 'light' || value === 'dark' ? value : 'system';
+}
+
 export const spacing = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 12: 48 } as const;
 
 export const radius = {

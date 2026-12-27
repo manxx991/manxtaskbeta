@@ -1,4 +1,4 @@
-import type { AppState, SyncOperation } from '../core/types';
+import type { AppState, SyncOperation, ThemePreference } from '../core/types';
 
 /** Hasil pemuatan data lokal. Data rusak tidak pernah ditimpa. */
 export interface LoadResult {
@@ -52,4 +52,18 @@ export interface Clock {
 /** Sumber ID untuk pengujian deterministik. */
 export interface IdGenerator {
   next(): string;
+}
+
+/** Preferensi tingkat perangkat (bukan milik akun), berlaku lintas login/logout/ganti akun. */
+export interface DevicePreferences {
+  themePreference: ThemePreference;
+}
+
+/**
+ * Port penyimpanan preferensi perangkat. Phase 6B M2 memakai adapter memory (bertahan selama
+ * proses hidup); Phase 7A menggantinya dengan penyimpanan persisten.
+ */
+export interface DevicePreferencesRepository {
+  load(): Promise<DevicePreferences>;
+  save(preferences: DevicePreferences): Promise<boolean>;
 }

@@ -1,9 +1,20 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useColorScheme } from 'react-native';
 import * as SystemUI from 'expo-system-ui';
+import type { DevicePreferencesRepository } from '@manxtask/application/ports';
 import {
   componentSize,
   elevation,
+  normalizeThemePreference,
   radius,
   resolveTheme,
   spacing,
@@ -11,6 +22,7 @@ import {
   typography,
 } from '@manxtask/core/theme/tokens';
 import type { ThemeName, ThemePreference } from '@manxtask/core/types';
+import { createMemoryDevicePreferences } from '@/platform/memoryDevicePreferences';
 
 export type ThemeColors = Record<keyof typeof themeColors.light, string>;
 
@@ -28,9 +40,41 @@ export interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+// Default adapter untuk pemakaian standalone/test; aplikasi menyuntikkan adapter dari RootLayout.
+const fallbackPreferences = createMemoryDevicePreferences();
+
+export interface ThemeProviderProps {
+  children: ReactNode;
+  /** Preferensi tingkat perangkat (bukan akun). Default: memory adapter development. */
+  preferences?: DevicePreferencesRepository;
+}
+
+export function ThemeProvider({
+  children,
+  preferences = fallbackPreferences,
+}: ThemeProviderProps) {
   const systemScheme = useColorScheme();
-  const [preference, setPreference] = useState<ThemePreference>('system');
+  const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const touchedRef = useRef(false);
+
+  // Muat preferensi perangkat sekali; ThemeProvider berada di luar auth guard sehingga
+  // preferensi tetap berlaku pada login, logout, dan pergantian akun.
+  useEffect(() => {
+    let active = true;
+    void preferences
+      .load()
+      .then((loaded) => {
+        if (!active || touchedRef.current) return;
+        setPreferenceState(normalizeThemePreference(loaded?.themePreference));
+      })
+      .catch(() => {
+        // Gagal memuat preferensi: tetap gunakan 'system' agar UI tidak blank.
+      });
+    return () => {
+      active = false;
+    };
+  }, [preferences]);
+
   const resolvedTheme = resolveTheme(preference, systemScheme);
   const colors = themeColors[resolvedTheme] as ThemeColors;
 
@@ -41,7 +85,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, [colors.background]);
 
-  const setPreferenceSafe = useCallback((next: ThemePreference) => setPreference(next), []);
+  const setPreference = useCallback(
+    (next: ThemePreference) => {
+      touchedRef.current = true;
+      const normalized = normalizeThemePreference(next);
+      setPreferenceState(normalized);
+      void preferences.save({ themePreference: normalized }).catch(() => false);
+    },
+    [preferences],
+  );
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -53,9 +105,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       typography,
       componentSize,
       elevation,
-      setPreference: setPreferenceSafe,
+      setPreference,
     }),
-    [preference, resolvedTheme, colors, setPreferenceSafe],
+    [preference, resolvedTheme, colors, setPreference],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

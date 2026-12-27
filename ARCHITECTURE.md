@@ -372,3 +372,20 @@ syncQueue (pending, ownerUid) -> SyncTransport.push(ownerUid, ops)
 - **Composition root:** `NativeStoreProvider` menerima `repository`, `auth`, `idGenerator` via props; default development memakai memory repository, memory auth, dan expo-crypto IdGenerator; build produksi menampilkan guard dan tidak mengaktifkan auth memory.
 - **Smoke test:** `runCoreSmoke` (14 pemeriksaan) di `mobile/src/dev/smokeCore.ts` + layar dev-only `mobile/src/app/smoke.tsx`; Node harness `mobile/scripts/smoke-node.ts` 14/14 PASS. Runtime Android: **USER-VERIFIED PASS** pada HP Android fisik via Expo Go (24 Desember 2026); Metro log tanpa error/warning. Detail perangkat/screenshot belum dicatat.
 - **Web tetap lulus:** 69 unit test, 15 Auth Emulator test, `tsc -b`, production build, audit 0, boundary PASS. `src/index.css` di-scope ke `@source "../src"` agar mobile/dokumen tidak memengaruhi CSS web.
+
+## 14.
+Implementasi Phase 6B M2-A (27 Desember 2026)
+
+- **Device preferences port:** `src/application/ports.ts` menambahkan `DevicePreferences { themePreference: ThemePreference }` dan `DevicePreferencesRepository { load(): Promise<DevicePreferences>; save(preferences: DevicePreferences): Promise<boolean> }`.
+Ini adalah kontrak preferensi tingkat perangkat, bukan preferensi akun.
+- **Adapter development:** `mobile/src/platform/memoryDevicePreferences.ts` (`createMemoryDevicePreferences`) menyimpan satu nilai preferensi di memori selama proses hidup.
+Bertahan melewati login, logout, dan pergantian akun; TIDAK bertahan setelah process restart (persistence Phase 7A).
+- **ThemeProvider:** `mobile/src/theme/ThemeProvider.tsx` menerima `preferences` (disuntikkan `RootLayout` lewat `useState`) dan berada di luar auth guard sehingga tema tersedia pada login, loading, dan production guard.
+`normalizeThemePreference` ditambahkan di `src/core/theme/tokens.ts`.
+`AppState.settings.themePreference` tetap dipakai web untuk backward compatibility; mobile tidak membaca/menulis field tersebut agar tidak ada dual source of truth.
+- **Profile setup S-23:** route protected `/profileSetup` (`mobile/src/app/profileSetup.tsx`) memakai `saveProfile` dari `src/core/commands/profileCommands.ts` (sekarang menolak nama kosong dengan `DomainRuleError`).
+`mobile/src/features/profile/profileState.ts` berisi `profileNeedsSetup` (true jika `displayName` kosong), `validateProfileDraft`, `studentTypeLabel`.
+Akun development dengan nama lengkap langsung ke Beranda; akun baru tanpa nama diarahkan ke `/profileSetup`.
+Settings menyediakan tombol `Edit profil` dan menampilkan tipe profil aktual.
+Istilah siswa/mahasiswa memakai `subjectTerms` yang sudah ada.
+- **Auth guard:** `mobile/src/app/_layout.tsx` menambahkan `profileSetup` ke `PROTECTED_ROUTES`, redirect berbasis `profileNeedsSetup`, dan tetap mempertahankan `Stack.Protected` + redirectTo serta production fail-closed guard `__DEV__ ? NativeStoreProvider : ProductionGuard`.

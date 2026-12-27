@@ -13,6 +13,7 @@ import {
 } from '@/components';
 import { useNativeStore } from '@/store/NativeStoreProvider';
 import { useTheme } from '@/theme';
+import { studentTypeLabel } from '@/features/profile/profileState';
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -45,7 +46,7 @@ export default function SettingsScreen() {
   const [chartFixtureError, setChartFixtureError] = useState<string | null>(null);
   const [chartFixtureBusy, setChartFixtureBusy] = useState(false);
 
-  const name = user?.displayName ?? 'Pengguna';
+  const name = user?.displayName?.trim() || 'Pengguna';
 
   const confirmLogout = () => {
     Alert.alert(
@@ -176,9 +177,23 @@ export default function SettingsScreen() {
               <AppText variant="bodySm" color="secondary">
                 {user?.email || 'Belum masuk'}
               </AppText>
-              <StatusTag label="Akun pengembangan" tone="warning" />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
+                <StatusTag label="Akun pengembangan" tone="warning" />
+                <StatusTag label={studentTypeLabel(user?.studentType)} tone="primary" />
+              </View>
+              <AppText variant="bodySm" color="muted">
+                Tipe profil aktif: {studentTypeLabel(user?.studentType)}. Perubahan profil hanya
+                tersimpan di perangkat ini, belum dikirim ke Firebase production.
+              </AppText>
             </View>
           </View>
+          <AppButton
+            testID="edit-profile-button"
+            label="Edit profil"
+            variant="secondary"
+            fullWidth
+            onPress={() => router.push('/profileSetup')}
+          />
           <AppButton
             testID="logout-button"
             label="Keluar"

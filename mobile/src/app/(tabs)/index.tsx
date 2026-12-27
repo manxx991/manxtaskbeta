@@ -68,7 +68,7 @@ export default function HomeScreen() {
   const { colors, spacing, radius } = useTheme();
   const horizontal = width < 360 ? spacing[4] : spacing[5];
 
-  const name = user?.displayName ?? 'Pengguna';
+  const name = user?.displayName?.trim() || 'Pengguna';
   const ym = monthKey(now);
   const summary = monthlySummary(state, ym, uid);
   const wallets = walletBalances(state, uid);

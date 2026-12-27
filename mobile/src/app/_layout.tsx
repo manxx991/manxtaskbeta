@@ -1,14 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BrandLogo, ErrorState, LoadingState, ScreenContainer, Snackbar } from '@/components';
+import { profileNeedsSetup } from '@/features/profile/profileState';
+import { createMemoryDevicePreferences } from '@/platform/memoryDevicePreferences';
 import { NativeStoreProvider, useNativeStore } from '@/store/NativeStoreProvider';
 import { ThemeProvider, useTheme } from '@/theme';
 
 const AUTH_ROUTES = ['auth/login', 'auth/register', 'auth/forgot-password'] as const;
 const PROTECTED_ROUTES = [
   '(tabs)',
+  'profileSetup',
   'settings',
   'taskDetail',
   'classDetail',
@@ -59,23 +62,34 @@ function SessionLoadingScreen() {
 }
 
 function RootNavigator() {
-  const { ready, uid } = useNativeStore();
+  const { ready, uid, user } = useNativeStore();
   const { resolvedTheme, colors } = useTheme();
   const segments = useSegments();
   const router = useRouter();
   const statusBarStyle = resolvedTheme === 'dark' ? 'light' : 'dark';
   const inAuthGroup = segments[0] === 'auth';
+  const onProfileSetup = segments[0] === 'profileSetup';
+  const needsProfileSetup = profileNeedsSetup(user);
 
   // Guard deklaratif tambahan selain Stack.Protected: pastikan deep link protected tidak
-  // pernah tampil saat belum login, dan layar auth tidak tampil saat sudah login.
+  // pernah tampil saat belum login, akun tanpa nama diarahkan ke /profileSetup, dan
+  // layar auth tidak tampil saat sudah login.
   useEffect(() => {
     if (!ready) return;
-    if (!uid && !inAuthGroup) {
-      router.replace('/auth/login');
-    } else if (uid && inAuthGroup) {
+    if (!uid) {
+      if (!inAuthGroup) router.replace('/auth/login');
+      return;
+    }
+    // Tunggu baris profil akun aktif siap sebelum memutuskan redirect (hindari flash Beranda).
+    if (!user) return;
+    if (needsProfileSetup && !onProfileSetup) {
+      router.replace('/profileSetup');
+      return;
+    }
+    if (inAuthGroup) {
       router.replace('/');
     }
-  }, [ready, uid, inAuthGroup, router]);
+  }, [ready, uid, user, inAuthGroup, onProfileSetup, needsProfileSetup, router]);
 
   if (!ready) {
     return <SessionLoadingScreen />;
@@ -107,9 +121,11 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  // Preferensi perangkat (tema) hidup di luar auth guard agar tetap berlaku saat login/logout.
+  const [devicePreferences] = useState(() => createMemoryDevicePreferences());
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
+      <ThemeProvider preferences={devicePreferences}>
         {__DEV__ ? (
           <NativeStoreProvider>
             <RootNavigator />

@@ -66,7 +66,7 @@ const NativeStoreContext = createContext<NativeStoreValue | null>(null);
 function makeAccount(uid: string, user: AuthUser | null): User {
   const ts = nowIso();
   const email = user?.email ?? '';
-  const displayName = user?.displayName?.trim() || email.split('@')[0] || 'Pengguna';
+  const displayName = user?.displayName?.trim() || '';
   return {
     id: uid,
     ownerUid: uid,
