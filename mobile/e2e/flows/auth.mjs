@@ -667,6 +667,7 @@ async function runBranding({ device, evidence, checks, info }) {
       );
 
       // AUTH-16-<scale>-TAB: setelah login, label tab Beranda harus tetap satu baris.
+      await scrollToTop(device, { maxScrolls: 20 });
       await clearAndType(device, 'login-email', DEV_EMAIL);
       await clearAndType(device, 'login-password', DEV_PASSWORD);
       await submitLogin(device);
