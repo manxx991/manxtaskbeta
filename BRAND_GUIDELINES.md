@@ -26,6 +26,12 @@ Aset resmi tidak pernah diubah bentuk, warna, tipografi, atau efeknya.
 recolor, resize ulang bentuk, atau redraw. Preview ukuran kecil dan latar gelap ada di
 bukti inspeksi M5 (`.scratch/branding-preview/`).
 
+Verifikasi Android export (`npx expo export --platform android`): kedua aset masuk ke bundle dengan
+nama hashed `assets/c16d6237e872026816440e3eb8a20480` (logo-full) dan
+`assets/f7cd630330f273c9d740e72049a8f653` (logo-mark), SHA-256 identik dengan aset original.
+Production sourcemap juga mencantumkan `/assets/branding/logo-full.png` dan
+`/assets/branding/logo-mark.png`.
+
 ## 3. Minimum display size (berdasarkan inspeksi)
 
 - Full logo (`logo-full`): minimum **96 px lebar**; detail orbit/bintang paling tipis masih tampak,
@@ -99,17 +105,18 @@ Logo tidak dipakai pada tab bar atau ikon navigasi lainnya, dan tidak diulang di
 
 | Aset | Spesifikasi yang dibutuhkan | Status |
 | --- | --- | --- |
-| App icon master | PNG 1024 x 1024 px, logo resmi | **BELUM** - `mobile/assets/icon.png` masih placeholder template Expo |
-| Android adaptive icon foreground | 108 x 108 dp (kanvas), safe zone 66 dp, PNG transparan, logo di tengah | **BELUM** - `android-icon-foreground.png` masih placeholder |
-| Android adaptive icon background | 108 x 108 dp, warna/pattern solid brand (`#FFFFFF` atau brand navy) | **BELUM** - `android-icon-background.png` masih placeholder |
-| Monochrome icon | 108 x 108 dp, silhouette satu warna (putih) transparan | **BELUM** - `android-icon-monochrome.png` masih placeholder |
-| Splash screen asset | Logo di tengah, tidak terdistorsi; background mengikuti tema/`brandSurface`; Expo SDK 58 memakai `splash-icon.png` (288 dp) atau expo-splash-screen config | **BELUM** - `splash-icon.png` masih placeholder |
+| App icon master | PNG 1024 x 1024 px, logo resmi | **BELUM** - `mobile/assets/icon.png` (1024x1024, RGB) masih aset awal Phase 5C berupa chevron biru + garis panduan di atas latar biru muda, bukan monogram MT resmi |
+| Android adaptive icon foreground | 108 x 108 dp (kanvas), safe zone 66 dp, PNG transparan, logo di tengah | **BELUM** - `android-icon-foreground.png` (512x512, RGBA) berisi chevron biru, bukan monogram MT resmi |
+| Android adaptive icon background | 108 x 108 dp, warna/pattern solid brand (`#FFFFFF` atau brand navy) | **BELUM** - `android-icon-background.png` (512x512, RGBA) berisi garis panduan/lingkaran konsentris |
+| Monochrome icon | 108 x 108 dp, silhouette satu warna (putih) transparan | **BELUM** - `android-icon-monochrome.png` (432x432, RGBA) berisi chevron abu-abu, bukan monogram MT |
+| Splash screen asset | Logo di tengah, tidak terdistorsi; background mengikuti tema/`brandSurface`; Expo SDK 58 memakai `splash-icon.png` (288 dp) atau expo-splash-screen config | **BELUM** - `splash-icon.png` (1024x1024, mode P) berisi grid dan cincin konsentris, bukan logo resmi |
 | Notification icon | 24 x 24 dp (96 x 96 px xxxhdpi), putih di atas transparan (Android menolak ikon berwarna) | **BELUM** |
-| Web favicon | PNG kecil logo | **BELUM** - `favicon.png` masih placeholder |
+| Web favicon | PNG kecil logo | **BELUM** - `favicon.png` (48x48, RGBA) berisi chevron biru, bukan logo resmi |
 
-`app.json` saat ini masih mereferensikan aset placeholder tersebut. Finalisasi adaptive icon, splash
-screen production, favicon, dan notification icon direncanakan pada fase branding/Phase 8. **Aset
-tersebut belum production-ready** dan tidak diklaim siap release.
+`app.json` saat ini masih mereferensikan aset awal tersebut (bukan logo ManxTask resmi dan bukan aset
+stock Expo). Finalisasi adaptive icon, splash screen production, favicon, dan notification icon
+direncanakan pada fase branding/Phase 8. **Aset tersebut belum production-ready** dan tidak diklaim
+siap release.
 
 ## 11. Pending branding assets
 

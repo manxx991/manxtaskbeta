@@ -503,8 +503,9 @@ Laporan physical di atas tidak diubah. Setelah laporan ini dibuat:
 Setelah M4C.3, M5 menambahkan layar autentikasi native (`/auth/login`, `/auth/register`, `/auth/forgot-password`), branding resmi ManxTask (`BrandLogo`, `mobile/assets/branding/logo-full.png`, `logo-mark.png`), guard `Stack.Protected`, logout confirmation, session expired state, dan kartu branding di `/settings`. Development auth sekarang mulai dalam keadaan belum login (tidak auto-restore), sehingga flow automation ADB memakai `resetAppToBeranda` yang login akun development via testID.
 
 Hasil di MuMuPlayer (primary, `127.0.0.1:16384`):
-- Auth E2E: **32 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error (`auth-core-2026-12-26T17-42-11-795Z.json` 21 PASS; `auth-branding-2026-12-26T17-55-49-652Z.json` 11 PASS).
-- Post-M5 `smoke`: **10 PASS, 0 FAIL, 3 visual NV**, 0 runtime error (`smoke-2026-12-26T18-00-36-674Z.json`).
-- Post-M5 `m4c-chart fixture`: **24 PASS, 0 FAIL, 3 visual NV**, 0 runtime error (`m4c-chart-fixture-2026-12-26T18-01-54-977Z.json`).
-- Native smoke harness: `14 PASS, 0 FAIL dari 14 pemeriksaan` (`Hermes: true (99)`).
+- Auth E2E (run final bersih): **38 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error (`auth-core-2026-12-27T05-32-28-734Z.json` 22 PASS; `auth-branding-2026-12-27T06-05-49-969Z.json` 16 PASS).
+- Targeted regression (`regression.mjs`): **13 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error (`regression-2026-12-27T05-51-54-493Z.json`).
+- Post-M5 `smoke`: **10 PASS, 0 FAIL, 3 visual NV**, 0 runtime error (`smoke-2026-12-27T05-54-58-893Z.json`).
+- Post-M5 `m4c-chart fixture`: **24 PASS, 0 FAIL, 3 visual NV**, 0 runtime error (`m4c-chart-fixture-2026-12-27T05-56-16-099Z.json`).
+- Native smoke harness: `14 PASS, 0 FAIL dari 14 pemeriksaan` (`Hermes: true (99)`), dijalankan ulang pada source final.
 - Production authentication, SQLite persistence, Firestore sync, dan Android notifications tetap belum diimplementasikan. Physical APK validation tetap release gate. Detail: `PHASE6A_M5_REPORT.md`, `BRAND_GUIDELINES.md`, `PHASE6A_FINAL_REPORT.md`.

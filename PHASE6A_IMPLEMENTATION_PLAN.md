@@ -4,7 +4,7 @@ Tanggal: 24 Desember 2026
 Tahap: Phase 6A - Native UI & Navigation
 Baseline: branch `phase-5c/native-foundation`, commit `09184c13f4b4dfd67094ae9ebff570d3eec9c67e`, tag `phase-5c-complete`
 Branch kerja: `phase-6a/native-ui-navigation`
-Status: M1 dan M2 **GO** (28/28). M3A **GO** (51/51). M3B **GO** (73/73). M4A **GO** (68/68, akumulasi Phase 6A 220/220). M4B **GO** (101/101, akumulasi Phase 6A 321/321; Redmi 10C, Android 13, Expo Go 58.0.7). M4C **UI REFINEMENT REQUIRED -> M4C.1 selesai implementasi + automated tests; WAITING USER VERIFICATION** (physical QA pertama 83/96 PASS, 13 pending, bukan failed). M5 menunggu persetujuan M4C.
+Status: M1 dan M2 **GO** (28/28). M3A **GO** (51/51). M3B **GO** (73/73). M4A **GO** (68/68, akumulasi Phase 6A 220/220). M4B **GO** (101/101, akumulasi Phase 6A 321/321; Redmi 10C, Android 13, Expo Go 58.0.7). M4C **GO development milestone (conditional)** (M4C.3 emulator-verified MuMuPlayer; physical APK validation tetap release gate). M5 **GO development milestone (conditional)** (development auth in-memory + branding resmi; bukan production authentication).
 
 ## 1. Tujuan dan batas
 
@@ -78,7 +78,7 @@ Batasan yang tetap berlaku:
 - Login, registrasi, password visibility, validasi, error/loading/session state, production guard.
 - Regression native UI menyeluruh.
 - Firebase Authentication produksi dan Google Sign-In tetap tidak diimplementasikan pada Phase 6A.
-- Implementasi M5 (27 Desember 2026): `/auth/login`, `/auth/register`, `/auth/forgot-password` native, `BrandLogo` dengan aset resmi, guard `Stack.Protected`, logout confirmation, session expired state, kartu branding settings; dev auth tidak auto-restore. Auth E2E MuMuPlayer: 32 PASS, 0 FAIL, 0 NV; host regression final lengkap. Detail: `PHASE6A_M5_REPORT.md`, `BRAND_GUIDELINES.md`, `PHASE6A_FINAL_REPORT.md`.
+- Implementasi M5 (27 Desember 2026): `/auth/login`, `/auth/register`, `/auth/forgot-password` native, `BrandLogo` dengan aset resmi, guard `Stack.Protected` + `redirectTo`, logout confirmation, session expired state, kartu branding settings; dev auth tidak auto-restore. Auth E2E MuMuPlayer: **38 PASS, 0 FAIL, 0 NV** (core 22 + branding 16; termasuk IME, label tab Beranda satu baris, 450 dp); targeted regression 13 PASS; host regression final lengkap. Detail: `PHASE6A_M5_REPORT.md`, `BRAND_GUIDELINES.md`, `PHASE6A_FINAL_REPORT.md`.
 
 ## 3. Rencana teknis M2
 
