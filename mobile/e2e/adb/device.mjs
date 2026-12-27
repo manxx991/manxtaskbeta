@@ -179,6 +179,20 @@ export function createDevice({ serial: requestedSerial } = {}) {
 
   let cachedScreen = null;
 
+  // Input injection sederhana kadang timeout di emulator saat UI sedang reload (mis. setelah
+  // ganti font scale/density). Ulangi sekali bila ETIMEDOUT; error lain tetap dilempar.
+  const runInput = (command) => {
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      try {
+        device.shell(command, { timeout: 20000 });
+        return;
+      } catch (error) {
+        if (attempt === 2 || !error || error.code !== 'ETIMEDOUT') throw error;
+        console.log(`[adb] input timeout, ulang sekali: ${command}`);
+      }
+    }
+  };
+
   const device = {
     adbPath,
     serial,
@@ -217,15 +231,15 @@ export function createDevice({ serial: requestedSerial } = {}) {
     },
 
     tapXY(x, y) {
-      device.shell(`input tap ${Math.round(x)} ${Math.round(y)}`, { timeout: 20000 });
+      runInput(`input tap ${Math.round(x)} ${Math.round(y)}`);
     },
 
     swipe(x1, y1, x2, y2, durationMs = 300) {
-      device.shell(`input swipe ${x1} ${y1} ${x2} ${y2} ${durationMs}`, { timeout: 20000 });
+      runInput(`input swipe ${x1} ${y1} ${x2} ${y2} ${durationMs}`);
     },
 
     keyevent(code) {
-      device.shell(`input keyevent ${code}`, { timeout: 20000 });
+      runInput(`input keyevent ${code}`);
     },
 
     getFontScale() {

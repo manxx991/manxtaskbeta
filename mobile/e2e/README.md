@@ -116,6 +116,7 @@ mobile/e2e/
     a11y-chart.mjs   # M4C.3: kombinasi font scale, 450/360 dp, light/dark, Rp400.000, nominal maksimum, empty
     auth.mjs         # M5: login/register/forgot/session guard/logout/account isolation/light/font scaling/450 dp/tab label
     regression.mjs   # M5: targeted navigation/task/schedule/finance regression setelah login development
+    m2a-profile.mjs  # Phase 6B M2-A: profile setup S-23 + device theme preference (setup/responsive)
   tests/
     deviceLock.test.mjs  # 7 targeted tests untuk exclusive per-device lock
   README.md
@@ -326,6 +327,8 @@ node mobile/e2e/flows/a11y-chart.mjs --case=w360f200 --serial=127.0.0.1:16384
 node mobile/e2e/flows/auth.mjs --part=core --serial=127.0.0.1:16384
 node mobile/e2e/flows/auth.mjs --part=branding --serial=127.0.0.1:16384
 node mobile/e2e/flows/regression.mjs --serial=127.0.0.1:16384
+node mobile/e2e/flows/m2a-profile.mjs --part=setup --serial=127.0.0.1:16384
+node mobile/e2e/flows/m2a-profile.mjs --part=responsive --serial=127.0.0.1:16384
 # atau: ANDROID_SERIAL=127.0.0.1:16384 node mobile/e2e/flows/smoke.mjs
 ```
 
@@ -358,6 +361,11 @@ Targeted regression (`regression.mjs`) setelah login development mencakup:
 - Pengaturan (identitas akun, tema, tombol Keluar, kartu branding ManxTask + logo mark),
 - tombol Kembali dari Pengaturan,
 - 0 node overflow horizontal dan 0 runtime error logcat.
+
+Phase 6B M2-A (`m2a-profile.mjs`):
+- `--part=setup`: deep link `/profileSetup` tanpa sesi diarahkan ke login; akun development lengkap langsung ke Beranda (tanpa onboarding); settings menampilkan nama + tipe profil + tombol Edit profil; prefill edit; validasi nama kosong; save failure mempertahankan draft; retry berhasil; perubahan nama/tipe tercermin di Beranda, settings, dan istilah `Mata pelajaran`; tema Terang/Gelap/Ikuti sistem; tema tidak reset saat navigasi, logout, login, dan ganti akun; register tanpa nama diarahkan ke `/profileSetup`; akun baru dengan/tanpa save failure berfungsi.
+- `--part=responsive`: font scale 100%, 130%, 160%, 200% untuk settings + form profil (0 node overflow, tombol dan pilihan tersedia); lebar 450 dp (density 256) untuk form profil; restore font scale/density.
+- Screenshot evidence: `m2a-beranda-dev.png`, `m2a-profile-save-failure.png`, `m2a-beranda-setelah-edit.png`, `m2a-login-light-after-logout.png`, `m2a-profile-new-account.png`, `m2a-profile-font-100/130/160/200.png`, `m2a-profile-450dp.png` di `.scratch/adb-qa/runs/emulator/<runId>/screenshots/`.
 
 Semua flow memakai `resetAppToBeranda` yang memulai Expo Go tanpa sesi lalu login akun development via testID. Akun development berada di `mobile/src/platform/memoryAuth.ts` (hanya development, bukan production authentication).
 
