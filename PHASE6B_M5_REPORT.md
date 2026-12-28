@@ -64,14 +64,14 @@ Tabel semua verifikasi yang dijalankan
 
 Semua perintah dijalankan dari `D:\ManxTask` kecuali nomor 8 (dari `D:\ManxTask\mobile`).
 Run 1 dijalankan pada `gitHead 551e52b5509ceea9740f20864bb4fefdb44fe6bf` (commit dokumentasi M5 pertama; working tree bersih, `dirty=false`), log lengkap `.scratch/m5/verify-final.log`; tabel di bawah mencatat Run 1.
-Run 2 dijalankan setelah commit laporan pada `gitHead 9ed63608cad25ce7f3cb5b65012e5c1c93064137` (`dirty=false`) dengan 8 perintah yang sama dan hasil identik, log `.scratch/m5/verify-postcommit.log`.
-Run 3 dijalankan setelah commit koreksi dokumentasi dengan 8 perintah yang sama dan hasil identik, log `.scratch/m5/verify-final-2.log`.
+Run 2 dijalankan setelah commit laporan pada `gitHead 40f4c6116c6ac632760df159da4892bd218f8ea6` (`dirty=false`) dengan 8 perintah yang sama dan hasil identik, log `.scratch/m5/verify-postcommit.log`; commit laporan itu kemudian di-amend menjadi `9ed63608cad25ce7f3cb5b65012e5c1c93064137` hanya untuk memperbarui teks laporan.
+Run 3 dijalankan setelah commit koreksi dokumentasi pada `gitHead 808da4bfc76ad9fe9acc0d81ed898d7c089c5fae` (`dirty=false`) dengan 8 perintah yang sama dan hasil identik, log `.scratch/m5/verify-final-2.log`.
 
 | # | Perintah persis | Output (baris persis) | Exit code | gitHead | dirty | PASS/FAIL |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `git status --porcelain` | (tidak ada output; working tree bersih) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
 | 2 | `git diff --check` | (tidak ada output) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
-| 3 | `git diff --name-only 559de9aec1c3710d71f73d6cd3387d1d83304730..HEAD` | `NATIVE_UI_INVENTORY.md`, `PHASE6B_CHECKPOINT.md`, `PHASE6B_FUNCTIONAL_AUDIT.md`, `PHASE6B_IMPLEMENTATION_PLAN.md`, `PHASE6B_REQUIREMENT_TRACEABILITY.md`, `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`, `QA_REPORT.md`, `README.md` pada Run 1 (9 file; Run 2/3 menambah `PHASE6B_M5_REPORT.md` = 10 file; semua `.md`; `.scratch` tidak ikut karena gitignored) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` (ulang identik di `9ed63608cad25ce7f3cb5b65012e5c1c93064137` dan HEAD final) | false | **PASS** |
+| 3 | `git diff --name-only 559de9aec1c3710d71f73d6cd3387d1d83304730..HEAD` | `NATIVE_UI_INVENTORY.md`, `PHASE6B_CHECKPOINT.md`, `PHASE6B_FUNCTIONAL_AUDIT.md`, `PHASE6B_IMPLEMENTATION_PLAN.md`, `PHASE6B_REQUIREMENT_TRACEABILITY.md`, `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`, `QA_REPORT.md`, `README.md` pada Run 1 (9 file; Run 2/3 menambah `PHASE6B_M5_REPORT.md` = 10 file; semua `.md`; `.scratch` tidak ikut karena gitignored) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` (Run 2: `40f4c6116c6ac632760df159da4892bd218f8ea6`; Run 3: `808da4bfc76ad9fe9acc0d81ed898d7c089c5fae`) | false | **PASS** |
 | 4 | `git diff --stat 559de9aec1c3710d71f73d6cd3387d1d83304730..HEAD -- src mobile/src mobile/app package.json mobile/package.json` | (tidak ada output; kosong) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
 | 5 | `npm test` | `ℹ tests 69`; `ℹ pass 69`; `ℹ fail 0`; `info: Import graph: 152 file (50 src + 102 mobile/src), 0 siklus`; `info: SVG security guard: 102 file mobile/src diperiksa, 0 pelanggaran`; `PASS: batas arsitektur aman (152 file, 152 modul diperiksa).` | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
 | 6 | `node scripts/check-boundaries.mjs` | `info: Import graph: 152 file (50 src + 102 mobile/src), 0 siklus`; `info: SVG security guard: 102 file mobile/src diperiksa, 0 pelanggaran`; `PASS: batas arsitektur aman (152 file, 152 modul diperiksa).` | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
@@ -87,7 +87,7 @@ Preflight yang juga dijalankan:
 | `git tag --list "phase-6b*"` | (kosong) | 0 |
 | `git rev-parse "phase-6a-complete^{}"` | `338cbe09d1e99d3814dd48db2fd283b1634bd08b` | 0 |
 | `git rev-parse phase-6a-complete` | `f7bf694b7fb083e93b998425bd493bf26b49126b` (objek tag) | 0 |
-| `git branch -a` (ringkas) | `* main`; `phase-5/architecture-preparation`; `phase-6b/native-feature-integration`; `phase-6a/native-ui-navigation`; `remotes/origin/HEAD -> origin/main`; `remotes/origin/main`; `remotes/origin/phase-6b/native-feature-integration` | 0 |
+| `git branch -a` (ringkas) | `* main`; `phase-5/architecture-preparation`; `phase-5c/native-foundation`; `phase-6b/native-feature-integration`; `phase-6a/native-ui-navigation`; `remotes/origin/HEAD -> origin/main`; `remotes/origin/main`; `remotes/origin/phase-6b/native-feature-integration` | 0 |
 
 Yang TIDAK dijalankan dan alasannya:
 
@@ -202,7 +202,8 @@ Commit pada branch `main` (tidak ada push ke remote; tidak ada tag):
 | --- | --- | --- |
 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | `docs: record Phase 6B M5 backend readiness and Phase 7A handoff` | Baru: `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`. Diubah: `PHASE6B_CHECKPOINT.md`, `PHASE6B_IMPLEMENTATION_PLAN.md`, `PHASE6B_FUNCTIONAL_AUDIT.md`, `PHASE6B_REQUIREMENT_TRACEABILITY.md`, `QA_REPORT.md`, `NATIVE_UI_INVENTORY.md`, `README.md`. |
 | `9ed63608cad25ce7f3cb5b65012e5c1c93064137` | `docs: record Phase 6B M5 final report and verification evidence` | Baru: `PHASE6B_M5_REPORT.md` |
-| (commit koreksi di atas `9ed6360`) | `docs: correct M5 spec references and checklist counts` | Diubah: `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`, `PHASE6B_M5_REPORT.md`; hash final ada di `git log -1` |
+| `808da4bfc76ad9fe9acc0d81ed898d7c089c5fae` | `docs: correct M5 spec references and checklist counts` | Diubah: `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`, `PHASE6B_M5_REPORT.md` |
+| (commit koreksi terakhir di atas `808da4b`) | `docs: correct M5 verification run references` | Diubah: `PHASE7A_BACKEND_SPEC.md`, `PHASE6B_M5_REPORT.md`; hash final ada di `git log -1` |
 
 Tidak ada perubahan pada `src/**`, `mobile/src/**`, `mobile/app/**`, `mobile/app.json`, `package.json`, `mobile/package.json`, lockfile, `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, atau `design/prd_aplikasi_pelajar_mvp_v0_1_652783.md` (diverifikasi dengan `git diff --stat 559de9ae...HEAD -- src mobile/src mobile/app package.json mobile/package.json` yang kosong).
 
@@ -214,7 +215,7 @@ Kondisi akhir lingkungan
 - Branch: `main`; HEAD kode: `559de9aec1c3710d71f73d6cd3387d1d83304730`; HEAD setelah commit dokumentasi: `9ed63608cad25ce7f3cb5b65012e5c1c93064137`; HEAD final termasuk commit koreksi: `git log -1 --format="%H %s"`.
 - Tag `phase-6b*`: tidak ada (tidak membuat `phase-6b-complete`).
 Tag `phase-6a-complete` tetap menunjuk commit `338cbe09d1e99d3814dd48db2fd283b1634bd08b`.
-- Tidak ada push ke remote; setelah tiga commit dokumentasi lokal (551e52b, 9ed6360, commit koreksi), `git status -sb` menunjukkan `## main...origin/main [ahead 3]` dan remote tidak diubah.
+- Tidak ada push ke remote; setelah empat commit dokumentasi lokal (551e52b, 9ed6360, 808da4b, commit koreksi terakhir), `git status -sb` menunjukkan `## main...origin/main [ahead 4]` dan remote tidak diubah.
 - Tidak ada MuMuPlayer/Metro/ADB yang dinyalakan pada M5; tidak ada proses aplikasi yang diubah.
 - Log verifikasi: `.scratch/m5/verify-final.log`, `.scratch/m5/verify-postcommit.log`, `.scratch/m5/verify-final-2.log`, `.scratch/m5/check-boundaries.log`, `.scratch/m5/tsc-web.log`, `.scratch/m5/tsc-mobile.log` (semua di `.scratch/` yang gitignored, tidak di-commit).
 
@@ -253,8 +254,8 @@ Rencana pada prompt M5: total 2,5-4 jam kerja aktif (0,5 hari kerja), dengan rin
 | Risk register + update dokumen PHASE6B/QA/inventory/README/traceability | 45-70 menit | sekitar 4 menit (23:51:52-23:56:43) |
 | Commit pertama + verifikasi 8 perintah + simpan log | 10-20 menit | sekitar 2 menit (commit `551e52b` 23:57:39; `verify-final.log` 23:58:54) |
 | Menulis `PHASE6B_M5_REPORT.md` + commit kedua + amend | 25-40 menit | sekitar 12 menit (file 00:01:23-00:09:44; commit `9ed6360`) |
-| Audit akhir + koreksi referensi + verifikasi ulang + commit koreksi | 10-20 menit | sekitar 8 menit (00:10-00:18 WIB) |
-| **Total** | **2,5-4 jam kerja aktif** | **sekitar 30 menit (23:48-00:18 WIB), di bawah estimasi** |
+| Audit akhir + koreksi referensi + verifikasi ulang + commit koreksi | 10-20 menit | sekitar 15 menit (00:10-00:25 WIB) |
+| **Total** | **2,5-4 jam kerja aktif** | **sekitar 37 menit (23:48-00:25 WIB), di bawah estimasi** |
 
 Catatan: waktu aktual diukur dari jam sesi (WIB, UTC+7), mtime file, dan timestamp commit, lalu dibulatkan ke menit terdekat; tidak ada E2E perangkat yang memakan waktu pada M5.
 Timestamp 23:23:01 pada file repo adalah waktu checkout/snapshot dan bukan awal sesi aktif M5; proses sesi (`hermes.exe`) mulai 23:48:07 WIB.
@@ -268,7 +269,8 @@ Keputusan/penyimpangan tanpa arahan eksplisit
 **Baseline tag:** tidak mengubah tag.
 `git rev-parse phase-6a-complete` mengembalikan objek tag `f7bf694b...`, sedangkan commit yang ditunjuk (`phase-6a-complete^{}`) adalah `338cbe09...`; keduanya konsisten.
 3.
-**Tiga commit dokumentasi:** commit pertama (`551e52b`) berisi spesifikasi + update dokumen; commit kedua (`9ed6360`) berisi laporan final ini; commit ketiga berisi koreksi referensi baris dan angka checklist setelah audit akhir (`docs: correct M5 spec references and checklist counts`).
+**Empat commit dokumentasi:** commit pertama (`551e52b`) berisi spesifikasi + update dokumen; commit kedua (`9ed6360`) berisi laporan final ini; commit ketiga (`808da4b`) berisi koreksi referensi baris dan angka checklist; commit keempat (`docs: correct M5 verification run references`) berisi koreksi rujukan run verifikasi.
+Tidak ada lagi perubahan kode.
 4.
 **Temuan kode baru:** menambahkan daftar `F-7A-01`..`F-7A-04` di laporan dan spesifikasi tanpa mengubah kode/test, sesuai batasan M5.
 5.
