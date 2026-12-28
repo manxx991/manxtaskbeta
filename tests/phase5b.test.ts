@@ -891,3 +891,60 @@ test('queue: data rusak menahan penulisan, retry ditolak setelah sesi berubah, d
   assert.equal(rNew.error, SESSION_CHANGED_ERROR);
   assert.equal(storage.calls.length, 0);
 });
+
+test('mapAuthError memetakan kode error Firebase native baru ke pesan Indonesia', () => {
+  const expected = new Map<string, string>([
+    ['auth/internal-error', 'Layanan autentikasi sedang bermasalah. Coba lagi beberapa saat lagi.'],
+    ['auth/timeout', 'Permintaan masuk terlalu lama. Periksa koneksi lalu coba lagi.'],
+    ['auth/quota-exceeded', 'Batas percobaan habis. Coba lagi nanti.'],
+    ['auth/missing-email', 'Email perlu diisi.'],
+    ['auth/account-exists-with-different-credential', 'Email ini sudah terdaftar dengan metode masuk lain. Masuk dengan metode tersebut lalu coba lagi.'],
+    ['auth/provider-already-linked', 'Akun ini sudah terhubung dengan Google.'],
+    ['auth/credential-already-in-use', 'Akun Google ini sudah terhubung ke akun lain.'],
+    ['auth/email-change-needs-verification', 'Email baru perlu diverifikasi terlebih dahulu.'],
+    ['auth/tenant-id-mismatch', 'Konfigurasi akun tidak cocok. Hubungi pengelola aplikasi.'],
+    ['auth/cancelled-popup-request', 'Proses masuk dibatalkan. Coba lagi.'],
+    ['auth/popup-closed-by-user', 'Jendela masuk ditutup sebelum selesai. Coba lagi.'],
+    ['auth/popup-blocked', 'Jendela masuk diblokir. Izinkan popup lalu coba lagi.'],
+    ['auth/unknown', 'Autentikasi gagal. Coba lagi.'],
+  ]);
+  for (const [code, message] of expected) {
+    const mapped = mapAuthError(Object.assign(new Error('Firebase error'), { code }));
+    assert.equal(mapped.code, code);
+    assert.equal(mapped.message, message);
+  }
+});
+
+test('resolveAuthConfig memakai label env native bila diberikan', () => {
+  const labels = {
+    envVars: 'EXPO_PUBLIC_FIREBASE_API_KEY, EXPO_PUBLIC_FIREBASE_PROJECT_ID, EXPO_PUBLIC_FIREBASE_APP_ID',
+    emulatorVar: 'EXPO_PUBLIC_AUTH_EMULATOR',
+    modeVar: 'EXPO_PUBLIC_AUTH_MODE',
+  };
+  const incomplete = resolveAuthConfig(
+    {
+      prod: false,
+      mode: 'firebase',
+      emulatorRequested: false,
+      firebase: { apiKey: 'x', authDomain: '', projectId: '', appId: '' },
+    },
+    labels,
+  );
+  assert.equal(incomplete.kind, 'error');
+  if (incomplete.kind === 'error') assert.match(incomplete.error, /EXPO_PUBLIC_FIREBASE_API_KEY/);
+
+  const prodEmulator = resolveAuthConfig(
+    {
+      prod: true,
+      mode: 'firebase',
+      emulatorRequested: true,
+      firebase: { apiKey: 'x', authDomain: '', projectId: 'manxtask-prod', appId: 'y' },
+    },
+    labels,
+  );
+  assert.equal(prodEmulator.kind, 'error');
+  if (prodEmulator.kind === 'error') {
+    assert.match(prodEmulator.error, /EXPO_PUBLIC_AUTH_EMULATOR/);
+    assert.match(prodEmulator.error, /EXPO_PUBLIC_AUTH_MODE/);
+  }
+});

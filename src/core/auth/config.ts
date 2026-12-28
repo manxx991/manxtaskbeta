@@ -41,6 +41,13 @@ export const PRODUCTION_DEMO_PROJECT_ERROR =
   'Project ID demo (demo-*) hanya untuk Auth Emulator dan tidak dapat dipakai pada build produksi.';
 export const INCOMPLETE_CONFIG_ERROR = `Konfigurasi Firebase Authentication tidak lengkap. Isi ${CONFIG_ENV_VARS} (lihat .env.example).`;
 
+/** Nama variabel lingkungan per platform untuk pesan configuration error yang sama. */
+export interface AuthConfigLabels {
+  envVars?: string;
+  emulatorVar?: string;
+  modeVar?: string;
+}
+
 /**
  * Adapter yang menolak semua operasi masuk dengan configuration error,
  * bukan login tanpa verifikasi kata sandi.
@@ -77,14 +84,17 @@ function normalizeFirebase(config: FirebaseRuntimeConfig): FirebaseRuntimeConfig
  * - build produksi -> tidak pernah jatuh diam-diam ke pratinjau atau emulator;
  *   konfigurasi tidak valid menghasilkan configuration error
  */
-export function resolveAuthConfig(input: AuthRuntimeConfig): AuthResolution {
+export function resolveAuthConfig(input: AuthRuntimeConfig, labels: AuthConfigLabels = {}): AuthResolution {
   const mode = (input.mode ?? '').trim().toLowerCase();
   const firebase = normalizeFirebase(input.firebase);
   const complete = Boolean(firebase.apiKey && firebase.projectId && firebase.appId);
   const touched = Boolean(firebase.apiKey || firebase.projectId || firebase.appId);
+  const envVars = labels.envVars ?? CONFIG_ENV_VARS;
+  const emulatorVar = labels.emulatorVar ?? 'VITE_AUTH_EMULATOR';
+  const modeVar = labels.modeVar ?? 'VITE_AUTH_MODE';
 
   if (mode && mode !== 'firebase' && mode !== 'preview') {
-    return { kind: 'error', error: `Nilai VITE_AUTH_MODE tidak dikenal: "${mode}". Gunakan "firebase" atau "preview".` };
+    return { kind: 'error', error: `Nilai ${modeVar} tidak dikenal: "${mode}". Gunakan "firebase" atau "preview".` };
   }
 
   if (mode === 'preview') {
@@ -92,7 +102,13 @@ export function resolveAuthConfig(input: AuthRuntimeConfig): AuthResolution {
   }
 
   if (input.prod && input.emulatorRequested) {
-    return { kind: 'error', error: PRODUCTION_EMULATOR_ERROR };
+    return {
+      kind: 'error',
+      error:
+        labels.emulatorVar || labels.modeVar
+          ? `Firebase Auth Emulator tidak dapat dipakai pada build produksi. Hapus ${emulatorVar} atau set ${modeVar}=preview untuk build demo.`
+          : PRODUCTION_EMULATOR_ERROR,
+    };
   }
 
   if (input.prod && firebase.projectId.toLowerCase().startsWith('demo-')) {
@@ -101,7 +117,13 @@ export function resolveAuthConfig(input: AuthRuntimeConfig): AuthResolution {
 
   if (!complete) {
     if (input.prod || mode === 'firebase' || touched) {
-      return { kind: 'error', error: INCOMPLETE_CONFIG_ERROR };
+      return {
+        kind: 'error',
+        error:
+          labels.envVars
+            ? `Konfigurasi Firebase Authentication tidak lengkap. Isi ${envVars} (lihat .env.example).`
+            : INCOMPLETE_CONFIG_ERROR,
+      };
     }
     return { kind: 'preview', notice: PREVIEW_NOTICE_DEV_FALLBACK };
   }

@@ -45,6 +45,20 @@ const messages: Record<string, string> = {
   'auth/user-disabled': 'Akun ini dinonaktifkan.',
   'auth/requires-recent-login': 'Masuk ulang untuk melanjutkan tindakan ini.',
   'auth/emulator-only': 'Emulator hanya boleh dipakai di localhost.',
+  'auth/internal-error': 'Layanan autentikasi sedang bermasalah. Coba lagi beberapa saat lagi.',
+  'auth/timeout': 'Permintaan masuk terlalu lama. Periksa koneksi lalu coba lagi.',
+  'auth/quota-exceeded': 'Batas percobaan habis. Coba lagi nanti.',
+  'auth/missing-email': 'Email perlu diisi.',
+  'auth/account-exists-with-different-credential':
+    'Email ini sudah terdaftar dengan metode masuk lain. Masuk dengan metode tersebut lalu coba lagi.',
+  'auth/provider-already-linked': 'Akun ini sudah terhubung dengan Google.',
+  'auth/credential-already-in-use': 'Akun Google ini sudah terhubung ke akun lain.',
+  'auth/email-change-needs-verification': 'Email baru perlu diverifikasi terlebih dahulu.',
+  'auth/tenant-id-mismatch': 'Konfigurasi akun tidak cocok. Hubungi pengelola aplikasi.',
+  'auth/cancelled-popup-request': 'Proses masuk dibatalkan. Coba lagi.',
+  'auth/popup-closed-by-user': 'Jendela masuk ditutup sebelum selesai. Coba lagi.',
+  'auth/popup-blocked': 'Jendela masuk diblokir. Izinkan popup lalu coba lagi.',
+  'auth/unknown': 'Autentikasi gagal. Coba lagi.',
 };
 
 export function mapAuthError(error: unknown): AuthError {
