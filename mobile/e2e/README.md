@@ -95,6 +95,8 @@ Set `EXPO_HIDE_DEV_MENU=0` untuk menonaktifkan perilaku ini.
 | `E2E_SUITE` | `all` | Alternatif `--suite=` |
 | `E2E_CASE` | `base450` | Alternatif `--case=` |
 | `E2E_LOCK_DIR` | `<repo>/.scratch/adb-qa/locks` | Lokasi lock per-device (gitignored) |
+| `EXPO_PUBLIC_STORAGE_MODE` | (kosong = SQLite) | Variabel env Metro, bukan env runner. Set `memory` saat start Metro untuk flow lama yang bergantung pada memory adapter, fault injection, dan fixture dev. |
+| `EXPO_PUBLIC_FIREBASE_*` + `EXPO_PUBLIC_AUTH_MODE` + `EXPO_PUBLIC_AUTH_EMULATOR` | (kosong) | Variabel env Metro untuk `phase7a-firebase-auth.mjs`; lihat bagian Phase 7A di bawah. |
 
 ## Struktur
 
@@ -122,6 +124,11 @@ mobile/e2e/
     m2c-storage.mjs  # Phase 6B M2-C: pending operations, storage issue states, logout guards (pending/storage/layout)
     m3-cross-feature.mjs  # Phase 6B M3: cross-feature integration (task, subject, schedule, finance, akun)
     m4-crossmonth.mjs  # Phase 6B M4: edit transaksi lintas bulan (REP-06 / QA-13-CROSSMONTH) + native smoke /smoke
+    phase7a-support.mjs # Helper bersama flow Phase 7A (login dev, clear data, check teks, runtime segment)
+    phase7a-persistence.mjs # Phase 7A: persistensi SQLite + tema lintas logout/ganti akun/restart
+    phase7a-corrupt.mjs # Phase 7A: corrupt SQLite, backup, mulai dari data kosong, pemulihan
+    phase7a-benchmark.mjs # Phase 7A: benchmark NFR-06 1.000 entitas lewat layar /storageBench
+    phase7a-firebase-auth.mjs # Phase 7A: Firebase Auth native via Auth Emulator
   tests/
     deviceLock.test.mjs  # 7 targeted tests untuk exclusive per-device lock
     inputPolicy.test.mjs # 7 targeted tests untuk kebijakan retry input injection
@@ -424,6 +431,40 @@ Phase 6B M2-A (`m2a-profile.mjs`):
 - Screenshot evidence: `m2a-beranda-dev.png`, `m2a-profile-save-failure.png`, `m2a-beranda-setelah-edit.png`, `m2a-login-light-after-logout.png`, `m2a-profile-new-account.png`, `m2a-profile-font-100/130/160/200.png`, `m2a-profile-450dp.png` di `.scratch/adb-qa/runs/emulator/<runId>/screenshots/`.
 
 Semua flow memakai `resetAppToBeranda` yang memulai Expo Go tanpa sesi lalu login akun development via testID. Akun development berada di `mobile/src/platform/memoryAuth.ts` (hanya development, bukan production authentication).
+
+## Phase 7A (SQLite Persistence & Firebase Authentication)
+
+Aplikasi development default memakai SQLite (`expo-sqlite`, database `manxtask.db`, Opsi 1: satu dokumen `AppState` JSON di `kv['manxtask.v2']` + tabel `device_preferences`). Untuk menjalankan flow lama yang masih bergantung pada memory adapter, fault injection, dan fixture dev, mulai Metro dengan:
+
+```bash
+cd mobile && EXPO_PUBLIC_STORAGE_MODE=memory npx expo start --go --lan --clear
+```
+
+Untuk flow Phase 7A (SQLite default), mulai Metro tanpa `EXPO_PUBLIC_STORAGE_MODE=memory`:
+
+```bash
+cd mobile && npx expo start --go --lan --clear
+```
+
+Flow Phase 7A (semua memakai exclusive per-device lock dan mengosongkan data Expo Go via `pm clear host.exp.exponent` di awal untuk state bersih):
+
+- `phase7a-persistence.mjs`: login dev, cek label `Penyimpanan perangkat`, muat data contoh (14 pending), set tema Terang, force-stop/relaunch -> data dan tema tetap; register akun B -> tema tetap dan data terisolasi; kembali ke A -> data utuh; ganti akun lalu restart -> tema dan data tetap.
+- `phase7a-corrupt.mjs`: muat data contoh, set tema Gelap, tulis JSON rusak via tombol dev `simulate-corrupt-sqlite` -> layar blocked aman tanpa payload, retry tetap corrupt, `Mulai dari data kosong` membuat backup lalu state kosong, tema Gelap tetap, `Periksa cadangan data rusak (dev)` menampilkan `Cadangan data rusak tersedia: 11 karakter`, lalu restart membuktikan backup tetap ada.
+- `phase7a-benchmark.mjs`: buka `/storageBench`, jalankan benchmark NFR-06 (1.000 entitas + 100 pending, 5 pemanasan + 20 pengukuran), assert median dan p95 save/load <= 1.000 ms, ukuran DB > 0, 20 sampel masing-masing.
+- `phase7a-firebase-auth.mjs`: membutuhkan Auth Emulator dan Metro dengan env Firebase:
+
+  ```bash
+  npm run emulator:auth
+  # terminal lain:
+  cd mobile && EXPO_PUBLIC_FIREBASE_API_KEY=demo-api-key \
+    EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=demo-manxtask.firebaseapp.com \
+    EXPO_PUBLIC_FIREBASE_PROJECT_ID=demo-manxtask \
+    EXPO_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:0000000000000000000000 \
+    EXPO_PUBLIC_AUTH_MODE=firebase EXPO_PUBLIC_AUTH_EMULATOR=1 \
+    npx expo start --go --lan --clear
+  ```
+
+  Dari MuMuPlayer/emulator Android, Auth Emulator diakses lewat alias host `http://10.0.2.2:9099` (default native). Untuk perangkat fisik, jalankan `adb reverse tcp:9099 tcp:9099` lalu set `EXPO_PUBLIC_AUTH_EMULATOR_URL=http://127.0.0.1:9099`.
 
 ## Disconnect dan revoke setelah QA
 
