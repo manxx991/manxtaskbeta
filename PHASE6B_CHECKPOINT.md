@@ -1,12 +1,12 @@
 # PHASE6B_CHECKPOINT.md
 
 - Proyek: `D:\ManxTask`
-- Tanggal: 27 Desember 2026
+- Tanggal: 28 Desember 2026
 - Branch: `phase-6b/native-feature-integration`
 - Approved baseline / tag: `338cbe09d1e99d3814dd48db2fd283b1634bd08b` (`phase-6a-complete`)
 - Primary QA device: MuMuPlayer (`127.0.0.1:16384`)
-- Status: **M1 selesai; M2-A, M2-B, dan M2-C selesai** - Profile Setup S-23 & Device-scoped Theme Preferences (bagian 8), Task Subject Filter (bagian 9), Pending Operations & Storage Issues (bagian 10).
-Milestone M2 Remaining Native Features selesai; M3 belum dimulai.
+- Status: **M1 selesai; M2-A, M2-B, dan M2-C selesai; M3 Cross-Feature Integration selesai** - Profile Setup S-23 & Device-scoped Theme Preferences (bagian 8), Task Subject Filter (bagian 9), Pending Operations & Storage Issues (bagian 10), Cross-Feature Integration (bagian 11).
+Milestone M2 Remaining Native Features selesai; M3 Cross-Feature Integration selesai (lihat `PHASE6B_M3_REPORT.md`). M4 dan M5 belum dimulai; tidak ada tag `phase-6b-complete`.
 
 ## 1.
 Git checkpoint
@@ -221,3 +221,27 @@ Data corrupt tidak pernah direset otomatis ke empty state, tidak di-seed demo, t
 - Visual evidence: screenshot pending/storage/layout di `.scratch/adb-qa/runs/emulator/<runId>/screenshots/`; inspeksi vision: kartu penyimpanan/pending tampil, logout warning lengkap, storage issue screen aman tanpa payload mentah dan tanpa overflow, empty state filter M2-B tetap baik.
 - Git commit: `7bed874` (implementasi), `2df1e10` (unit tests), `2fd16f8` (flow E2E), ditambah commit dokumentasi M2-C.
 - Rekomendasi: **M2-C GO** (lihat `PHASE6B_M2_REPORT.md` bagian 12).
+
+## 11.
+M3 - Cross-Feature Integration (28 Desember 2026)
+
+Status: **M3 Cross-Feature Integration selesai; rekomendasi GO.** Bukan tag `phase-6b-complete`; M4 dan M5 belum dimulai.
+
+- Preflight: branch `phase-6b/native-feature-integration`, kode HEAD final E2E `392d54cedcd00effe7087d366a061b3e9117e23e`, working tree bersih (`git status --porcelain` kosong), tag `phase-6a-complete` di `338cbe09d1e99d3814dd48db2fd283b1634bd08b`.
+- Scope M3 hanya test/E2E/documentation; tidak ada perubahan production source di `src/core`, `src/application`, atau `mobile/src` (`git diff --name-only b0d63c8..392d54c -- src mobile/src` kosong).
+- Unit test: `mobile/tests/crossFeature.test.ts` (8 tes: `M3-1` sampai `M3-8`); total unit test mobile **203/203 PASS** (15 file) pada 28 Desember 2026.
+Unit test mobile harus dijalankan dari folder `mobile` (mis.
+`bash .scratch/run-mobile-tests.sh`) karena `svg-security-guard.test.ts` bergantung pada `cwd`.
+- Host verification (28 Desember 2026, HEAD `392d54c` bersih): web `npm test` **69/69 PASS**; boundary **152 file** (50 `src` + 102 `mobile/src`), 0 siklus; SVG guard **102 file**, 0 pelanggaran; `npx tsc -b` exit 0; `npm run build` exit 0; `cd mobile && npx tsc --noEmit` exit 0; mobile unit **203/203 PASS** (15 file; crossFeature 8/8); `inputPolicy` **7/7 PASS**; `deviceLock` **7/7 PASS**; Android export exit 0 (`entry-a457a3a9458712f03beea860fbdc44c3.hbc`, 3.190.953 bytes).
+- MuMuPlayer E2E final M3 (Run ID `2026-12-28T10-24-15-796Z`): **70 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error**, `error: null`, `gitHead 392d54cedcd00effe7087d366a061b3e9117e23e`, `dirty=false`.
+Perintah: `EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m3-cross-feature.mjs --part=main --serial=127.0.0.1:16384`.
+Report: `.scratch/adb-qa/reports/m3-main-2026-12-28T10-24-15-796Z.json`; log: `.scratch/m3-final-main2.log`; evidence: `.scratch/adb-qa/runs/emulator/2026-12-28T10-24-15-796Z/` (26 screenshot, 166 hierarchy XML, 9 log).
+Rincian per relasi: A 9 PASS, B 10 PASS, C 8 PASS, D 3 PASS, E 6 PASS, F 4 PASS, G 3 PASS, H 14 PASS, I 12 PASS, RT-01-RUNTIME 1 PASS.
+- Regression existing: `node mobile/e2e/flows/regression.mjs --serial=127.0.0.1:16384`, Run ID `2026-12-28T11-11-31-477Z`: **13 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error**, `gitHead 392d54c`, `dirty=false`.
+Report: `.scratch/adb-qa/reports/regression-2026-12-28T11-11-31-477Z.json`; log: `.scratch/m3-final-regression.log`.
+- Optional `m4c-chart --suite=rename`: Run ID `2026-12-28T11-16-03-293Z`: **3 PASS, 0 FAIL, 1 NOT VERIFIED** (visual `VR-QA12`, bukan blocker M3), 0 runtime error, `gitHead 392d54c`, `dirty=false`.
+Report: `.scratch/adb-qa/reports/m4c-chart-rename-2026-12-28T11-16-03-293Z.json`; log: `.scratch/m3-extra-m4c-rename.log`.
+- Riwayat run antara dan alasan tidak dihitung sebagai bukti final ada di `PHASE6B_M3_REPORT.md` bagian 8.
+Seluruh kegagalan run antara disebabkan bug flow atau transport ADB, bukan bug aplikasi.
+- Git commits: `ac780ba` (cross-feature unit tests), `7265d01` (M3 E2E flow), `392d54c` (reconnect ADB transport), ditambah commit dokumentasi `docs: record Phase 6B M3 cross-feature integration verification`.
+- Rekomendasi: **M3 GO**; M4 Functional Integrity & Regression dan M5 Backend Readiness & Phase 7A Handoff belum dimulai; tidak membuat tag `phase-6b-complete`.

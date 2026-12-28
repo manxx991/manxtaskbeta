@@ -1,7 +1,7 @@
 # PHASE6B_FUNCTIONAL_AUDIT.md
 
 - Proyek: `D:\ManxTask`
-- Tanggal: 27 Desember 2026
+- Tanggal: 28 Desember 2026
 - Branch: `phase-6b/native-feature-integration`
 - Baseline / approved HEAD: `338cbe09d1e99d3814dd48db2fd283b1634bd08b` (tag `phase-6a-complete`)
 - Primary QA device: MuMuPlayer (`127.0.0.1:16384`, Android 12/API 32, 720x1280 px, density 320 = 360 dp)
@@ -9,7 +9,8 @@
 - Status: **Checkpoint M1 selesai** - audit source dan dokumen, tanpa perubahan production application source.
 - Update 27 Desember 2026 (M2-A): gap S-23 profile setup, preferensi tema device-scoped, dan pemilih terminology siswa/mahasiswa sudah ditutup di branch yang sama; lihat `PHASE6B_M2_REPORT.md` dan `PHASE6B_REQUIREMENT_TRACEABILITY.md` (status terbaru). M2-B/M2-C belum dikerjakan.
 - Update 27 Desember 2026 (M2-B): gap filter pelajaran native (`TSK-04`) sudah ditutup di branch yang sama dengan filter pelajaran pada daftar Tugas (BottomSheet, stable subject ID, pelajaran arsip historis, empty state filter, isolasi akun); lihat `PHASE6B_M2_REPORT.md` dan `PHASE6B_REQUIREMENT_TRACEABILITY.md` (status terbaru). M2-C belum dikerjakan.
-- Update 27 Desember 2026 (M2-C): gap pending ops/logout warning/storage issue native (`AUTH-07`, `FIN-09`, `HOME-04`, `NFR-05`, persiapan `S-26`) sudah ditutup di branch yang sama (pending count owner-scoped, logout warning + guard, storage issue state `corrupt`/`load-error`/`persisted=false` + load retry, dev fault injection); lihat `PHASE6B_M2_REPORT.md` bagian 12. M2 Remaining Native Features selesai; M3 belum dimulai.
+- Update 27 Desember 2026 (M2-C): gap pending ops/logout warning/storage issue native (`AUTH-07`, `FIN-09`, `HOME-04`, `NFR-05`, persiapan `S-26`) sudah ditutup di branch yang sama (pending count owner-scoped, logout warning + guard, storage issue state `corrupt`/`load-error`/`persisted=false` + load retry, dev fault injection); lihat `PHASE6B_M2_REPORT.md` bagian 12. M2 Remaining Native Features selesai.
+- Update 28 Desember 2026 (M3): M3 Cross-Feature Integration selesai di branch yang sama dengan unit test `mobile/tests/crossFeature.test.ts` (`M3-1` sampai `M3-8`, 8/8 PASS) dan E2E MuMuPlayer `mobile/e2e/flows/m3-cross-feature.mjs` run `2026-12-28T10-24-15-796Z` (70 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error, `gitHead 392d54cedcd00effe7087d366a061b3e9117e23e`, `dirty=false`); regression `regression.mjs` 13 PASS. Detail: `PHASE6B_M3_REPORT.md`.
 
 ## 1.
 Ruang lingkup dan metode audit
@@ -164,21 +165,21 @@ Audit integrasi lintas fitur
 
 | Relasi data | Status | Bukti test / kode |
 | --- | --- | --- |
-| Task update tercermin di Beranda | PASS | `mobile/tests/tasks.test.ts` baris 420 (`Beranda dan Tugas membaca state bersama`); shared `useNativeStore().state` |
-| Task completion tercermin di seluruh task views | PASS | `groupTasksForList`, `sortTasks`, `tasks.test.ts` baris 192/230; Beranda memakai `homeUpcomingTasks` dari state yang sama |
-| Subject rename tercermin di task dan schedule | PASS | `subjects.test.ts` baris 109 |
-| Archived subject tidak tersedia untuk entri baru, referensi historis valid | PASS | `subjects.test.ts` baris 150; `schedule.test.ts` baris 305; `tasks.test.ts` baris 293; `taskSubjectOptions` |
-| Schedule update tercermin di Beranda dan agenda | PASS | `schedule.test.ts` baris 217 (`agenda harian, mingguan, dan nextClass memakai shared study rules`); `study.ts` `nextClass`/`classesForDay` |
-| Transaction update tercermin di wallet balances | PASS | `m4b.test.ts` baris 401; `finance.test.ts` baris 560 |
-| Transaction update tercermin di budget | PASS | `m4c.test.ts` baris 813; `budgetUsage` |
-| Transaction update tercermin di monthly report | PASS | `m4c.test.ts` baris 529/813; `monthlyReportData` |
-| Transfer tidak dihitung income/expense | PASS | `m4b.test.ts` baris 312; `m4c.test.ts` baris 595 (`transfer exclusion`) |
-| Category rename tercermin di historical report | PASS | `m4c-chart.test.ts` baris 332; `m4c.test.ts` baris 572 |
-| Account switching tidak membocorkan data akun sebelumnya | PASS | `integrity.test.ts` baris 470; `m4b.test.ts` baris 757; `finance.test.ts` baris 395; `auth` E2E `AUTH-11d/11e/12`; `scopeState` |
-| Logout tidak meninggalkan scoped state akun sebelumnya | PASS | `scopeState(raw, null)` mengosongkan seluruh koleksi; `CommitQueue.setSession(null)`; `tests/phase5b.test.ts` concurrency 7-9; `AUTH-09/10` E2E |
+| Task update tercermin di Beranda | PASS | `mobile/tests/tasks.test.ts` baris 420 (`Beranda dan Tugas membaca state bersama`); shared `useNativeStore().state`; M3: `crossFeature.test.ts` M3-1, E2E `m3-cross-feature.mjs` M3-A1, M3-A1b, M3-A2a, M3-A2b, M3-A2c (run `2026-12-28T10-24-15-796Z`) |
+| Task completion tercermin di seluruh task views | PASS | `groupTasksForList`, `sortTasks`, `tasks.test.ts` baris 192/230; Beranda memakai `homeUpcomingTasks` dari state yang sama; M3: `crossFeature.test.ts` M3-1, E2E M3-A3a, M3-A3b, M3-A4a, M3-A4b |
+| Subject rename tercermin di task dan schedule | PASS | `subjects.test.ts` baris 109; M3: `crossFeature.test.ts` M3-2, E2E M3-B1a..M3-B4d (10 check) |
+| Archived subject tidak tersedia untuk entri baru, referensi historis valid | PASS | `subjects.test.ts` baris 150; `schedule.test.ts` baris 305; `tasks.test.ts` baris 293; `taskSubjectOptions`; M3: `crossFeature.test.ts` M3-3, E2E M3-C1..M3-C4b (8 check) |
+| Schedule update tercermin di Beranda dan agenda | PASS | `schedule.test.ts` baris 217 (`agenda harian, mingguan, dan nextClass memakai shared study rules`); `study.ts` `nextClass`/`classesForDay`; M3: `crossFeature.test.ts` M3-4, E2E M3-D1a..M3-D1c (3 check) |
+| Transaction update tercermin di wallet balances | PASS | `m4b.test.ts` baris 401; `finance.test.ts` baris 560; M3: `crossFeature.test.ts` M3-5, M3-6, E2E M3-E1..M3-E4, M3-F1a, M3-F1b |
+| Transaction update tercermin di budget | PASS | `m4c.test.ts` baris 813; `budgetUsage`; M3: `crossFeature.test.ts` M3-5, M3-6, E2E M3-E3, M3-E4, M3-F2b |
+| Transaction update tercermin di monthly report | PASS | `m4c.test.ts` baris 529/813; `monthlyReportData`; M3: `crossFeature.test.ts` M3-5, M3-6, M3-7, E2E M3-E1b, M3-E4, M3-F2b, M3-G1..M3-G3 |
+| Transfer tidak dihitung income/expense | PASS | `m4b.test.ts` baris 312; `m4c.test.ts` baris 595 (`transfer exclusion`); M3: `crossFeature.test.ts` M3-6, E2E M3-F1a, M3-F1b, M3-F2a, M3-F2b |
+| Category rename tercermin di historical report | PASS | `m4c-chart.test.ts` baris 332; `m4c.test.ts` baris 572; M3: `crossFeature.test.ts` M3-7, E2E M3-G1..M3-G3 |
+| Account switching tidak membocorkan data akun sebelumnya | PASS | `integrity.test.ts` baris 470; `m4b.test.ts` baris 757; `finance.test.ts` baris 395; `auth` E2E `AUTH-11d/11e/12`; `scopeState`; M3: `crossFeature.test.ts` M3-8, E2E M3-H1..M3-H13, M3-I4..M3-I6c |
+| Logout tidak meninggalkan scoped state akun sebelumnya | PASS | `scopeState(raw, null)` mengosongkan seluruh koleksi; `CommitQueue.setSession(null)`; `tests/phase5b.test.ts` concurrency 7-9; `AUTH-09/10` E2E; M3: `crossFeature.test.ts` M3-8, E2E M3-H1..M3-H13, M3-I2, M3-I2b, M3-I3, M3-I3b |
 
-Catatan: test integrasi di atas adalah unit/contract test shared core dan store state; E2E device yang tersedia adalah `regression.mjs` (Beranda, Tugas, Jadwal, Uang, Pengaturan) dan `auth.mjs`.
-Belum ada E2E device khusus untuk rename subject atau cross-month edit.
+Catatan (update 28 Desember 2026, M3): test integrasi di atas adalah unit/contract test shared core dan store state; E2E device yang tersedia sekarang termasuk `mobile/e2e/flows/m3-cross-feature.mjs` (run final `2026-12-28T10-24-15-796Z`: 70 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error pada `gitHead 392d54cedcd00effe7087d366a061b3e9117e23e`, `dirty=false`), yang mencakup task update/completion, rename pelajaran, arsip pelajaran, update jadwal, update transaksi, transfer internal, rename kategori, logout/ganti akun, dan regresi M2; selain `regression.mjs` (Beranda, Tugas, Jadwal, Uang, Pengaturan) dan `auth.mjs`.
+Edit transaksi lintas bulan (`REP-06`/`QA-13-CROSSMONTH`) tetap belum diverifikasi E2E di perangkat, sehingga status `PARTIALLY IMPLEMENTED`-nya tidak diubah menjadi selesai tanpa bukti. Detail: `PHASE6B_M3_REPORT.md`.
 
 ## 5.
 Backend readiness audit (untuk Phase 7A dan 7B)

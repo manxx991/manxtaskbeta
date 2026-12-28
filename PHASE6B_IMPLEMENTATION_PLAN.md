@@ -111,11 +111,11 @@ Di luar M2 (jangan dikerjakan di 6B):
 Acceptance criteria M2:
 - Semua item yang dipilih lulus unit tests dan targeted E2E di MuMuPlayer (explicit serial, lock, run-scoped evidence, 0 runtime error).
 - Tidak ada functional placeholder yang tidak terdokumentasi.
-- Existing test suite tetap 69/69 web, 195/195 native, 15/15 auth emulator, 0 pelanggaran boundary/SVG.
+- Existing test suite tetap 69/69 web, 203/203 native (15 file, termasuk crossFeature.test.ts 8 tes), 15/15 auth emulator, 0 pelanggaran boundary/SVG.
 
 Estimasi total M2: 2-3 hari kerja.
 
-### M3 - Cross-Feature Integration
+### M3 - Cross-Feature Integration (SELESAI)
 Tujuan: memverifikasi seluruh relasi data yang sudah ada tetap konsisten setelah M2 dan menambah bukti device untuk relasi yang belum diuji E2E.
 
 Scope:
@@ -132,7 +132,9 @@ Acceptance criteria:
 - Semua relasi pada bagian 7 instruksi terverifikasi oleh unit test atau E2E; tidak ada FAIL; 0 runtime error.
 - Ownership isolation dan financial integrity tetap lulus.
 
-Estimasi: 0,5-1 hari kerja.
+Hasil aktual (28 Desember 2026): **M3 SELESAI; rekomendasi GO.** Unit test `mobile/tests/crossFeature.test.ts` 8/8 PASS (`M3-1..M3-8`); total unit test mobile 203/203 (15 file). E2E final `m3-cross-feature.mjs --part=main` Run ID `2026-12-28T10-24-15-796Z`: **70 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error** (`error: null`) pada `gitHead 392d54cedcd00effe7087d366a061b3e9117e23e` (`dirty=false`); regression `regression.mjs` **13 PASS** (Run ID `2026-12-28T11-11-31-477Z`, `dirty=false`); optional `m4c-chart --suite=rename` 3 PASS, 0 FAIL, 1 NOT VERIFIED visual (`VR-QA12`, bukan blocker). Host tests: web 69/69, boundary 152 file, SVG guard 102 file, `tsc -b` exit 0, `npm run build` exit 0, mobile `tsc --noEmit` exit 0, `inputPolicy` 7/7, `deviceLock` 7/7, Android export exit 0 (`entry-a457a3a9458712f03beea860fbdc44c3.hbc`, 3.190.953 bytes). Tidak ada perubahan production source di `src/core`, `src/application`, atau `mobile/src` pada M3. Dokumentasi lengkap: `PHASE6B_M3_REPORT.md`. M4 dan M5 belum dimulai; tidak ada tag `phase-6b-complete`.
+
+Estimasi: 0,5-1 hari kerja (selesai).
 
 ### M4 - Functional Integrity & Regression
 Tujuan: menjalankan regression lengkap setelah perubahan M2/M3.
