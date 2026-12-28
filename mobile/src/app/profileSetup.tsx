@@ -29,6 +29,7 @@ function ProfileSetupForm() {
     notify,
     saving,
     isDevelopmentMemory,
+    isDevelopmentAuth,
     simulateNextSaveFailure,
   } = useNativeStore();
   const { colors, spacing, radius, componentSize } = useTheme();
@@ -200,10 +201,11 @@ function ProfileSetupForm() {
             onPress={() => void submit()}
           />
 
-          {isDevelopmentMemory ? (
+          {isDevelopmentAuth ? (
             <AppText variant="bodySm" color="muted">
-              Mode development: profil hanya tersimpan di memori perangkat ini sampai aplikasi
-              ditutup. Perubahan nama belum dikirim ke Firebase production.
+              {isDevelopmentMemory
+                ? 'Mode development: profil hanya tersimpan di memori perangkat ini sampai aplikasi ditutup. Perubahan nama belum dikirim ke Firebase production.'
+                : 'Mode development: autentikasi memakai adapter in-memory. Profil tersimpan di penyimpanan perangkat ini dan belum dikirim ke Firebase production.'}
             </AppText>
           ) : null}
 

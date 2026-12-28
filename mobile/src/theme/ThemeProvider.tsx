@@ -23,6 +23,7 @@ import {
 } from '@manxtask/core/theme/tokens';
 import type { ThemeName, ThemePreference } from '@manxtask/core/types';
 import { createMemoryDevicePreferences } from '@/platform/memoryDevicePreferences';
+import { persistThemePreference } from './preferencePersistence';
 
 export type ThemeColors = Record<keyof typeof themeColors.light, string>;
 
@@ -36,6 +37,9 @@ export interface ThemeContextValue {
   componentSize: typeof componentSize;
   elevation: typeof elevation;
   setPreference: (preference: ThemePreference) => void;
+  /** Pesan aman bila preferensi gagal disimpan ke penyimpanan perangkat. */
+  preferenceSaveError: string | null;
+  retrySavePreference: () => Promise<boolean>;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -55,7 +59,9 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const systemScheme = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const [preferenceSaveError, setPreferenceSaveError] = useState<string | null>(null);
   const touchedRef = useRef(false);
+  const lastRequestedRef = useRef<ThemePreference>('system');
 
   // Muat preferensi perangkat sekali; ThemeProvider berada di luar auth guard sehingga
   // preferensi tetap berlaku pada login, logout, dan pergantian akun.
@@ -89,11 +95,20 @@ export function ThemeProvider({
     (next: ThemePreference) => {
       touchedRef.current = true;
       const normalized = normalizeThemePreference(next);
+      lastRequestedRef.current = normalized;
       setPreferenceState(normalized);
-      void preferences.save({ themePreference: normalized }).catch(() => false);
+      void persistThemePreference(preferences, normalized).then((outcome) => {
+        setPreferenceSaveError(outcome.error);
+      });
     },
     [preferences],
   );
+
+  const retrySavePreference = useCallback(async () => {
+    const outcome = await persistThemePreference(preferences, lastRequestedRef.current);
+    setPreferenceSaveError(outcome.error);
+    return outcome.ok;
+  }, [preferences]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -106,8 +121,17 @@ export function ThemeProvider({
       componentSize,
       elevation,
       setPreference,
+      preferenceSaveError,
+      retrySavePreference,
     }),
-    [preference, resolvedTheme, colors, setPreference],
+    [
+      preference,
+      resolvedTheme,
+      colors,
+      setPreference,
+      preferenceSaveError,
+      retrySavePreference,
+    ],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

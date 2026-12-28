@@ -31,7 +31,12 @@ import {
   type StorageLoadStatus,
   type StorageMode,
 } from '@/features/storage/storageState';
-import { canSignOut, saveRetryPending } from '@/features/storage/logoutPolicy';
+import {
+  canSignOut,
+  isUnexpectedSessionEnd,
+  performExplicitSignOut,
+  saveRetryPending,
+} from '@/features/storage/logoutPolicy';
 import { createStorageLoadRunner } from '@/features/storage/storageLoadRunner';
 import { monthLabel } from '@manxtask/core/format';
 
@@ -49,6 +54,8 @@ export interface NativeStoreValue {
   snackbar: string | null;
   /** true when the default in-memory development repository is active. */
   isDevelopmentMemory: boolean;
+  /** true when the active auth adapter is the in-memory development adapter. */
+  isDevelopmentAuth: boolean;
   hasDemoData: boolean;
   /** Status load storage: loading | ready | corrupt | load-error. */
   storageStatus: StorageLoadStatus;
@@ -69,6 +76,10 @@ export interface NativeStoreValue {
   retrySave: () => Promise<SaveOutcome>;
   /** Memuat ulang data lokal (retry setelah load gagal/corrupt). Tidak tumpang tindih. */
   retryLoad: () => Promise<boolean>;
+  /** Membaca data mentah yang rusak untuk dibagikan/diunduh sebelum reset. */
+  readCorruptBackup: () => Promise<string | null>;
+  /** Menyalin data rusak ke cadangan secara eksplisit lalu mulai dari state kosong. */
+  startFreshAfterCorrupt: () => Promise<boolean>;
   notify: (message: string) => void;
   dismissError: () => void;
   seedDemo: () => Promise<{ ok: boolean; message: string }>;
@@ -89,6 +100,8 @@ export interface NativeStoreValue {
   simulateCorruptLoad: () => Promise<void>;
   /** Development fixture: next load persisted=false lalu storage dimuat ulang. */
   simulateNotPersistedLoad: () => Promise<void>;
+  /** Development/QA: tulis data rusak ke SQLite lalu muat ulang (persistent mode only). */
+  simulateCorruptSqlite: () => Promise<void>;
 }
 
 const NativeStoreContext = createContext<NativeStoreValue | null>(null);
@@ -114,25 +127,34 @@ export interface NativeStoreProviderProps {
   children: ReactNode;
   /** Inject SQLite/AsyncStorage repository later; defaults to in-memory dev repository. */
   repository?: StorageRepository;
+  /** Mode penyimpanan eksplisit dari composition root (memory hanya untuk E2E/fault injection). */
+  storageMode?: StorageMode;
   /** Inject Firebase native auth later; defaults to in-memory dev auth. */
   auth?: AuthAdapter;
   /** Deterministic ID source; defaults to expo-crypto UUID v4. */
   idGenerator?: IdGenerator;
+  /** Development/QA only: tulis data rusak ke SQLite untuk menguji layar corrupt. */
+  corruptStorageForDevelopment?: () => Promise<boolean>;
 }
 
 export function NativeStoreProvider({
   children,
   repository: providedRepository,
+  storageMode: providedStorageMode,
   auth: providedAuth,
   idGenerator: providedIdGenerator,
+  corruptStorageForDevelopment,
 }: NativeStoreProviderProps) {
   const [repository] = useState<StorageRepository>(
     () => providedRepository ?? createMemoryStorageRepository(),
   );
   const [auth] = useState<AuthAdapter>(() => providedAuth ?? createDevelopmentAuth());
   const [idGenerator] = useState<IdGenerator>(() => providedIdGenerator ?? nativeIdGenerator);
-  const isDevelopmentMemory = providedRepository === undefined;
-  const storageMode: StorageMode = isDevelopmentMemory ? 'memory' : 'persistent';
+  const isDevelopmentMemory = providedStorageMode
+    ? providedStorageMode === 'memory'
+    : providedRepository === undefined;
+  const storageMode: StorageMode = providedStorageMode ?? (isDevelopmentMemory ? 'memory' : 'persistent');
+  const isDevelopmentAuth = (auth as { development?: boolean }).development === true;
 
   const [raw, setRaw] = useState<AppState>(() => structuredClone(emptyState));
   const rawRef = useRef<AppState>(raw);
@@ -223,6 +245,51 @@ export function NativeStoreProvider({
     return status.kind === 'ready';
   }, [loadStorage]);
 
+  const notify = useCallback((message: string) => {
+    setSnackbar(message);
+    globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
+  }, []);
+
+  const readCorruptBackup = useCallback(async (): Promise<string | null> => {
+    try {
+      return await repository.corruptRaw();
+    } catch {
+      return null;
+    }
+  }, [repository]);
+
+  const startFreshAfterCorrupt = useCallback(async (): Promise<boolean> => {
+    const moved = await repository.moveCorruptAside().catch(() => false);
+    if (!moved) {
+      notify('Cadangan data lama gagal dibuat. Data tidak dihapus.');
+      return false;
+    }
+    const currentUid = uidRef.current;
+    const next: AppState = {
+      ...structuredClone(emptyState),
+      settings: rawRef.current.settings ?? emptyState.settings,
+      currentUserId: currentUid,
+      users: currentUid ? [makeAccount(currentUid, auth.currentUser())] : [],
+    };
+    const saved = await repository.save(next).catch(() => false);
+    if (!saved) {
+      notify('Data baru belum berhasil disimpan. Cadangan data lama tetap tersimpan.');
+      return false;
+    }
+    const queue = new CommitQueue({
+      raw: next,
+      blocked: false,
+      save: (candidate) => repository.save(candidate),
+      nextId: () => idGenerator.next(),
+    });
+    queue.setSession(currentUid);
+    queueRef.current = queue;
+    publishRaw(next);
+    updateStorageStatus({ kind: 'ready', source: 'stored', persisted: true });
+    notify('Data kosong siap dipakai. Cadangan data lama tetap tersimpan.');
+    return true;
+  }, [auth, idGenerator, notify, publishRaw, repository, updateStorageStatus]);
+
   // 1) Init auth, lalu muat repository sekali dan build serial CommitQueue.
   useEffect(() => {
     let active = true;
@@ -245,7 +312,7 @@ export function NativeStoreProvider({
 
     const off = auth.onChange((signedIn) => {
       const nextUid = signedIn?.uid ?? null;
-      if (previousUidRef.current && !nextUid && !explicitLogoutRef.current) {
+      if (isUnexpectedSessionEnd(previousUidRef.current, nextUid, explicitLogoutRef.current)) {
         setSessionExpired(true);
       }
       if (nextUid) setSessionExpired(false);
@@ -405,11 +472,6 @@ export function NativeStoreProvider({
     };
   }, [commitInternal]);
 
-  const notify = useCallback((message: string) => {
-    setSnackbar(message);
-    globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
-  }, []);
-
   useEffect(() => {
     lastErrorRef.current = lastError;
   }, [lastError]);
@@ -442,6 +504,16 @@ export function NativeStoreProvider({
     await retryLoad();
   }, [repository, retryLoad]);
 
+  const simulateCorruptSqlite = useCallback(async () => {
+    if (!corruptStorageForDevelopment) return;
+    const written = await corruptStorageForDevelopment().catch(() => false);
+    if (!written) {
+      notify('Data uji rusak belum berhasil ditulis. Coba lagi.');
+      return;
+    }
+    await retryLoad();
+  }, [corruptStorageForDevelopment, notify, retryLoad]);
+
   const signOut = useCallback(async () => {
     if (signOutInFlightRef.current) return signOutInFlightRef.current;
     const guard = canSignOut({
@@ -458,7 +530,9 @@ export function NativeStoreProvider({
     const promise = (async () => {
       explicitLogoutRef.current = true;
       try {
-        await auth.signOut();
+        await performExplicitSignOut(auth, {
+          onError: (message) => setSnackbar(message),
+        });
       } finally {
         explicitLogoutRef.current = false;
         setSessionExpired(false);
@@ -500,6 +574,7 @@ export function NativeStoreProvider({
       lastError,
       snackbar,
       isDevelopmentMemory,
+      isDevelopmentAuth,
       hasDemoData,
       storageStatus,
       storageMode,
@@ -513,6 +588,8 @@ export function NativeStoreProvider({
       update,
       retrySave,
       retryLoad,
+      readCorruptBackup,
+      startFreshAfterCorrupt,
       notify,
       dismissError: () => {
         setLastError(null);
@@ -528,8 +605,9 @@ export function NativeStoreProvider({
       simulateLoadError,
       simulateCorruptLoad,
       simulateNotPersistedLoad,
+      simulateCorruptSqlite,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, hasDemoData, storageStatus, storageMode, pendingOperationCount, hasPendingSaveRetry, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, retryLoad, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, loadTaskFixtureAction, simulateNextSaveFailure, simulateSlowSave, simulateLoadError, simulateCorruptLoad, simulateNotPersistedLoad],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, isDevelopmentAuth, hasDemoData, storageStatus, storageMode, pendingOperationCount, hasPendingSaveRetry, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, retryLoad, readCorruptBackup, startFreshAfterCorrupt, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, loadTaskFixtureAction, simulateNextSaveFailure, simulateSlowSave, simulateLoadError, simulateCorruptLoad, simulateNotPersistedLoad, simulateCorruptSqlite],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;

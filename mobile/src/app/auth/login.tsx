@@ -18,7 +18,7 @@ import { mapAuthError } from '@manxtask/core/auth/types';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { auth, isDevelopmentMemory, sessionExpired, dismissSessionExpired } = useNativeStore();
+  const { auth, isDevelopmentAuth, sessionExpired, dismissSessionExpired } = useNativeStore();
   const { spacing, componentSize } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -109,7 +109,7 @@ export default function LoginScreen() {
             onPress={() => void submit()}
           />
 
-          {isDevelopmentMemory ? (
+          {isDevelopmentAuth ? (
             <AppText variant="bodySm" color="muted">
               Mode development: autentikasi memakai adapter in-memory di perangkat. Kata sandi dan
               akun tidak dikirim ke server.

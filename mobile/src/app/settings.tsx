@@ -16,6 +16,7 @@ import { useTheme } from '@/theme';
 import { studentTypeLabel } from '@/features/profile/profileState';
 import { logoutPrompt } from '@/features/storage/logoutPolicy';
 import { storageModeLabel, storageNotices } from '@/features/storage/storageState';
+import { mapAuthError } from '@manxtask/core/auth/types';
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -29,6 +30,7 @@ export default function SettingsScreen() {
   const {
     user,
     isDevelopmentMemory,
+    isDevelopmentAuth,
     hasDemoData,
     seedDemo,
     removeDemo,
@@ -41,6 +43,7 @@ export default function SettingsScreen() {
     simulateLoadError,
     simulateCorruptLoad,
     simulateNotPersistedLoad,
+    simulateCorruptSqlite,
     loadFinanceFixture,
     loadChartFixture,
     loadTaskFixture,
@@ -49,8 +52,16 @@ export default function SettingsScreen() {
     pendingOperationCount,
     hasPendingSaveRetry,
     retrySave,
+    readCorruptBackup,
   } = useNativeStore();
-  const { resolvedTheme, preference, colors, spacing } = useTheme();
+  const {
+    resolvedTheme,
+    preference,
+    colors,
+    spacing,
+    preferenceSaveError,
+    retrySavePreference,
+  } = useTheme();
   const [demoError, setDemoError] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState(false);
   const [fixtureError, setFixtureError] = useState<string | null>(null);
@@ -60,6 +71,7 @@ export default function SettingsScreen() {
   const [taskFixtureError, setTaskFixtureError] = useState<string | null>(null);
   const [taskFixtureBusy, setTaskFixtureBusy] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [backupInfo, setBackupInfo] = useState<string | null>(null);
 
   const name = user?.displayName?.trim() || 'Pengguna';
 
@@ -68,9 +80,20 @@ export default function SettingsScreen() {
     setLoggingOut(true);
     try {
       await signOut();
+    } catch (caught) {
+      notify(mapAuthError(caught).message);
     } finally {
       setLoggingOut(false);
     }
+  };
+
+  const checkCorruptBackup = async () => {
+    const text = await readCorruptBackup();
+    setBackupInfo(
+      text
+        ? `Cadangan data rusak tersedia: ${text.length} karakter`
+        : 'Belum ada cadangan data rusak',
+    );
   };
 
   const confirmLogout = () => {
@@ -250,7 +273,10 @@ export default function SettingsScreen() {
                 {user?.email || 'Belum masuk'}
               </AppText>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }}>
-                <StatusTag label="Akun pengembangan" tone="warning" />
+                <StatusTag
+                  label={isDevelopmentAuth ? 'Akun pengembangan' : 'Akun Firebase'}
+                  tone={isDevelopmentAuth ? 'warning' : 'primary'}
+                />
                 <StatusTag label={studentTypeLabel(user?.studentType)} tone="primary" />
               </View>
               <AppText variant="bodySm" color="muted">
@@ -288,6 +314,18 @@ export default function SettingsScreen() {
           Tema aktif: {resolvedTheme} (preferensi: {preference})
         </AppText>
         <ThemeSwitcher />
+        {preferenceSaveError ? (
+          <View style={{ gap: spacing[2] }}>
+            <ErrorState title="Tema belum tersimpan" message={preferenceSaveError} />
+            <AppButton
+              testID="theme-retry-save"
+              label="Coba simpan tema lagi"
+              variant="secondary"
+              fullWidth
+              onPress={() => void retrySavePreference()}
+            />
+          </View>
+        ) : null}
       </AppCard>
 
       <AppCard>
@@ -353,8 +391,10 @@ export default function SettingsScreen() {
           />
         )}
         <AppText variant="bodySm" color="muted">
-          Data contoh berisi 13 entri + saldo awal dan tersimpan di memori development sampai
-          aplikasi ditutup.
+          Data contoh berisi 13 entri + saldo awal dan tersimpan{' '}
+          {isDevelopmentMemory
+            ? 'di memori development sampai aplikasi ditutup.'
+            : 'di penyimpanan perangkat ini.'}
         </AppText>
       </AppCard>
 
@@ -458,6 +498,29 @@ export default function SettingsScreen() {
               onPress={() => void simulateNotPersistedLoad()}
             />
           ) : null}
+          {!isDevelopmentMemory ? (
+            <AppButton
+              testID="simulate-corrupt-sqlite"
+              label="Simulasikan data SQLite rusak (dev)"
+              variant="secondary"
+              fullWidth
+              onPress={() => void simulateCorruptSqlite()}
+            />
+          ) : null}
+          {!isDevelopmentMemory ? (
+            <AppButton
+              testID="check-corrupt-backup"
+              label="Periksa cadangan data rusak (dev)"
+              variant="secondary"
+              fullWidth
+              onPress={() => void checkCorruptBackup()}
+            />
+          ) : null}
+          {backupInfo ? (
+            <AppText variant="bodySm" color="secondary" testID="corrupt-backup-info">
+              {backupInfo}
+            </AppText>
+          ) : null}
           {isDevelopmentMemory ? (
             <AppButton
               label="Muat fixture keuangan M4A (dev)"
@@ -520,6 +583,13 @@ export default function SettingsScreen() {
             onPress={() => router.push('/chartProbe')}
           />
           <AppButton
+            testID="open-storage-bench"
+            label="Buka benchmark penyimpanan NFR-06 (dev)"
+            variant="secondary"
+            fullWidth
+            onPress={() => router.push('/storageBench')}
+          />
+          <AppButton
             label="Buka detail tugas tidak ditemukan"
             variant="secondary"
             fullWidth
@@ -553,7 +623,10 @@ export default function SettingsScreen() {
           <View style={{ flex: 1, minWidth: 160, gap: 2 }}>
             <AppText variant="titleMd">ManxTask</AppText>
             <AppText variant="bodySm" color="secondary">
-              Versi 0.1.0 • Mode pengembangan lokal (memory)
+              Versi 0.1.0 •{' '}
+              {isDevelopmentMemory
+                ? 'Mode pengembangan lokal (memory)'
+                : 'Mode pengembangan lokal (SQLite)'}
             </AppText>
             <AppText variant="labelSm" color="muted">
               Monogram MT dan wordmark ManxTask.

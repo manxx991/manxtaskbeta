@@ -7,6 +7,7 @@ import { profileNeedsSetup } from '@/features/profile/profileState';
 import { StorageIssueScreen } from '@/features/storage/StorageIssueScreen';
 import { isStorageBlocked } from '@/features/storage/storageState';
 import { createMemoryDevicePreferences } from '@/platform/memoryDevicePreferences';
+import { createNativeRuntime } from '@/platform/nativeRuntime';
 import { NativeStoreProvider, useNativeStore } from '@/store/NativeStoreProvider';
 import { ThemeProvider, useTheme } from '@/theme';
 
@@ -29,6 +30,7 @@ const PROTECTED_ROUTES = [
   'budgetForm',
   'report',
   'chartProbe',
+  'storageBench',
   'new/task',
   'new/class',
   'new/transaction',
@@ -134,12 +136,20 @@ function RootNavigator() {
 
 export default function RootLayout() {
   // Preferensi perangkat (tema) hidup di luar auth guard agar tetap berlaku saat login/logout.
-  const [devicePreferences] = useState(() => createMemoryDevicePreferences());
+  // Development default: SQLite; EXPO_PUBLIC_STORAGE_MODE=memory hanya untuk E2E lama/fault injection.
+  const [runtime] = useState(() => (__DEV__ ? createNativeRuntime() : null));
+  const [fallbackPreferences] = useState(() => createMemoryDevicePreferences());
+  const devicePreferences = runtime?.devicePreferences ?? fallbackPreferences;
   return (
     <SafeAreaProvider>
       <ThemeProvider preferences={devicePreferences}>
-        {__DEV__ ? (
-          <NativeStoreProvider>
+        {__DEV__ && runtime ? (
+          <NativeStoreProvider
+            repository={runtime.repository}
+            storageMode={runtime.storageMode}
+            auth={runtime.auth}
+            corruptStorageForDevelopment={runtime.corruptStorageForDevelopment}
+          >
             <RootNavigator />
           </NativeStoreProvider>
         ) : (

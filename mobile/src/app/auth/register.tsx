@@ -18,7 +18,7 @@ import { mapAuthError } from '@manxtask/core/auth/types';
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { auth, isDevelopmentMemory } = useNativeStore();
+  const { auth, isDevelopmentAuth } = useNativeStore();
   const { spacing } = useTheme();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -113,7 +113,7 @@ export default function RegisterScreen() {
             onPress={() => void submit()}
           />
 
-          {isDevelopmentMemory ? (
+          {isDevelopmentAuth ? (
             <AppText variant="bodySm" color="muted">
               Mode development: akun baru hanya tersimpan di memori perangkat ini sampai aplikasi
               ditutup.

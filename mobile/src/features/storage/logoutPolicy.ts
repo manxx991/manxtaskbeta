@@ -1,3 +1,6 @@
+import type { AuthAdapter } from '@manxtask/core/auth/types';
+import { mapAuthError } from '@manxtask/core/auth/types';
+
 export interface LogoutPromptInput {
   pendingCount: number;
   isMemory: boolean;
@@ -108,4 +111,39 @@ export function logoutPrompt(input: LogoutPromptInput): LogoutPrompt {
     confirmLabel: 'Keluar',
     pendingCount: 0,
   };
+}
+
+export interface ExplicitSignOutHooks {
+  onStart?: () => void;
+  onComplete?: () => void;
+  onError?: (message: string) => void;
+}
+
+/** True bila UID hilang tanpa logout eksplisit (mis. sesi kedaluwarsa/dicabut). */
+export function isUnexpectedSessionEnd(
+  previousUid: string | null,
+  nextUid: string | null,
+  explicitLogout: boolean,
+): boolean {
+  return Boolean(previousUid) && !nextUid && !explicitLogout;
+}
+
+/**
+ * Logout eksplisit dengan error yang dipetakan ke pesan aman. Mengembalikan false bila
+ * auth.signOut() gagal; sesi lokal tidak dianggap berakhir dan tidak ada unhandled rejection.
+ */
+export async function performExplicitSignOut(
+  auth: Pick<AuthAdapter, 'signOut'>,
+  hooks: ExplicitSignOutHooks = {},
+): Promise<boolean> {
+  hooks.onStart?.();
+  try {
+    await auth.signOut();
+    return true;
+  } catch (error) {
+    hooks.onError?.(mapAuthError(error).message);
+    return false;
+  } finally {
+    hooks.onComplete?.();
+  }
 }
