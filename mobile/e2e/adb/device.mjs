@@ -56,6 +56,10 @@ const WINGET_ADB = path.join(
   'adb.exe',
 );
 
+/** Pesan error ADB yang menandakan transport putus sementara (mis. emulator TCP restart). */
+const DISCONNECT_RE =
+  /device offline|device '.*' not found|device not found|device still connecting|no devices\/emulators found|protocol fault|connection reset|closed|waiting for device/i;
+
 export function syncSleep(ms) {
   const signal = new Int32Array(new SharedArrayBuffer(4));
   Atomics.wait(signal, 0, 0, ms);
@@ -170,7 +174,35 @@ export function createDevice({ serial: requestedSerial } = {}) {
   const serial = resolveSerial(adbPath, requestedSerial);
 
   const run = (args, { binary = false, allowFailure = false, timeout } = {}) => {
-    const result = runAdb(adbPath, ['-s', serial, ...args], { binary, timeout });
+    let result = runAdb(adbPath, ['-s', serial, ...args], { binary, timeout });
+    if (result.status !== 0 && DISCONNECT_RE.test(`${result.stderr || ''}\n${result.stdout || ''}`)) {
+      // Transport ADB (terutama emulator TCP) dapat putus sementara. Sambungkan ulang lalu ulangi
+      // command yang sama, KECUALI input mutasi (tap/keyevent/text) yang tidak boleh di-retry
+      // buta agar tidak terjadi double tap/double submit; untuk input hanya transport dipulihkan.
+      const isInputMutation =
+        args[0] === 'shell' && /^input\s+(tap|keyevent|text)\b/.test(String(args[1] || ''));
+      for (let attempt = 1; attempt <= 3; attempt += 1) {
+        console.log(
+          `[adb] koneksi ${serial} terputus (${args.join(' ').slice(0, 80)}), reconnect (${attempt}/3)`,
+        );
+        try {
+          if (isIpPortSerial(serial)) {
+            runAdb(adbPath, ['connect', serial], { timeout: 20000 });
+            runAdb(adbPath, ['-s', serial, 'wait-for-device'], { timeout: 10000 });
+          } else {
+            runAdb(adbPath, ['reconnect'], { timeout: 20000 });
+          }
+        } catch (error) {
+          console.log(`[adb] reconnect gagal: ${error.message}`);
+        }
+        syncSleep(2000);
+        if (isInputMutation) break;
+        result = runAdb(adbPath, ['-s', serial, ...args], { binary, timeout });
+        if (result.status === 0 || !DISCONNECT_RE.test(`${result.stderr || ''}\n${result.stdout || ''}`)) {
+          break;
+        }
+      }
+    }
     if (result.status !== 0 && !allowFailure) {
       const output = String(result.stderr || result.stdout || '').slice(0, 600);
       throw new Error(`adb ${args.join(' ')} gagal (exit ${result.status}): ${output}`);
