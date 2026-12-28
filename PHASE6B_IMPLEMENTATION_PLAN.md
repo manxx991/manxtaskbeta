@@ -224,3 +224,18 @@ Proposed Phase 6B exit criteria
 - Backend readiness plan tersedia untuk Phase 7A/7B, termasuk risiko dan keputusan yang belum diputuskan.
 - Production-only requirements tetap terpisah di Phase 7A/7B/7C/8.
 - Working tree bersih, `git diff --check` PASS, tidak ada raw evidence/credential yang di-commit, tidak ada tag `phase-6b-complete` tanpa approval.
+
+## 7.
+Update Phase 7A - SQLite Persistence & Firebase Authentication (29 Desember 2026)
+
+Status: **Phase 7A diimplementasikan dan diverifikasi pada branch `phase-7a/sqlite-firebase-auth`; rekomendasi GO untuk review Phase 7A.** Detail lengkap: `PHASE7A_REPORT.md`.
+
+- SQLite `StorageRepository` native (`mobile/src/platform/sqliteStorageRepository.ts`, `sqliteSchema.ts`) dengan Opsi 1 (dokumen JSON `AppState` di `kv['manxtask.v2']`), PRAGMA WAL/synchronous=FULL/busy_timeout=5000/foreign_keys=ON, transaksi atomik, migrasi `migrateState`, dan CO2 backup/corrupt.
+- `DevicePreferencesRepository` SQLite (`mobile/src/platform/sqliteDevicePreferences.ts`) di tabel terpisah `device_preferences`; `ThemeProvider` tetap di luar `NativeStoreProvider`.
+- Firebase Auth native adapter (`mobile/src/platform/firebaseAuth.ts`, `authMode.ts`, `nativeAuth.ts`) memakai Firebase JS SDK + AsyncStorage; `google: 'unavailable'`; env `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_AUTH_MODE`, `EXPO_PUBLIC_AUTH_EMULATOR` (emulator `http://10.0.2.2:9099`).
+- Perbaikan F-7A-01, F-7A-02, F-7A-03, F-7A-04 dengan test regresi.
+- Wiring default development SQLite; `EXPO_PUBLIC_STORAGE_MODE=memory` khusus E2E lama/fault injection.
+- Test host: web 74/74 PASS, boundary 165 file 0 siklus, mobile 300/300 PASS (24 file), Expo Doctor 20/20, Android export exit 0.
+- E2E MuMuPlayer (HEAD `e9ed145`, `dirty=false`): 18 run, 339 PASS, 0 FAIL, 6 NV visual, 0 runtime error.
+- Benchmark NFR-06 (MuMuPlayer): save median 4.536 ms, p95 6.674 ms; load median 15.656 ms, p95 27.556 ms; DB 344.064 byte.
+- Phase 7B (Firestore sync/rules), 7C (notifikasi), dan 8 (APK) belum dikerjakan; OQ tetap BELUM DIPUTUSKAN.

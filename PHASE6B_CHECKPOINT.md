@@ -7,6 +7,7 @@
 - Primary QA device: MuMuPlayer (`127.0.0.1:16384`)
 - Status: **M1 selesai; M2-A, M2-B, dan M2-C selesai; M3 Cross-Feature Integration selesai; M4 Functional Integrity & Regression selesai; M5 Backend Readiness & Phase 7A Handoff selesai secara dokumentasi** - Profile Setup S-23 & Device-scoped Theme Preferences (bagian 8), Task Subject Filter (bagian 9), Pending Operations & Storage Issues (bagian 10), Cross-Feature Integration (bagian 11), Functional Integrity & Regression (bagian 12), Backend Readiness & Phase 7A Handoff (bagian 13).
 Milestone M2 Remaining Native Features selesai; M3 Cross-Feature Integration selesai (lihat `PHASE6B_M3_REPORT.md`); M4 Functional Integrity & Regression selesai (lihat `PHASE6B_M4_REPORT.md`); M5 Backend Readiness & Phase 7A Handoff selesai secara dokumentasi (lihat `PHASE6B_M5_REPORT.md`). Phase 6B M1-M5 selesai secara dokumentasi dan menunggu review/approval pemilik. Tidak ada tag `phase-6b-complete`.
+- Update 29 Desember 2026 (Phase 7A): SQLite Persistence & Firebase Authentication diimplementasikan, diuji, dan diverifikasi di MuMuPlayer; lihat bagian 14 dan `PHASE7A_REPORT.md`.
 
 ## 1.
 Git checkpoint
@@ -290,3 +291,32 @@ Status: **M5 selesai secara dokumentasi; Phase 6B M1-M5 selesai secara dokumenta
 - Verifikasi yang dijalankan (28 Desember 2026, sebelum commit dokumentasi, working tree bersih pada `559de9a`): `npm test` -> 69/69 PASS (exit 0); `node scripts/check-boundaries.mjs` -> 152 file (50 src + 102 mobile/src), 0 siklus, SVG guard 102 file 0 pelanggaran (exit 0); `npx tsc -b` exit 0; `cd mobile && npx tsc --noEmit` exit 0.
 - E2E perangkat **TIDAK DIJALANKAN** karena M5 tidak mengubah production source; hasil M4 pada `74ab76d` (105 PASS, 0 FAIL, 6 NV visual, 0 runtime error) tetap menjadi bukti E2E terakhir.
 - Rekomendasi: **GO untuk review/approval Phase 6B**; tag `phase-6b-complete` dan Phase 7A (SQLite + Firebase Authentication) menunggu keputusan eksplisit pemilik produk.
+
+## 14.
+Phase 7A - SQLite Persistence & Firebase Authentication (29 Desember 2026)
+
+Status: **Phase 7A implementasi + test + verifikasi host + E2E MuMuPlayer + benchmark NFR-06 selesai; rekomendasi GO untuk review Phase 7A.** Tidak membuat tag `phase-6b-complete` atau tag lain; tidak push.
+
+- Preflight: branch `main` pada `842004eba089077e1af23ac571a6c26314d27e8e`; dibuat branch kerja `phase-7a/sqlite-firebase-auth` dari HEAD tersebut. `git tag --list "phase-6b*"` kosong; tag `phase-6a-complete` = `338cbe09d1e99d3814dd48db2fd283b1634bd08b`. `npm test` preflight 69/69 PASS.
+- Dependency (disetujui): `expo-sqlite ~58.0.20`, `@react-native-async-storage/async-storage 2.2.0`, `firebase ^13.5.1` (`mobile/package.json`); plugin `expo-sqlite` di `mobile/app.json`.
+- Kode HEAD final: `e9ed145e4a8b59e7d93065fa72b086c0e869dbfe` (commit kode `ef17267`, `82c2997`, `82f310a`, `0ffe31e`, `a6bc509`, `e9ed145`).
+- Implementasi:
+  - `mobile/src/platform/sqliteSchema.ts`: PRAGMA WAL, synchronous=FULL, busy_timeout=5000, foreign_keys=ON; tabel `kv`, `meta`, `device_preferences`; `PRAGMA user_version=1` + `meta.schema_version`; transaksi `BEGIN IMMEDIATE`/`COMMIT`/`ROLLBACK`.
+  - `mobile/src/platform/sqliteStorageRepository.ts`: `load/save/moveCorruptAside/backupText/corruptRaw` sesuai `StorageRepository`; paritas `src/infrastructure/web/storageRepository.ts` + `migrateState`; rotasi backup generasi lama; helper dev raw.
+  - `mobile/src/platform/sqliteDevicePreferences.ts`: tabel `device_preferences` terpisah dari `AppState`; tema bertahan lintas login/logout/ganti akun/restart dan saat data akun corrupt.
+  - `mobile/src/platform/firebaseAuth.ts`, `authMode.ts`, `nativeAuth.ts`: Firebase JS SDK (`initializeAuth` + `getReactNativePersistence(AsyncStorage)`), Auth Emulator `http://10.0.2.2:9099`, env `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_AUTH_MODE`, `EXPO_PUBLIC_AUTH_EMULATOR`; memakai `resolveAuthConfig`.
+  - `mobile/src/platform/nativeRuntime.ts` + `storageMode.ts`: default development SQLite; `EXPO_PUBLIC_STORAGE_MODE=memory` hanya untuk E2E lama/fault injection.
+  - `mobile/src/app/_layout.tsx`: runtime SQLite + Firebase Auth (bila dikonfigurasi) untuk development; `ProductionGuard` tetap fail-closed untuk non-`__DEV__`.
+  - `mobile/src/theme/ThemeProvider.tsx` + `preferencePersistence.ts`: F-7A-03 (error simpan tema aman + retry).
+  - `mobile/src/features/storage/logoutPolicy.ts` (`performExplicitSignOut`), `NativeStoreProvider.tsx`, `settings.tsx`: F-7A-04.
+  - `mobile/src/features/storage/StorageIssueScreen.tsx`: `Bagikan cadangan mentah` dan `Mulai dari data kosong` untuk corrupt.
+  - `src/core/storageKeys.ts`, `src/infrastructure/web/storageRepository.ts`: F-7A-01/F-7A-02.
+  - `mobile/src/dev/storageBenchmark.ts`, `mobile/src/app/storageBench.tsx`: benchmark NFR-06 dev-only `/storageBench`.
+- Test host (HEAD `e9ed145`, dirty=false): web `npm test` **74/74 PASS**, boundary **165 file** (51 src + 114 mobile/src) 0 siklus, SVG guard 114 file 0 pelanggaran, `tsc -b` exit 0, `npm run build` exit 0, Auth Emulator **15/15 PASS**; mobile `tsc --noEmit` exit 0, unit **300/300 PASS** (24 file), `expo install --check` ok, `expo-doctor` **20/20** (retry setelah kegagalan jaringan), `test:charts` PASS, node smoke harness **14/14 PASS**, Android export exit 0 (`entry-effef857e9a7db8716ac99c9a6d6ccb9.hbc`, 3.715.129 byte), SHA-256 logo identik baseline.
+- E2E MuMuPlayer final (HEAD `e9ed145`, `dirty=false`): 18 run, **339 PASS, 0 FAIL, 6 NOT VERIFIED (visual), 0 runtime error**.
+  - Flow baru: `phase7a-persistence` 17 PASS (`2026-12-28T20-33-17-393Z`), `phase7a-corrupt` 11 PASS (`2026-12-28T20-44-48-063Z`), `phase7a-benchmark` 10 PASS (`2026-12-28T20-53-20-949Z`), `phase7a-firebase-auth` 10 PASS (`2026-12-28T20-57-04-986Z`).
+  - Suite lama (Metro `EXPO_PUBLIC_STORAGE_MODE=memory`): regression 13, smoke 10 + 3 NV, auth core 22, auth branding 16, m4c-chart fixture 24 + 3 NV, m4-crossmonth 20, m2c pending 11, m2c storage 19, m2c layout 7, m3 cross-feature 70, m2a setup 23, m2a responsive 15, m2b main 30, m2b responsive 11.
+- Benchmark NFR-06 (MuMuPlayer, dataset 1.000 entitas + 100 pending + 1 saldo awal, 5 pemanasan + 20 pengukuran): save median **4.536 ms**, save p95 **6.674 ms**, save max 9.034 ms; load median **15.656 ms**, load p95 **27.556 ms**, load max 33.714 ms; ukuran DB **344.064 byte**; 0 save gagal; verdict kriteria median/p95 <= 1.000 ms terpenuhi. Perangkat fisik: TIDAK DIUKUR (hanya MuMuPlayer tersedia).
+- F-7A-01, F-7A-02, F-7A-03, F-7A-04 sudah diperbaiki dengan test regresi.
+- OQ-01, OQ-04, OQ-06, OQ-07, OQ-12, OQ-13, OQ-14 tetap BELUM DIPUTUSKAN.
+- Rekomendasi: **GO untuk review Phase 7A**; Phase 7B/7C/8 belum dikerjakan; tidak ada tag `phase-6b-complete`.
