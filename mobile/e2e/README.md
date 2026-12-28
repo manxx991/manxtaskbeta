@@ -120,6 +120,7 @@ mobile/e2e/
     m2a-profile.mjs  # Phase 6B M2-A: profile setup S-23 + device theme preference (setup/responsive)
     m2b-task-filter.mjs  # Phase 6B M2-B: task subject filter (main/responsive)
     m2c-storage.mjs  # Phase 6B M2-C: pending operations, storage issue states, logout guards (pending/storage/layout)
+    m3-cross-feature.mjs  # Phase 6B M3: cross-feature integration (task, subject, schedule, finance, akun)
   tests/
     deviceLock.test.mjs  # 7 targeted tests untuk exclusive per-device lock
     inputPolicy.test.mjs # 7 targeted tests untuk kebijakan retry input injection
@@ -129,7 +130,7 @@ mobile/e2e/
 ## Exclusive per-device lock
 
 Setiap flow (`smoke`, `m4c-chart`, `a11y-chart`, `auth`, `regression`, `m2a-profile`,
-`m2b-task-filter`) memanggil `acquireDeviceLock(device.serial, { flow, command })` dari
+`m2b-task-filter`, `m2c-storage`, `m3-cross-feature`) memanggil `acquireDeviceLock(device.serial, { flow, command })` dari
 `adb/deviceLock.mjs` tepat setelah `createDevice()` me-resolve ADB target, lalu melepasnya di
 blok `finally`.
 
@@ -341,6 +342,7 @@ node mobile/e2e/flows/m2b-task-filter.mjs --part=responsive --serial=127.0.0.1:1
 node mobile/e2e/flows/m2c-storage.mjs --part=pending --serial=127.0.0.1:16384
 node mobile/e2e/flows/m2c-storage.mjs --part=storage --serial=127.0.0.1:16384
 node mobile/e2e/flows/m2c-storage.mjs --part=layout --serial=127.0.0.1:16384
+node mobile/e2e/flows/m3-cross-feature.mjs --part=main --serial=127.0.0.1:16384
 # atau: ANDROID_SERIAL=127.0.0.1:16384 node mobile/e2e/flows/smoke.mjs
 ```
 
@@ -386,6 +388,19 @@ Phase 6B M2-C (`m2c-storage.mjs`):
 - `--part=layout`: font 160% dan lebar 450 dp untuk kartu penyimpanan, dialog logout, dan layar storage issue (0 node overflow, tombol retry dalam layar), lalu `ENV-RESTORE-M2C` (font scale dan density kembali).
 - Fault injection memakai tombol diagnostik development-only di `/settings` (`simulate-next-save-failure`, `simulate-slow-save`, `simulate-load-error`, `simulate-corrupt-load`, `simulate-not-persisted`) yang hanya tersedia saat `__DEV__ && isDevelopmentMemory`; semua fault sekali pakai sehingga otomatis pulih.
 - Rekomendasi menjalankan part satu per satu pada emulator MuMuPlayer; bila input dispatch membeku, ikuti langkah restart guest di bagian "Catatan teknis".
+
+Phase 6B M3 (`m3-cross-feature.mjs`, `--part=main`):
+- Satu sesi aplikasi in-memory yang membuat data lewat UI lalu membuktikan relasi lintas fitur:
+  - **A. Task update/completion**: buat pelajaran + tugas lewat form, cek Beranda dan Tugas, ubah judul tugas lewat Detail -> Edit, tandai selesai, cek section Selesai di Tugas dan Beranda menyembunyikan tugas, buka kembali tugas dan cek Beranda/Tugas kembali konsisten.
+- **B. Subject rename**: buat jadwal dengan pelajaran yang sama, cek Beranda `Kelas berikutnya` dan agenda mingguan, rename pelajaran lewat form mata kuliah, lalu buktikan nama baru tampil di daftar Tugas, detail tugas, label + hasil filter pelajaran, agenda mingguan, detail jadwal, dan Beranda dengan `subjectId` tetap.
+- **C. Subject arsip**: arsipkan pelajaran terpakai lewat UI; form tugas baru dan form jadwal baru tidak menawarkan pelajaran arsip; daftar Tugas/Jadwal, detail, dan tag `Diarsipkan` tetap menampilkan referensi lama; filter Tugas menampilkan pelajaran arsip bertanda `Arsip` dan tetap memfilter tugas historis.
+- **D. Schedule update**: ubah hari dan ruangan jadwal lewat form edit; verifikasi detail jadwal, agenda mingguan (baris lama hilang), dan Beranda `Kelas berikutnya`.
+- **E. Transaction update**: muat fixture keuangan M4A (development-only), catat angka awal Uang + Laporan, edit nominal transaksi `Fixture dev: makan` dari Rp25.000 menjadi Rp40.000, lalu verifikasi saldo Cash/Cashless, total, pemasukan, pengeluaran, anggaran, dan laporan bulanan berubah sesuai.
+- **F. Transfer exclusion**: transfer Cash -> Cashless Rp25.000; verifikasi pratinjau, saldo kedua dompet berpindah, total saldo tetap, pemasukan/pengeluaran/anggaran/breakdown/tren di laporan tidak berubah, dan transfer tampil di riwayat sebagai `Transfer internal`.
+- **G. Category rename**: rename kategori `Makan` menjadi `Makan & Minuman`; laporan historis dan detail transaksi historis memakai nama baru dengan total/persentase tetap; dompet dan anggaran tidak berubah.
+- **H. Account switching**: logout akun development A (dialog pending M2-C), daftar akun B lewat UI, buktikan Beranda/Tugas/Jadwal/Uang/Laporan/Pengaturan akun B kosong dan tidak memuat data A; kembali ke akun A dan buktikan seluruh data A utuh.
+- **I. Regresi M2**: tema perangkat tetap (default sistem -> Terang -> tetap Terang lintas akun -> dipulihkan ke `Ikuti sistem`), filter M2-B tetap berfungsi, pending count M2-C tetap owner-scoped, dialog logout akun A memuat jumlah pending, dialog akun B normal.
+- Menggunakan exclusive per-device lock, serial eksplisit, evidence run-scoped, dan logcat `--pid` (segmen runtime dicatat beberapa kali).
 
 Phase 6B M2-A (`m2a-profile.mjs`):
 - `--part=setup`: deep link `/profileSetup` tanpa sesi diarahkan ke login; akun development lengkap langsung ke Beranda (tanpa onboarding); settings menampilkan nama + tipe profil + tombol Edit profil; prefill edit; validasi nama kosong; save failure mempertahankan draft; retry berhasil; perubahan nama/tipe tercermin di Beranda, settings, dan istilah `Mata pelajaran`; tema Terang/Gelap/Ikuti sistem; tema tidak reset saat navigasi, logout, login, dan ganti akun; register tanpa nama diarahkan ke `/profileSetup`; akun baru dengan/tanpa save failure berfungsi.
