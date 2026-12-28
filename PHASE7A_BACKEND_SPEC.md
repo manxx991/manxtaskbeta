@@ -33,7 +33,7 @@ Fakta dependency saat ini (diperiksa di repo):
 | Paket | Status di repo | Bukti |
 | --- | --- | --- |
 | `firebase` (JS SDK) | Ada di root, versi terpasang 13.5.1 | `package.json:17` (`"firebase": "^13.5.1"`), `node_modules/firebase/package.json` versi `13.5.1` |
-| `@firebase/auth` | Versi terpasang 1.13.13 (dependency `firebase`) | `node_modules/@firebase/auth/package.json` versi `1.13.13`; entry `react-native` mengekspor `getReactNativePersistence` dan `initializeAuth` (`node_modules/@firebase/auth/dist/index.rn.d.ts:35-44`) |
+| `@firebase/auth` | Versi terpasang 1.13.13 (dependency `firebase`) | `node_modules/@firebase/auth/package.json` versi `1.13.13`; entry `react-native` mengekspor `getReactNativePersistence` dan `initializeAuth` (`node_modules/@firebase/auth/dist/index.rn.d.ts:30-40`) |
 | `expo-sqlite` | **Belum terpasang** di `mobile/node_modules` | `ls mobile/node_modules/expo-sqlite` -> `No such file or directory`. Expo SDK 58 menyebut versi kompatibel `~58.0.20` di `mobile/node_modules/expo/bundledNativeModules.json` |
 | `@react-native-async-storage/async-storage` | **Belum terpasang** di `mobile/node_modules` | `ls mobile/node_modules \| grep -iE "sqlite\|async-storage\|firebase"` -> tidak ada hasil (exit 1). Versi kompatibel Expo SDK 58: `2.2.0` (`bundledNativeModules.json`) |
 | `@react-native-firebase/auth` | **Belum terpasang** | tidak ada di `mobile/package.json` |
@@ -345,7 +345,7 @@ Kontrak: salin dulu, baru hapus.
 2. Tulis salinan ke `manxtask.v2.backup` (web `CORRUPT_BACKUP_KEY`, baris 124) dan verifikasi isi yang tertulis sama dengan yang dibaca (read-back).
 3. Bila penulisan salinan gagal -> don't delete apa pun, kembalikan `false` (web baris 124). Web `startFreshAfterCorrupt` menampilkan pesan `'Cadangan data lama gagal dibuat. Muat ulang halaman dan coba unduh cadangan dulu.'` (`src/store/store.tsx:285`).
 4. Bila salinan berhasil -> hapus kunci sumber yang rusak, kembalikan `true` (web baris 125-130).
-5. **Hanya boleh dipanggil setelah persetujuan eksplisit pengguna**, tidak pernah otomatis saat boot/load/logout. Di web, dialog konfirmasi ada di `src/components/StorageNotice.tsx:43-68` (`Mulai dari data kosong`, teks menjelaskan cadangan mentah disimpan lebih dulu), dan `store.startFreshAfterCorrupt` (`src/store/store.tsx:283-303`) memanggil `repository.moveCorruptAside()` baru kemudian `repository.save(next)`. Di native M2-C, `moveCorruptAside()` belum dipanggil di mana pun (lihat `PHASE6B_M2_REPORT.md` baris 594) dan `StorageIssueScreen` baru punya tombol `Coba muat ulang` (`mobile/src/app/settings.tsx` tidak relevan; `mobile/src/features/storage/StorageIssueScreen.tsx:43-51`).
+5. **Hanya boleh dipanggil setelah persetujuan eksplisit pengguna**, tidak pernah otomatis saat boot/load/logout. Di web, dialog konfirmasi ada di `src/components/StorageNotice.tsx:43-77` (`Mulai dari data kosong`, teks menjelaskan cadangan mentah disimpan lebih dulu), dan `store.startFreshAfterCorrupt` (`src/store/store.tsx:283-303`) memanggil `repository.moveCorruptAside()` baru kemudian `repository.save(next)`. Di native M2-C, `moveCorruptAside()` belum dipanggil di mana pun (lihat `PHASE6B_M2_REPORT.md` baris 594) dan `StorageIssueScreen` baru punya tombol `Coba muat ulang` (`mobile/src/app/settings.tsx` tidak relevan; `mobile/src/features/storage/StorageIssueScreen.tsx:43-51`).
 
 #### `backupText()` dan `corruptRaw()` untuk tombol unduh cadangan
 
@@ -476,7 +476,7 @@ Catatan implementasi: `createFirebaseAuth` web saat ini mengimpor `firebase/app`
 Fakta yang sudah diverifikasi di repo:
 
 - Root `package.json:17` memasang `firebase` `^13.5.1`; versi terpasang `13.5.1`.
-- `@firebase/auth` terpasang `1.13.13`; `package.json`-nya mengekspor kondisi `react-native` -> `./dist/rn/index.js`, dan `node_modules/@firebase/auth/dist/index.rn.d.ts:35-44` mengekspor `getReactNativePersistence(storage)` serta `initializeAuth(app, deps?)`.
+- `@firebase/auth` terpasang `1.13.13`; `package.json`-nya mengekspor kondisi `react-native` -> `./dist/rn/index.js`, dan `node_modules/@firebase/auth/dist/index.rn.d.ts:30-40` mengekspor `getReactNativePersistence(storage)` serta `initializeAuth(app, deps?)`.
 - `@firebase/auth` mendeklarasikan peer dependency opsional `@react-native-async-storage/async-storage` `^2.2.0 || ^3.0.0` (`node_modules/@firebase/auth/package.json`).
 - Expo SDK 58 `mobile/node_modules/expo/bundledNativeModules.json` mencantumkan `@react-native-async-storage/async-storage` `2.2.0` dan `expo-sqlite` `~58.0.20`.
 - `mobile/package.json` belum memiliki `firebase`, `@react-native-async-storage/async-storage`, `expo-sqlite`, atau `@react-native-firebase/*`.
@@ -592,7 +592,7 @@ Kode baru yang perlu ditambahkan (usulan pesan bahasa Indonesia):
    - `storageLoadRunner` membuang hasil load yang selesai setelah UID berubah (`mobile/src/features/storage/storageLoadRunner.ts:43,48`).
 4. **Logout eksplisit vs sesi berakhir.** `signOut()` di `NativeStoreProvider` menyetel `explicitLogoutRef.current = true` sebelum `auth.signOut()` dan mengembalikannya di `finally`, lalu `setSessionExpired(false)` (baris 458-465). `onChange(null)` selama flag aktif tidak memicu banner. Sebaliknya, `onChange(null)` di luar `signOut()` (mis. token dicabut) memicu `sessionExpired`, dan `LoginScreen` menampilkan `ErrorState` `Sesi berakhir` (`mobile/src/app/auth/login.tsx:53-60`). Development bisa mensimulasikan dengan `simulateSessionExpiry()` (`NativeStoreProvider.tsx:475-478`). E2E: `AUTH-13/13b`; unit: `mobile/tests/storageState.test.ts` C24 (baris 564-594).
 5. **Pergantian akun.** Setelah `signIn` akun B, `onChange(B)` menaikkan generation queue; commit akun A yang belum berjalan ditolak. `scopeState(raw, uid)` (`src/core/access.ts:8-41`) memproyeksikan seluruh koleksi, user, wallet setup, dan `syncQueue` hanya milik UID aktif. `scopeState(raw, null)` mengosongkan semua koleksi saat logout. Bukti: `tests/phase5b.test.ts` concurrency 7-9 (baris 694, 722), `mobile/tests/storageState.test.ts` C26 (baris 620), `mobile/tests/crossFeature.test.ts` M3-8 (baris 880), E2E auth AUTH-11d/11e/12 dan M3-H/M3-I.
-6. **SYNC-12 untuk Phase 7B.** Sync worker nanti wajib menangkap `(uid, generation)` saat mulai, memeriksa `auth.currentUser()?.uid === ownerUid` sebelum push dan sebelum menerapkan ack/pull, serta membatalkan hasil yang sesinya sudah berubah. Jangan pernah mengirim operasi akun A memakai token sesi B. `CommitQueue` sudah memakai pola generation ini (`src/application/commitQueue.ts:82-89, 127-144`); sync worker harus meniru pola yang sama (`PHASE7B_SYNC_SPEC.md` bagian 3.6).
+6. **SYNC-12 untuk Phase 7B.** Sync worker nanti wajib menangkap `(uid, generation)` saat mulai, memeriksa `auth.currentUser()?.uid === ownerUid` sebelum push dan sebelum menerapkan ack/pull, serta membatalkan hasil yang sesinya sudah berubah. Jangan pernah mengirim operasi akun A memakai token sesi B. `CommitQueue` sudah memakai pola generation ini (`src/application/commitQueue.ts:82-89, 127-144`); sync worker harus meniru pola yang sama (`PHASE7B_SYNC_SPEC.md` bagian 4.5).
 
 ### 4.6 Email verification dan Google Sign-In
 
@@ -684,8 +684,8 @@ Rekomendasi Google Sign-In: **tetap `google: 'unavailable'` sampai OQ-01 diputus
 ### OQ-12 - Aturan konflik edit/edit dan hapus/edit pada dua perangkat?
 
 - **Pertanyaan:** Kebijakan konflik edit/edit dan hapus/edit pada dua perangkat (PRD baris 470; juga PRD 6.11 SYNC-08/09 baris 269-270 dan edge case baris 419-420).
-- **Kondisi saat ini di kode:** `SyncOperation` tidak memiliki `baseVersion`/`deviceId` (`src/core/types.ts:103-114`); `SyncTransport` hanya `push` (`src/application/ports.ts:42-44`); `diffOperations` mencatat `delete` dari `deletedAt` (`src/core/commit.ts:124, 128`); belum ada pull/conflict. Status terperinci ada di `PHASE7B_SYNC_SPEC.md` bagian 5.
-- **Rekomendasi teknis awal:** konflik edit/edit ditampilkan ke pengguna (simpan kedua versi) untuk transaksi keuangan, minimal tidak menimpa diam-diam; detail opsi dan dampak ada di `PHASE7B_SYNC_SPEC.md` bagian 5.
+- **Kondisi saat ini di kode:** `SyncOperation` tidak memiliki `baseVersion`/`deviceId` (`src/core/types.ts:103-114`); `SyncTransport` hanya `push` (`src/application/ports.ts:42-44`); `diffOperations` mencatat `delete` dari `deletedAt` (`src/core/commit.ts:124, 128`); belum ada pull/conflict. Status terperinci ada di `PHASE7B_SYNC_SPEC.md` bagian 6.
+- **Rekomendasi teknis awal:** konflik edit/edit ditampilkan ke pengguna (simpan kedua versi) untuk transaksi keuangan, minimal tidak menimpa diam-diam; detail opsi dan dampak ada di `PHASE7B_SYNC_SPEC.md` bagian 6.
 - **Status:** **BELUM DIPUTUSKAN - menunggu keputusan pemilik produk**
 - **Dampak:** menentukan desain `baseVersion`, bentuk `PullResult`, dan UI resolusi di Phase 7B.
 

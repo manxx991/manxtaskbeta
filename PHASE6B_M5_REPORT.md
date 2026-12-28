@@ -13,7 +13,8 @@ Metadata
   - `git rev-parse "phase-6a-complete^{}"` -> `338cbe09d1e99d3814dd48db2fd283b1634bd08b`
   - `git rev-parse phase-6a-complete` -> `f7bf694b7fb083e93b998425bd493bf26b49126b` (objek annotated tag; commit yang ditunjuk tetap `338cbe09...`)
 - Commit dokumentasi berisi spesifikasi dan update dokumen: `551e52b5509ceea9740f20864bb4fefdb44fe6bf` (`docs: record Phase 6B M5 backend readiness and Phase 7A handoff`)
-- Commit dokumentasi yang menambahkan laporan ini: dibuat di atas `551e52b`; hash final ada di output jawaban akhir dan dapat dibaca dengan `git log -1 --format="%H %s"` (hash commit tidak dapat ditulis di dalam file yang ikut di-commit oleh commit tersebut).
+- Commit dokumentasi berisi laporan ini: `9ed63608cad25ce7f3cb5b65012e5c1c93064137` (`docs: record Phase 6B M5 final report and verification evidence`), dibuat di atas `551e52b`
+- Commit koreksi dokumentasi akhir (perbaikan referensi baris dan angka checklist): `docs: correct M5 spec references and checklist counts`; HEAD final dapat dibaca dengan `git log -1 --format="%H %s"`
 - Primary QA device (bukti M4; tidak dipakai di M5): MuMuPlayer `127.0.0.1:16384` (`MuMuPlayerGlobal-12.0-0`, Android 12/API 32, x86_64, 720x1280 px, density 320 = 360 dp, Expo Go 58.0.7)
 - Status M5: **SELESAI secara dokumentasi (audit, desain, handoff).**
 - Status Phase 6B: **M1-M5 selesai secara dokumentasi; menunggu review/approval pemilik.** Phase 6B belum dinyatakan final; tidak ada tag `phase-6b-complete`.
@@ -56,20 +57,21 @@ Metode dan batasan:
 Fakta dependency diperiksa langsung dari `node_modules` (versi `firebase`/`@firebase/auth`, entry `react-native`, `bundledNativeModules.json`), bukan dari asumsi.
 - Tidak menambah dependency, tidak membuat skema SQLite nyata, tidak mengaktifkan Firebase native, tidak mengubah konfigurasi build.
 - Tidak menjalankan MuMuPlayer/Metro dan tidak mengubah data perangkat karena tidak ada perubahan kode aplikasi.
-- Output perintah panjang disimpan lengkap di `.scratch/m5/verify-final.log`; tabel di bagian 4 mengutip baris output persis apa adanya (tanpa pembulatan).
+- Output perintah panjang disimpan lengkap di `.scratch/m5/verify-final.log` (run 1), `.scratch/m5/verify-postcommit.log` (run 2), dan `.scratch/m5/verify-final-2.log` (run 3 setelah commit koreksi); tabel di bagian 4 mengutip baris output persis apa adanya (tanpa pembulatan).
 
 ## 4.
 Tabel semua verifikasi yang dijalankan
 
-Semua perintah dijalankan dari `D:\ManxTask` kecuali nomor 8 (dari `D:\ManxTask\mobile`), pada `gitHead 551e52b5509ceea9740f20864bb4fefdb44fe6bf` (commit dokumentasi M5 pertama; working tree bersih, `dirty=false`).
-Log lengkap: `.scratch/m5/verify-final.log`.
-`npm test` juga dijalankan lebih awal pada kode HEAD `559de9a` (sebelum perubahan dokumen) dengan hasil sama.
+Semua perintah dijalankan dari `D:\ManxTask` kecuali nomor 8 (dari `D:\ManxTask\mobile`).
+Run 1 dijalankan pada `gitHead 551e52b5509ceea9740f20864bb4fefdb44fe6bf` (commit dokumentasi M5 pertama; working tree bersih, `dirty=false`), log lengkap `.scratch/m5/verify-final.log`; tabel di bawah mencatat Run 1.
+Run 2 dijalankan setelah commit laporan pada `gitHead 9ed63608cad25ce7f3cb5b65012e5c1c93064137` (`dirty=false`) dengan 8 perintah yang sama dan hasil identik, log `.scratch/m5/verify-postcommit.log`.
+Run 3 dijalankan setelah commit koreksi dokumentasi dengan 8 perintah yang sama dan hasil identik, log `.scratch/m5/verify-final-2.log`.
 
 | # | Perintah persis | Output (baris persis) | Exit code | gitHead | dirty | PASS/FAIL |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `git status --porcelain` | (tidak ada output; working tree bersih) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
 | 2 | `git diff --check` | (tidak ada output) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
-| 3 | `git diff --name-only 559de9aec1c3710d71f73d6cd3387d1d83304730..HEAD` | `NATIVE_UI_INVENTORY.md`, `PHASE6B_CHECKPOINT.md`, `PHASE6B_FUNCTIONAL_AUDIT.md`, `PHASE6B_IMPLEMENTATION_PLAN.md`, `PHASE6B_REQUIREMENT_TRACEABILITY.md`, `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`, `QA_REPORT.md`, `README.md` (semua `.md`; `.scratch` tidak ikut karena gitignored) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
+| 3 | `git diff --name-only 559de9aec1c3710d71f73d6cd3387d1d83304730..HEAD` | `NATIVE_UI_INVENTORY.md`, `PHASE6B_CHECKPOINT.md`, `PHASE6B_FUNCTIONAL_AUDIT.md`, `PHASE6B_IMPLEMENTATION_PLAN.md`, `PHASE6B_REQUIREMENT_TRACEABILITY.md`, `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`, `QA_REPORT.md`, `README.md` pada Run 1 (9 file; Run 2/3 menambah `PHASE6B_M5_REPORT.md` = 10 file; semua `.md`; `.scratch` tidak ikut karena gitignored) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` (ulang identik di `9ed63608cad25ce7f3cb5b65012e5c1c93064137` dan HEAD final) | false | **PASS** |
 | 4 | `git diff --stat 559de9aec1c3710d71f73d6cd3387d1d83304730..HEAD -- src mobile/src mobile/app package.json mobile/package.json` | (tidak ada output; kosong) | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
 | 5 | `npm test` | `ℹ tests 69`; `ℹ pass 69`; `ℹ fail 0`; `info: Import graph: 152 file (50 src + 102 mobile/src), 0 siklus`; `info: SVG security guard: 102 file mobile/src diperiksa, 0 pelanggaran`; `PASS: batas arsitektur aman (152 file, 152 modul diperiksa).` | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
 | 6 | `node scripts/check-boundaries.mjs` | `info: Import graph: 152 file (50 src + 102 mobile/src), 0 siklus`; `info: SVG security guard: 102 file mobile/src diperiksa, 0 pelanggaran`; `PASS: batas arsitektur aman (152 file, 152 modul diperiksa).` | 0 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | false | **PASS** |
@@ -115,7 +117,7 @@ Kunci `manxtask.v1`, `manxtask.v1.backup`, `manxtask.v2.backup` dipertahankan ma
 PRAGMA usulan: `journal_mode = WAL`, `synchronous = FULL`, `busy_timeout = 5000`, `foreign_keys = ON` (dengan alasan masing-masing).
 - Ketergantungan `CommitQueue`: `save` dipanggil di `src/application/commitQueue.ts:160`; reject diubah menjadi `saved=false` (baris 159-163); `false`/reject -> `pendingRetry`, `STORAGE_ERROR`, state committed lama (baris 164-168); state baru hanya setelah `save` true (baris 170-173).
 - Migrasi dan versioning: dua domain versi (`PRAGMA user_version`/`meta.schema_version` untuk skema SQLite dan `state.version = 2` di `src/core/types.ts:135` yang divalidasi `src/core/migrate.ts:166`); alur load parity dengan web; backup sebelum migrasi; idempoten; tidak menimpa data mentah; memakai `migrateState`; `source: 'migrated'`, `persisted`, `legacyAvailable`; hubungan kunci `manxtask.v2`, `manxtask.v1`, `manxtask.v1.backup`, `manxtask.v2.backup`.
-- Korupsi dan backup: kapan `corrupt: true` (JSON rusak, versi tidak dikenal, baris/nominal invalid, overflow), isi `raw`/`message`, `moveCorruptAside` salin dulu + verifikasi + baru hapus, hanya setelah persetujuan eksplisit pengguna (dialog web `src/components/StorageNotice.tsx:43-68`; native belum ada), `backupText`/`corruptRaw` untuk tombol unduh, kapan backup boleh dihapus dan cara mencegah kehilangan permanen.
+- Korupsi dan backup: kapan `corrupt: true` (JSON rusak, versi tidak dikenal, baris/nominal invalid, overflow), isi `raw`/`message`, `moveCorruptAside` salin dulu + verifikasi + baru hapus, hanya setelah persetujuan eksplisit pengguna (dialog web `src/components/StorageNotice.tsx:43-77`; native belum ada), `backupText`/`corruptRaw` untuk tombol unduh, kapan backup boleh dihapus dan cara mencegah kehilangan permanen.
 - `persisted=false`: definisi (data terbaca tetapi gagal ditulis ke penyimpanan persisten), kapan terjadi, dampak UI (`describeLoadResult`/`storageNotices` di `mobile/src/features/storage/storageState.ts:47-57, 82-107`; `StorageIssueScreen`; `testID="storage-notice-not-persisted"`), langkah pemulihan.
 - `DevicePreferencesRepository`: tema disimpan di tabel `device_preferences` (row `themePreference`), bukan di `AppState`, sehingga bertahan lintas login/logout/ganti akun dan restart; tidak terhapus `moveCorruptAside`/reset akun; `ThemeProvider` berada di luar `NativeStoreProvider` (`mobile/src/app/_layout.tsx:137-148`; `mobile/src/theme/ThemeProvider.tsx:62-96`); `normalizeThemePreference` di `src/core/theme/tokens.ts:80-82`.
 - Rencana pengujian Phase 7A: contract test semua implementasi `StorageRepository`, simulasi kegagalan transaksi (quota penuh, disk error, crash before/after commit), migrasi v1 -> v2 -> SQLite + backup + idempotensi, pengukuran NFR-06 (<= 1 detik untuk 1.000 catatan, metode pengukuran detail), konsistensi data + `syncQueue` tanpa operasi yatim (T1-T17).
@@ -126,7 +128,7 @@ Bagian A2 - Firebase Auth native:
 Tiap method: kontrak sekarang, perilaku adapter Firebase native usulan, error yang mungkin.
 - Dua opsi SDK + rekomendasi eksplisit:
   - **Opsi 1 (direkomendasikan): Firebase JS SDK** (`firebase/app` + `firebase/auth`) dengan `initializeAuth` + `getReactNativePersistence(AsyncStorage)`.
-Fakta terverifikasi di repo: `firebase` root 13.5.1, `@firebase/auth` 1.13.13, kondisi ekspor `react-native` ada (`node_modules/@firebase/auth/package.json`), `getReactNativePersistence` di `node_modules/@firebase/auth/dist/index.rn.d.ts:35-44`; `@react-native-async-storage/async-storage` versi kompatibel Expo SDK 58 `2.2.0` di `mobile/node_modules/expo/bundledNativeModules.json`, belum terpasang; `mobile/package.json` belum punya `firebase`.
+Fakta terverifikasi di repo: `firebase` root 13.5.1, `@firebase/auth` 1.13.13, kondisi ekspor `react-native` ada (`node_modules/@firebase/auth/package.json`), `getReactNativePersistence` di `node_modules/@firebase/auth/dist/index.rn.d.ts:30-40`; `@react-native-async-storage/async-storage` versi kompatibel Expo SDK 58 `2.2.0` di `mobile/node_modules/expo/bundledNativeModules.json`, belum terpasang; `mobile/package.json` belum punya `firebase`.
 - **Opsi 2: React Native Firebase** (`@react-native-firebase/auth`) butuh native build/prebuild, tidak jalan di Expo Go (PRD 6.12 baris 293; `ARCHITECTURE.md:223`).
 - Konfigurasi: env native usulan `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_APP_ID`, `EXPO_PUBLIC_AUTH_MODE`, `EXPO_PUBLIC_AUTH_EMULATOR`, dibedakan dari `VITE_FIREBASE_*` web (`src/core/auth/config.ts:32`; `src/infrastructure/web/auth/index.ts:14-26`; `.env.example:8-16`).
 Auth Emulator: web `http://127.0.0.1:9099` (`firebase.ts:13`, `firebase.json:3-6`); dari emulator Android memakai alias host `10.0.2.2:9099`, atau `adb reverse tcp:9099 tcp:9099` untuk perangkat fisik; `firebase.json` saat ini hanya listen `127.0.0.1`.
@@ -199,7 +201,8 @@ Commit pada branch `main` (tidak ada push ke remote; tidak ada tag):
 | Commit | Pesan | File |
 | --- | --- | --- |
 | `551e52b5509ceea9740f20864bb4fefdb44fe6bf` | `docs: record Phase 6B M5 backend readiness and Phase 7A handoff` | Baru: `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`. Diubah: `PHASE6B_CHECKPOINT.md`, `PHASE6B_IMPLEMENTATION_PLAN.md`, `PHASE6B_FUNCTIONAL_AUDIT.md`, `PHASE6B_REQUIREMENT_TRACEABILITY.md`, `QA_REPORT.md`, `NATIVE_UI_INVENTORY.md`, `README.md`. |
-| (commit berikutnya di atas `551e52b`) | `docs: record Phase 6B M5 final report and verification evidence` | Baru: `PHASE6B_M5_REPORT.md` |
+| `9ed63608cad25ce7f3cb5b65012e5c1c93064137` | `docs: record Phase 6B M5 final report and verification evidence` | Baru: `PHASE6B_M5_REPORT.md` |
+| (commit koreksi di atas `9ed6360`) | `docs: correct M5 spec references and checklist counts` | Diubah: `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`, `PHASE6B_M5_REPORT.md`; hash final ada di `git log -1` |
 
 Tidak ada perubahan pada `src/**`, `mobile/src/**`, `mobile/app/**`, `mobile/app.json`, `package.json`, `mobile/package.json`, lockfile, `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`, atau `design/prd_aplikasi_pelajar_mvp_v0_1_652783.md` (diverifikasi dengan `git diff --stat 559de9ae...HEAD -- src mobile/src mobile/app package.json mobile/package.json` yang kosong).
 
@@ -208,12 +211,12 @@ Kondisi akhir lingkungan
 
 - `git status --porcelain`: kosong setelah commit (working tree bersih).
 - `git diff --check`: exit 0.
-- Branch: `main`; HEAD kode: `559de9aec1c3710d71f73d6cd3387d1d83304730`; HEAD setelah commit dokumentasi: `git log -1 --format="%H %s"`.
+- Branch: `main`; HEAD kode: `559de9aec1c3710d71f73d6cd3387d1d83304730`; HEAD setelah commit dokumentasi: `9ed63608cad25ce7f3cb5b65012e5c1c93064137`; HEAD final termasuk commit koreksi: `git log -1 --format="%H %s"`.
 - Tag `phase-6b*`: tidak ada (tidak membuat `phase-6b-complete`).
 Tag `phase-6a-complete` tetap menunjuk commit `338cbe09d1e99d3814dd48db2fd283b1634bd08b`.
-- Tidak ada push ke remote; setelah dua commit dokumentasi lokal, `git status -sb` menunjukkan `## main...origin/main [ahead 2]` dan remote tidak diubah.
+- Tidak ada push ke remote; setelah tiga commit dokumentasi lokal (551e52b, 9ed6360, commit koreksi), `git status -sb` menunjukkan `## main...origin/main [ahead 3]` dan remote tidak diubah.
 - Tidak ada MuMuPlayer/Metro/ADB yang dinyalakan pada M5; tidak ada proses aplikasi yang diubah.
-- Log verifikasi: `.scratch/m5/verify-final.log`, `.scratch/m5/verify-postcommit.log`, `.scratch/m5/check-boundaries.log`, `.scratch/m5/tsc-web.log`, `.scratch/m5/tsc-mobile.log` (semua di `.scratch/` yang gitignored, tidak di-commit).
+- Log verifikasi: `.scratch/m5/verify-final.log`, `.scratch/m5/verify-postcommit.log`, `.scratch/m5/verify-final-2.log`, `.scratch/m5/check-boundaries.log`, `.scratch/m5/tsc-web.log`, `.scratch/m5/tsc-mobile.log` (semua di `.scratch/` yang gitignored, tidak di-commit).
 
 ## 10.
 Batasan yang tetap ada
@@ -244,15 +247,17 @@ Rencana pada prompt M5: total 2,5-4 jam kerja aktif (0,5 hari kerja), dengan rin
 
 | Tahap | Rencana | Aktual |
 | --- | --- | --- |
-| Preflight + baca dokumen + kode kontrak | 20-30 menit | sekitar 17 menit (23:23-23:40 WIB) |
-| Menulis `PHASE7A_BACKEND_SPEC.md` (SQLite + Firebase Auth native) | 65-100 menit | sekitar 9 menit (23:40-23:49 WIB) |
-| Menulis `PHASE7B_SYNC_SPEC.md` | 30-45 menit | sekitar 3 menit (23:49-23:52 WIB) |
-| Risk register + update dokumen PHASE6B/QA/inventory/README/traceability | 45-70 menit | sekitar 4 menit (23:52-23:56 WIB) |
-| Commit pertama + verifikasi 8 perintah + simpan log | 10-20 menit | sekitar 3 menit (23:56-23:59 WIB) |
-| Menulis `PHASE6B_M5_REPORT.md` + perbaikan tabel + commit kedua + cek akhir | 25-40 menit | sekitar 11 menit (23:59-00:10 WIB) |
-| **Total** | **2,5-4 jam kerja aktif** | **sekitar 47 menit (23:23-00:10 WIB), di bawah estimasi; sesi dimulai 28 Desember 2026 23:23 WIB** |
+| Preflight + baca dokumen + kode kontrak | 20-30 menit | sekitar 2 menit (proses sesi mulai 23:48:07 WIB; `PHASE7A_BACKEND_SPEC.md` ditulis 23:49:43) |
+| Menulis `PHASE7A_BACKEND_SPEC.md` (SQLite + Firebase Auth native) | 65-100 menit | sekitar 1 menit (mtime file 23:49:43, setelah pembacaan kontrak) |
+| Menulis `PHASE7B_SYNC_SPEC.md` | 30-45 menit | sekitar 2 menit (23:49:43-23:51:52) |
+| Risk register + update dokumen PHASE6B/QA/inventory/README/traceability | 45-70 menit | sekitar 4 menit (23:51:52-23:56:43) |
+| Commit pertama + verifikasi 8 perintah + simpan log | 10-20 menit | sekitar 2 menit (commit `551e52b` 23:57:39; `verify-final.log` 23:58:54) |
+| Menulis `PHASE6B_M5_REPORT.md` + commit kedua + amend | 25-40 menit | sekitar 12 menit (file 00:01:23-00:09:44; commit `9ed6360`) |
+| Audit akhir + koreksi referensi + verifikasi ulang + commit koreksi | 10-20 menit | sekitar 8 menit (00:10-00:18 WIB) |
+| **Total** | **2,5-4 jam kerja aktif** | **sekitar 30 menit (23:48-00:18 WIB), di bawah estimasi** |
 
-Catatan: waktu aktual diukur dari jam sesi (WIB, UTC+7) dan dibulatkan ke menit terdekat; tidak ada E2E perangkat yang memakan waktu pada M5.
+Catatan: waktu aktual diukur dari jam sesi (WIB, UTC+7), mtime file, dan timestamp commit, lalu dibulatkan ke menit terdekat; tidak ada E2E perangkat yang memakan waktu pada M5.
+Timestamp 23:23:01 pada file repo adalah waktu checkout/snapshot dan bukan awal sesi aktif M5; proses sesi (`hermes.exe`) mulai 23:48:07 WIB.
 
 ## 12.
 Keputusan/penyimpangan tanpa arahan eksplisit
@@ -263,29 +268,29 @@ Keputusan/penyimpangan tanpa arahan eksplisit
 **Baseline tag:** tidak mengubah tag.
 `git rev-parse phase-6a-complete` mengembalikan objek tag `f7bf694b...`, sedangkan commit yang ditunjuk (`phase-6a-complete^{}`) adalah `338cbe09...`; keduanya konsisten.
 3.
-**Dua commit dokumentasi:** commit pertama (`551e52b`) berisi spesifikasi + update dokumen; commit kedua berisi laporan final ini agar tabel verifikasi memuat hasil nyata pada working tree bersih.
+**Tiga commit dokumentasi:** commit pertama (`551e52b`) berisi spesifikasi + update dokumen; commit kedua (`9ed6360`) berisi laporan final ini; commit ketiga berisi koreksi referensi baris dan angka checklist setelah audit akhir (`docs: correct M5 spec references and checklist counts`).
 4.
 **Temuan kode baru:** menambahkan daftar `F-7A-01`..`F-7A-04` di laporan dan spesifikasi tanpa mengubah kode/test, sesuai batasan M5.
 5.
 **Condongan daftar risiko ke laporan final:** risk register 10 risiko ditulis lengkap di bagian 6 laporan ini dan dirujuk dari spesifikasi agar tidak ada duplikasi yang dapat divergen.
 6.
-**Checklist 13 exit criteria:** prompt meminta checklist 13 item "Claude 13"; `PHASE6B_IMPLEMENTATION_PLAN.md` bagian 6 memuat 8 butir kriteria.
+**Checklist 13 exit criteria:** prompt meminta checklist 13 item "Claude 13"; `PHASE6B_IMPLEMENTATION_PLAN.md` bagian 6 memuat 9 butir kriteria.
 Checklist 13 di bagian 13 diturunkan dengan memecah butir suite regresi menjadi item terpisah (web 69/69, mobile 127/127+, Auth Emulator 15/15, Expo Doctor 20/20, boundary/SVG, lock tests, E2E perangkat) tanpa menambah atau menghapus kriteria asli.
 Asal tiap item dicantumkan.
 7.
 **Tidak menjalankan E2E perangkat/Metro/ADB:** sesuai batasan prompt karena M5 tidak mengubah production source; hasil M4 tidak disalin sebagai hasil M5.
 8.
-**Verifikasi tambahan:** menjalankan `node scripts/check-boundaries.mjs`, `npx tsc -b`, dan `cd mobile && npx tsc --noEmit` pada working tree bersih setelah commit pertama; `npm test` juga dijalankan sebelum perubahan dokumen dengan hasil sama.
+**Verifikasi tambahan:** menjalankan 8 perintah verifikasi tiga kali: pada `551e52b` (`verify-final.log`), pada `9ed6360` setelah commit laporan (`verify-postcommit.log`), dan setelah commit koreksi (`verify-final-2.log`), semuanya pada working tree bersih dengan hasil identik.
 
 ## 13.
 Checklist 13 exit criteria Phase 6B (item -> bukti -> status)
 
-Sumber kriteria asli: `PHASE6B_IMPLEMENTATION_PLAN.md` bagian 6 (8 butir).
+Sumber kriteria asli: `PHASE6B_IMPLEMENTATION_PLAN.md` bagian 6 (9 butir).
 Checklist 13 di bawah memecah butir suite regresi menjadi item terpisah; tidak ada kriteria baru yang ditambahkan.
 
 | # | Item exit criteria | Bukti | Status |
 | --- | --- | --- | --- |
-| 1 | Seluruh requirement Phase 6B (M1-M5) terpenuhi dan dokumen `PHASE6B_*` diperbarui dengan bukti final | `PHASE6B_REQUIREMENT_TRACEABILITY.md` (81 requirement, 51 IMPLEMENTED, 12 PARTIALLY IMPLEMENTED, 2 DEVELOPMENT ONLY, 1 NOT IMPLEMENTED, 14 DEFERRED TO PHASE 7, 1 DEFERRED TO PHASE 8); `PHASE6B_CHECKPOINT.md` bagian 8-13; `PHASE6B_M5_REPORT.md`; update M5 di `PHASE6B_IMPLEMENTATION_PLAN.md:165-196`, `PHASE6B_FUNCTIONAL_AUDIT.md`, `QA_REPORT.md`, `NATIVE_UI_INVENTORY.md`, `README.md` | **PASS** (secara dokumentasi) |
+| 1 | Seluruh requirement Phase 6B (M1-M5) terpenuhi dan dokumen `PHASE6B_*` diperbarui dengan bukti final | `PHASE6B_REQUIREMENT_TRACEABILITY.md` (81 requirement, 51 IMPLEMENTED, 12 PARTIALLY IMPLEMENTED, 2 DEVELOPMENT ONLY, 1 NOT IMPLEMENTED, 14 DEFERRED TO PHASE 7, 1 DEFERRED TO PHASE 8); `PHASE6B_CHECKPOINT.md` bagian 8-13; `PHASE6B_M5_REPORT.md`; update M5 di `PHASE6B_IMPLEMENTATION_PLAN.md:165-194`, `PHASE6B_FUNCTIONAL_AUDIT.md`, `QA_REPORT.md`, `NATIVE_UI_INVENTORY.md`, `README.md` | **PASS** (secara dokumentasi) |
 | 2 | Tidak ada functional placeholder yang tidak terdokumentasi; S-25/S-26/S-27 yang deferred ditandai jelas | Traceability baris 112 (`S-26` `DEFERRED TO PHASE 7`), baris 111 (`S-25` `DEFERRED TO PHASE 7`), baris 121 (`S-27` `DEVELOPMENT ONLY`); `PHASE6B_FUNCTIONAL_AUDIT.md` bagian 7 + catatan status; `ProductionGuard` `mobile/src/app/_layout.tsx:38-51,141-147` | **PASS** |
 | 3 | Cross-feature consistency terverifikasi (unit + E2E) | `mobile/tests/crossFeature.test.ts` 8/8 PASS (`M3-1..M3-8`, baris 94-880); E2E `m3-cross-feature.mjs --part=main` Run ID `2026-12-28T10-24-15-796Z`: 70 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error, `gitHead 392d54c`, `dirty=false` (`PHASE6B_M3_REPORT.md`); edit transaksi lintas bulan `m4-crossmonth` Run ID `2026-12-28T14-44-15-334Z`: 20 PASS | **PASS** |
 | 4 | Ownership isolation dan financial integrity terjaga; tidak ada FAIL pada test terkait | `mobile/tests/integrity.test.ts` 10/10, `finance.test.ts` 14/14, `m4b.test.ts` 19/19, `m4c.test.ts` 24/24, `m4c-chart.test.ts` 10/10, `crossFeature.test.ts` 8/8; `tests/phase5b.test.ts` 30/30 termasuk concurrency 7-13; `tests/phase4.test.ts` 28/28; E2E M4 105 PASS, 0 FAIL | **PASS** |
@@ -299,4 +304,4 @@ Checklist 13 di bawah memecah butir suite regresi menjadi item terpisah; tidak a
 | 12 | Backend readiness plan tersedia untuk Phase 7A/7B, termasuk risiko dan keputusan yang belum diputuskan | `PHASE7A_BACKEND_SPEC.md`, `PHASE7B_SYNC_SPEC.md`, risk register 10 risiko (bagian 6), daftar keputusan terbuka (bagian 7) | **PASS** |
 | 13 | Production-only requirements tetap terpisah di Phase 7A/7B/7C/8; working tree bersih; `git diff --check` PASS; tidak ada raw evidence/credential di-commit; tidak ada tag `phase-6b-complete` tanpa approval | Traceability: `SYNC-*`/`AUTH-*` deferred to Phase 7, `NFR-07` deferred to Phase 8; M5 verifikasi: `git status --porcelain` kosong, `git diff --check` exit 0, `git tag --list "phase-6b*"` kosong, `.scratch/` gitignored (`.gitignore:27`), tidak ada push | **PASS** |
 
-Kesimpulan bagian 13: **13/13 terpenuhi berdasarkan bukti yang tersimpan di repo.** Verifikasi host yang dijalankan ulang langsung pada M5 adalah item 5, 9, dan 13; item lain merujuk bukti M3/M4 yang dinyatakan dengan status "TIDAK DIJALANKAN ulang di M5" dan tidak diklaim sebagai hasil run M5. Phase 6B siap untuk review/approval pemilik produk; belum ada tag `phase-6b-complete`.
+Kesimpulan bagian 13: **13/13 terpenuhi berdasarkan bukti yang tersimpan di repo.** Verifikasi host yang dijalankan ulang langsung pada M5 adalah item 5 dan 9; item 13 adalah pemeriksaan working tree/git; item 1, 2, dan 12 adalah pemeriksaan dokumentasi; item 3, 4, 6, 7, 8, 10, dan 11 merujuk bukti M3/M4 yang dinyatakan dengan status "TIDAK DIJALANKAN ulang di M5" dan tidak diklaim sebagai hasil run M5. Phase 6B siap untuk review/approval pemilik produk; belum ada tag `phase-6b-complete`.

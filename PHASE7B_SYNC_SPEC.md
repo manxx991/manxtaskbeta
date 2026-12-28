@@ -240,7 +240,7 @@ Aturan penggabungan (usulan): `pull` tidak boleh menimpa operasi lokal yang belu
 | `lastSyncAt` | ISO 8601 `serverTime` terakhir per `(deviceId, activeUid)` | `device_state` | Cursor sinkronisasi spesifik perangkat dan akun; perangkat lain punya posisi berbeda |
 | `initialDownloadState` | `'not_started' \| 'in_progress' \| 'complete' \| 'failed'` | `device_state` | Status unduhan awal per instalasi (`SYNC-03`, PRD baris 413) |
 | `notificationPermission` | `'granted' \| 'denied' \| 'default'` | `device_state` | Izin OS per perangkat; perlu dikoordinasikan dengan `AppState.settings.notificationPermission` (`src/core/types.ts:120`) yang dipakai web saat ini |
-| `appBuild` | `string` (mis. `mobile/app.json:4` `version` + `android.package` `com.manxtask.dev` baris 14) | `device_state` | Versi build terpasang, bukan data akun |
+| `appBuild` | `string` (mis. `mobile/app.json:6` `version` + `android.package` `com.manxtask.dev` baris 14) | `device_state` | Versi build terpasang, bukan data akun |
 
 Skema usulan untuk Opsi 1 (`PHASE7A_BACKEND_SPEC.md` bagian 3.3):
 
@@ -380,6 +380,6 @@ Skenario minimal dan expected result:
 - `mobile/src/store/NativeStoreProvider.tsx`: `pendingOperationCount` 485.
 - `mobile/src/platform/idGenerator.ts`: `nativeIdGenerator` 9-11.
 - `mobile/package.json`: dependency list 5-22.
-- `mobile/app.json`: `version` 4, `android.package` 14.
+- `mobile/app.json`: `version` 6, `android.package` 14.
 - `firebase.json`: emulators 1-13.
 - `tests/phase5b.test.ts`: concurrency 7 694, 8-9 722; `mobile/tests/storageState.test.ts`: C24 564, C26 620; `mobile/tests/crossFeature.test.ts`: M3-8 880.
