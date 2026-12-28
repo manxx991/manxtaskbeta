@@ -5,8 +5,8 @@
 - Branch: `phase-6b/native-feature-integration`
 - Approved baseline / tag: `338cbe09d1e99d3814dd48db2fd283b1634bd08b` (`phase-6a-complete`)
 - Primary QA device: MuMuPlayer (`127.0.0.1:16384`)
-- Status: **M1 selesai; M2-A, M2-B, dan M2-C selesai; M3 Cross-Feature Integration selesai; M4 Functional Integrity & Regression selesai** - Profile Setup S-23 & Device-scoped Theme Preferences (bagian 8), Task Subject Filter (bagian 9), Pending Operations & Storage Issues (bagian 10), Cross-Feature Integration (bagian 11), Functional Integrity & Regression (bagian 12).
-Milestone M2 Remaining Native Features selesai; M3 Cross-Feature Integration selesai (lihat `PHASE6B_M3_REPORT.md`); M4 Functional Integrity & Regression selesai (lihat `PHASE6B_M4_REPORT.md`). M5 belum dimulai; tidak ada tag `phase-6b-complete`.
+- Status: **M1 selesai; M2-A, M2-B, dan M2-C selesai; M3 Cross-Feature Integration selesai; M4 Functional Integrity & Regression selesai; M5 Backend Readiness & Phase 7A Handoff selesai secara dokumentasi** - Profile Setup S-23 & Device-scoped Theme Preferences (bagian 8), Task Subject Filter (bagian 9), Pending Operations & Storage Issues (bagian 10), Cross-Feature Integration (bagian 11), Functional Integrity & Regression (bagian 12), Backend Readiness & Phase 7A Handoff (bagian 13).
+Milestone M2 Remaining Native Features selesai; M3 Cross-Feature Integration selesai (lihat `PHASE6B_M3_REPORT.md`); M4 Functional Integrity & Regression selesai (lihat `PHASE6B_M4_REPORT.md`); M5 Backend Readiness & Phase 7A Handoff selesai secara dokumentasi (lihat `PHASE6B_M5_REPORT.md`). Phase 6B M1-M5 selesai secara dokumentasi dan menunggu review/approval pemilik. Tidak ada tag `phase-6b-complete`.
 
 ## 1.
 Git checkpoint
@@ -270,3 +270,23 @@ Status: **M4 Functional Integrity & Regression selesai; rekomendasi GO.** Bukan 
 Report JSON tidak diubah.
 - Commit M4: `f29e55b` (`test(mobile): add M4 cross-month transaction E2E flow`), `74ab76d` (`test(e2e): collect full settings screen for smoke POC-05`), ditambah commit dokumentasi `docs: record Phase 6B M4 functional integrity and regression verification`.
 - Rekomendasi: **M4 GO**; M5 Backend Readiness & Phase 7A Handoff belum dimulai; tidak membuat tag `phase-6b-complete`.
+
+## 13.
+M5 - Backend Readiness & Phase 7A Handoff (28 Desember 2026)
+
+Status: **M5 selesai secara dokumentasi; Phase 6B M1-M5 selesai secara dokumentasi dan menunggu review/approval pemilik.** Tidak ada perubahan kode produksi, dependency, skema SQLite nyata, atau Firebase native. Tidak membuat tag `phase-6b-complete`.
+
+- Preflight aktual: `git rev-parse HEAD` -> `559de9aec1c3710d71f73d6cd3387d1d83304730`; `git branch --show-current` -> `main` (catatan: prompt menyebut `phase-6b/native-feature-integration`, tetapi `main`, `phase-6b/native-feature-integration`, dan `origin/phase-6b/native-feature-integration` semuanya menunjuk commit yang sama); `git tag --list "phase-6b*"` -> kosong; `git status --porcelain` -> kosong sebelum pekerjaan; tag `phase-6a-complete` -> commit `338cbe09d1e99d3814dd48db2fd283b1634bd08b` (objek annotated tag `f7bf694b7fb083e93b998425bd493bf26b49126b`).
+- Deliverable baru:
+  - `PHASE7A_BACKEND_SPEC.md`: spesifikasi `StorageRepository` SQLite (mapping 5 method + `DevicePreferencesRepository`, arti field `LoadResult`, 2 opsi skema + rekomendasi, atomisitas/PRAGMA/CommitQueue, migrasi & versi, korupsi & backup, `persisted=false`, test plan, NFR-06) dan adapter Firebase Auth native (mapping `AuthAdapter`, 2 opsi SDK + rekomendasi, konfigurasi `EXPO_PUBLIC_*`, error mapping, siklus sesi, email verification/Google, test plan, keamanan).
+  - `PHASE7B_SYNC_SPEC.md`: kondisi kontrak sekarang, usulan ekstensi `SyncOperation` (baseVersion/deviceId/createdAt/lastAttemptAt/serverVersion/ackedAt, state lebih lengkap, opsi `AppState.version` 2 vs 3), usulan ekstensi `SyncTransport` (`push` + `pull` + `ack?`, `PullResult`, cursor, batch/backoff, pruning, binding `ownerUid` + generation), `DeviceState`, keputusan terbuka (OQ-12, OQ-07, OQ-13, OQ-06, OQ-01/04, OQ-14), catatan Firestore Security Rules, dan test plan.
+  - `PHASE6B_M5_REPORT.md`: laporan final M5 termasuk risk register 10 risiko dan checklist 13 exit criteria Phase 6B.
+- Ringkasan rekomendasi teknis:
+  - SQLite Phase 7A: **Opsi 1** - satu dokumen JSON `AppState` di tabel `kv(key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)` dengan key `manxtask.v2` (sesuai `ARCHITECTURE.md:182`), plus tabel terpisah `device_preferences` untuk preferensi tema perangkat; `save` wajib satu transaksi, `PRAGMA journal_mode = WAL`, `synchronous = FULL`, `busy_timeout = 5000`, `foreign_keys = ON`.
+  - Firebase Auth native Phase 7A: **Opsi 1** - Firebase JS SDK (`firebase` 13.5.1 + `@firebase/auth` 1.13.13, entry `react-native` menyediakan `initializeAuth` + `getReactNativePersistence`) dengan AsyncStorage; React Native Firebase ditolak untuk sekarang karena butuh native build dan tidak jalan di Expo Go.
+  - Phase 7B: ekstensi `SyncOperation` (tanpa menaikkan `AppState.version` ke 3 saat ini) dan `SyncTransport` (push + pull + ack opsional) diusulkan; semua tambahan field harus dipertahankan `normalizeOperation` (`src/core/migrate.ts:102-119`).
+- Keputusan yang tetap BELUM DIPUTUSKAN (menunggu pemilik produk): OQ-01 (Google Sign-In), OQ-04 (verifikasi email/kebijakan kata sandi), OQ-06 (saldo negatif/koreksi saldo awal/biaya transfer), OQ-07 (logout saat ada pending), OQ-12 (kebijakan konflik sync), OQ-13 (Firestore + SQLite), OQ-14 (perangkat/versi Android).
+- Temuan audit baru yang TIDAK diperbaiki di M5 (kode tidak boleh diubah): `F-7A-01` (`moveCorruptAside` web hanya menghapus `STORAGE_KEY`, tidak `LEGACY_KEY`), `F-7A-02` (`backupText`/`corruptRaw` web tidak pernah membaca `CORRUPT_BACKUP_KEY`), `F-7A-03` (kegagalan simpan preferensi tema di `ThemeProvider` diabaikan), `F-7A-04` (`auth.signOut()` rejection tidak ditangkap di `NativeStoreProvider`/`settings.tsx`).
+- Verifikasi yang dijalankan (28 Desember 2026, sebelum commit dokumentasi, working tree bersih pada `559de9a`): `npm test` -> 69/69 PASS (exit 0); `node scripts/check-boundaries.mjs` -> 152 file (50 src + 102 mobile/src), 0 siklus, SVG guard 102 file 0 pelanggaran (exit 0); `npx tsc -b` exit 0; `cd mobile && npx tsc --noEmit` exit 0.
+- E2E perangkat **TIDAK DIJALANKAN** karena M5 tidak mengubah production source; hasil M4 pada `74ab76d` (105 PASS, 0 FAIL, 6 NV visual, 0 runtime error) tetap menjadi bukti E2E terakhir.
+- Rekomendasi: **GO untuk review/approval Phase 6B**; tag `phase-6b-complete` dan Phase 7A (SQLite + Firebase Authentication) menunggu keputusan eksplisit pemilik produk.

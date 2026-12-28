@@ -178,7 +178,9 @@ Acceptance criteria:
 - Tidak ada perubahan production backend/source yang tidak disetujui.
 - Phase 6B exit criteria terpenuhi.
 
-Estimasi: 0,5-1 hari kerja.
+Hasil aktual (28 Desember 2026): **M5 SELESAI secara dokumentasi; rekomendasi GO untuk review/approval Phase 6B.** Deliverable: `PHASE7A_BACKEND_SPEC.md` (spesifikasi SQLite `StorageRepository` + Firebase Auth native), `PHASE7B_SYNC_SPEC.md` (ekstensi `SyncOperation`/`SyncTransport`, `DeviceState`, OQ-12, catatan Firestore Security Rules), `PHASE6B_M5_REPORT.md` (laporan final + risk register 10 risiko + checklist 13 exit criteria). Tidak ada perubahan kode produksi, dependency, skema SQLite nyata, atau Firebase native (`git diff --stat 559de9ae...HEAD -- src mobile/src mobile/app package.json mobile/package.json` kosong). Verifikasi host: `npm test` 69/69 PASS, boundary 152 file 0 siklus, SVG guard 102 file 0 pelanggaran, `npx tsc -b` exit 0, `cd mobile && npx tsc --noEmit` exit 0. E2E perangkat TIDAK DIJALANKAN karena M5 tidak mengubah production source; bukti E2E terakhir tetap M4 pada `74ab76d`. Keputusan terbuka (OQ-01, OQ-04, OQ-06, OQ-07, OQ-12, OQ-13, OQ-14) tetap BELUM DIPUTUSKAN - menunggu keputusan pemilik produk. Tidak ada tag `phase-6b-complete`.
+
+Estimasi: 0,5-1 hari kerja (selesai secara dokumentasi).
 
 ## 4.
 Ringkasan estimasi effort
@@ -189,8 +191,8 @@ Ringkasan estimasi effort
 | M2 Remaining Native Features | 2-3 hari kerja |
 | M3 Cross-Feature Integration | 0,5-1 hari kerja |
 | M4 Functional Integrity & Regression | 0,5-1 hari kerja |
-| M5 Backend Readiness & Phase 7A Handoff | 0,5-1 hari kerja |
-| **Total tersisa** | **sekitar 2-3 hari kerja** setelah M2 selesai (estimasi M3-M5, belum termasuk review/approval) |
+| M5 Backend Readiness & Phase 7A Handoff | 0,5-1 hari kerja (selesai secara dokumentasi) |
+| **Total tersisa** | **0 hari kerja untuk dokumentasi Phase 6B**; M1-M5 selesai secara dokumentasi, menunggu review/approval pemilik dan keputusan OQ sebelum Phase 7A/7B |
 
 ## 5.
 Keputusan arsitektur yang diperlukan sebelum M2

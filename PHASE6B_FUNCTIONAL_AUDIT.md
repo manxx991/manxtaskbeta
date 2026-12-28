@@ -12,6 +12,7 @@
 - Update 27 Desember 2026 (M2-C): gap pending ops/logout warning/storage issue native (`AUTH-07`, `FIN-09`, `HOME-04`, `NFR-05`, persiapan `S-26`) sudah ditutup di branch yang sama (pending count owner-scoped, logout warning + guard, storage issue state `corrupt`/`load-error`/`persisted=false` + load retry, dev fault injection); lihat `PHASE6B_M2_REPORT.md` bagian 12. M2 Remaining Native Features selesai.
 - Update 28 Desember 2026 (M3): M3 Cross-Feature Integration selesai di branch yang sama dengan unit test `mobile/tests/crossFeature.test.ts` (`M3-1` sampai `M3-8`, 8/8 PASS) dan E2E MuMuPlayer `mobile/e2e/flows/m3-cross-feature.mjs` run `2026-12-28T10-24-15-796Z` (70 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error, `gitHead 392d54cedcd00effe7087d366a061b3e9117e23e`, `dirty=false`); regression `regression.mjs` 13 PASS. Detail: `PHASE6B_M3_REPORT.md`.
 - Update 28 Desember 2026 (M4): regresi lengkap dan verifikasi edit transaksi lintas bulan (`REP-06`/`QA-13-CROSSMONTH`) selesai; seluruh suite E2E final pada `gitHead 74ab76ddccea0bb948e4c5ae381020a695ef7fb9` (`dirty=false`) menghasilkan 105 PASS, 0 FAIL, 6 NV visual, 0 runtime error, termasuk `m4-crossmonth` Run ID `2026-12-28T14-44-15-334Z` 20 PASS yang memverifikasi transaksi Rp50.000 berpindah Desember 2026 -> November 2026 dan kembali ke Desember 2026. Detail: `PHASE6B_M4_REPORT.md`.
+- Update 28 Desember 2026 (M5): backend readiness dan handoff Phase 7A selesai secara dokumentasi. Spesifikasi integrasi SQLite `StorageRepository` dan Firebase Auth native ada di `PHASE7A_BACKEND_SPEC.md`; spesifikasi ekstensi `SyncOperation`/`SyncTransport` untuk Phase 7B ada di `PHASE7B_SYNC_SPEC.md`; laporan final, risk register 10 risiko, dan checklist exit criteria ada di `PHASE6B_M5_REPORT.md`. Tidak ada perubahan kode produksi, dependency, skema SQLite nyata, atau Firebase native. Klasifikasi requirement tidak berubah (BACKEND-READY tetap `PARTIALLY IMPLEMENTED`); keputusan OQ-01, OQ-04, OQ-06, OQ-07, OQ-12, OQ-13, OQ-14 tetap BELUM DIPUTUSKAN. Tidak ada tag `phase-6b-complete`.
 
 ## 1.
 Ruang lingkup dan metode audit
@@ -262,6 +263,8 @@ Fitur yang tersedia di web tetapi belum di native
 | Peringatan pending saat logout | Tidak ada | Gap Phase 6B M2 (readiness 7A) |
 | `storageIssue` untuk data corrupt/persisted=false | Tidak ada | Gap Phase 6B M2/M5 (readiness 7A) |
 | Pilihan siswa/mahasiswa terlihat di settings sebagai nilai | Tag statis `Akun pengembangan`, default mahasiswa | Bergantung S-23 |
+
+Catatan status per 28 Desember 2026 (tanpa menghapus temuan M1 di atas): baris `ProfileSetupScreen`, `ThemeScreen`, `Filter pelajaran`, `Peringatan pending saat logout`, `storageIssue`, dan `Pilihan siswa/mahasiswa` sudah ditutup pada Phase 6B M2-A/M2-B/M2-C (lihat `PHASE6B_M2_REPORT.md` dan update di bagian atas). Item yang masih terbuka tetap `ReminderScreen` (Phase 7C), `SyncScreen` (Phase 7B), dan handoff backend (Phase 7A/7B) yang spesifikasinya ada di `PHASE7A_BACKEND_SPEC.md` dan `PHASE7B_SYNC_SPEC.md`.
 
 ## 8.
 Test strategy dan acceptance criteria checklist M1
