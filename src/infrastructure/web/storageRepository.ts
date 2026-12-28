@@ -1,12 +1,16 @@
 import type { AppState } from '../../core/types';
 import { emptyState } from '../../core/types';
 import { migrateState } from '../../core/migrate';
+import {
+  CORRUPT_BACKUP_KEY,
+  LEGACY_BACKUP_KEY,
+  LEGACY_KEY,
+  STORAGE_KEY,
+  selectCorruptRaw,
+} from '../../core/storageKeys';
 import type { LoadResult as PortLoadResult, StorageRepository } from '../../application/ports';
 
-export const STORAGE_KEY = 'manxtask.v2';
-export const LEGACY_KEY = 'manxtask.v1';
-export const LEGACY_BACKUP_KEY = 'manxtask.v1.backup';
-export const CORRUPT_BACKUP_KEY = 'manxtask.v2.backup';
+export { STORAGE_KEY, LEGACY_KEY, LEGACY_BACKUP_KEY, CORRUPT_BACKUP_KEY };
 
 export type LoadResult = PortLoadResult;
 
@@ -104,12 +108,22 @@ export function saveState(state: AppState): boolean {
 /** Teks cadangan untuk diunduh pengguna. */
 export function backupText(current?: AppState): string | null {
   if (current) return JSON.stringify(current, null, 2);
-  return readKey(STORAGE_KEY) ?? readKey(LEGACY_KEY) ?? readKey(LEGACY_BACKUP_KEY);
+  return (
+    readKey(STORAGE_KEY) ??
+    readKey(LEGACY_KEY) ??
+    readKey(LEGACY_BACKUP_KEY) ??
+    readKey(CORRUPT_BACKUP_KEY)
+  );
 }
 
 /** Salinan mentah data yang gagal dimigrasikan; dipakai tombol unduh. */
 export function corruptRaw(fallback?: string): string | null {
-  return readKey(STORAGE_KEY) ?? readKey(LEGACY_KEY) ?? fallback ?? null;
+  return selectCorruptRaw({
+    stored: readKey(STORAGE_KEY),
+    legacy: readKey(LEGACY_KEY),
+    corruptBackup: readKey(CORRUPT_BACKUP_KEY),
+    fallback,
+  });
 }
 
 /**
@@ -119,11 +133,19 @@ export function corruptRaw(fallback?: string): string | null {
 export function moveCorruptAside(): boolean {
   const raw = readKey(STORAGE_KEY);
   const legacy = readKey(LEGACY_KEY);
+  const fromStorage = raw !== null;
   const kept = raw ?? legacy;
-  if (!kept) return true;
-  if (!writeKey(CORRUPT_BACKUP_KEY, kept)) return false;
+  if (kept === null) return true;
+
+  const existing = readKey(CORRUPT_BACKUP_KEY);
+  if (existing !== null && existing !== kept) {
+    if (!writeKey(`${CORRUPT_BACKUP_KEY}.${Date.now()}`, existing)) return false;
+  }
+  if (existing !== kept && !writeKey(CORRUPT_BACKUP_KEY, kept)) return false;
+  if (readKey(CORRUPT_BACKUP_KEY) !== kept) return false;
+
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(fromStorage ? STORAGE_KEY : LEGACY_KEY);
     return true;
   } catch {
     return false;

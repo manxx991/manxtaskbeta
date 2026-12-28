@@ -20,6 +20,7 @@ import { DEMO_BATCH_ID, hasDemo, removeDemo, seedDemo, withWalletSetup } from '.
 import {
   backupText,
   CORRUPT_BACKUP_KEY,
+  corruptRaw,
   LEGACY_BACKUP_KEY,
   LEGACY_KEY,
   loadState,
@@ -1032,4 +1033,43 @@ test('backupText memuat data committed atau state aktif yang dapat diunduh', () 
   assert.equal(saveState(state), true);
   assert.equal(backupText(), storage.getItem(STORAGE_KEY));
   assert.equal(JSON.parse(backupText(state) ?? '{}').currentUserId, A);
+});
+
+test('F-7A-01: data rusak v1 dipindahkan ke cadangan lalu kunci v1 dihapus', () => {
+  storage.clear();
+  storage.seed({ [LEGACY_KEY]: '{rusak-v1' });
+  assert.equal(loadState().corrupt, true);
+  assert.equal(moveCorruptAside(), true);
+  assert.equal(storage.getItem(CORRUPT_BACKUP_KEY), '{rusak-v1');
+  assert.equal(storage.getItem(LEGACY_KEY), null);
+  assert.equal(loadState().source, 'empty');
+});
+
+test('F-7A-02: corruptRaw dan backupText membaca CORRUPT_BACKUP_KEY setelah data valid ditulis', () => {
+  storage.clear();
+  storage.seed({ [STORAGE_KEY]: '{rusak' });
+  assert.equal(corruptRaw(), '{rusak');
+  assert.equal(moveCorruptAside(), true);
+  assert.equal(saveState(storedState()), true);
+  assert.equal(corruptRaw(), '{rusak');
+  assert.equal(backupText(), storage.getItem(STORAGE_KEY));
+
+  storage.clear();
+  storage.seed({ [CORRUPT_BACKUP_KEY]: '{rusak-lama' });
+  assert.equal(corruptRaw(), '{rusak-lama');
+  assert.equal(backupText(), '{rusak-lama');
+  assert.equal(corruptRaw('fallback'), '{rusak-lama');
+});
+
+test('F-7A-01/F-7A-02: backup lama yang berbeda dipertahankan sebagai generasi sebelum ditimpa', () => {
+  storage.clear();
+  storage.seed({ [CORRUPT_BACKUP_KEY]: '{rusak-lama', [STORAGE_KEY]: '{rusak-baru' });
+  assert.equal(moveCorruptAside(), true);
+  assert.equal(storage.getItem(CORRUPT_BACKUP_KEY), '{rusak-baru');
+  const keys = Object.keys(storage.dump()).filter((key) =>
+    key.startsWith(`${CORRUPT_BACKUP_KEY}.`),
+  );
+  assert.equal(keys.length, 1);
+  assert.equal(storage.getItem(keys[0]), '{rusak-lama');
+  assert.equal(storage.getItem(STORAGE_KEY), null);
 });
