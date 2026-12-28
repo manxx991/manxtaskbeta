@@ -33,9 +33,9 @@ Keputusan arsitektur yang disetujui (D-01 sampai D-06)
 | --- | --- | --- |
 | D-01 | Tema = preferensi lokal perangkat, ThemeProvider sebelum auth guard, berlaku lintas login/logout/akun, satu sumber kebenaran, port/repository preferensi perangkat, memory adapter di M2, persistence setelah restart Phase 7A | `DevicePreferences` + `DevicePreferencesRepository` di `src/application/ports.ts`; `mobile/src/platform/memoryDevicePreferences.ts`; `ThemeProvider` menerima `preferences` dari `RootLayout`; token `normalizeThemePreference` di `src/core/theme/tokens.ts`; `AppState.settings.themePreference` tetap untuk kompatibilitas web dan tidak dipakai mobile (tidak ada dual source of truth) |
 | D-02 | Implementasikan S-23 `/profileSetup`, gunakan `saveProfile` existing, nama panggilan sesuai PRD, student type `mahasiswa` (awal) / `siswa`, dapat diubah dari settings, jangan duplikasi enum/struktur task/schedule/subject | `mobile/src/app/profileSetup.tsx`, `mobile/src/features/profile/profileState.ts`; `PROFILE_STUDENT_TYPES` memakai `StudentType`; `subjectTerms` shared untuk istilah; `saveProfile` menolak nama kosong; default `mahasiswa` |
-| D-03 | Filter pelajaran tugas memakai BottomSheet | **Belum dikerjakan** (M2-B menunggu approval) |
-| D-04 | Pending operations dan logout | **Belum dikerjakan** (M2-C menunggu approval); dialog logout yang ada tidak menghapus `syncQueue` |
-| D-05 | Storage error handling | **Belum dikerjakan** (M2-C menunggu approval) |
+| D-03 | Filter pelajaran tugas memakai BottomSheet | **SELESAI** di M2-B (bagian 11): `TaskSubjectFilter`, `taskSubjectFilterOptions`, `resolveTaskSubjectFilter`, `groupTasksForList(state, filter, subjectFilter)`, BottomSheet `Filter tugas` di `mobile/src/app/(tabs)/tasks.tsx` |
+| D-04 | Pending operations dan logout | **SELESAI** di M2-C (bagian 12): `pendingOperationCount` owner-scoped di `/settings`, peringatan pending di dialog logout, guard saat saving/failed-save; dialog logout tidak menghapus `syncQueue` |
+| D-05 | Storage error handling | **SELESAI** di M2-C (bagian 12): `StorageLoadStatus` (`loading`/`ready`/`corrupt`/`load-error`), `StorageIssueScreen` + `retryLoad`, `persisted=false` notice, dev fault injection |
 | D-06 | Backend scope | Tidak ada Firebase production, expo-sqlite, Firestore sync, perluasan SyncTransport, keputusan OQ-12, atau penjadwalan notifikasi pada checkpoint ini; S-25 tetap Phase 7C |
 
 ## 3.

@@ -198,7 +198,7 @@ Status: **M2-C selesai** - checkpoint terakhir milestone M2 Remaining Native Fea
 M2-A, M2-B, dan M2-C selesai di branch `phase-6b/native-feature-integration`; bukan tag `phase-6b-complete`.
 
 - Preflight: branch `phase-6b/native-feature-integration`, baseline/approved HEAD `843206b1fb88c4a3dc504395a2c64009e0a72267`, working tree bersih, `git diff --check` exit 0, tag `phase-6a-complete` di `338cbe09d1e99d3814dd48db2fd283b1634bd08b`, tidak ada stash, dependency/lockfile tidak berubah, Metro `packager-status:running`, ADB `127.0.0.1:16384` device, lock perangkat kosong.
-- Implementasi (commit `eac2755`):
+- Implementasi (commit `7bed874`):
   - `mobile/src/features/storage/storageState.ts`: `StorageMode`, `StorageLoadStatus` discriminated union (`loading` | `ready` | `corrupt` | `load-error`), `describeLoadResult`, `isStorageBlocked`, `safeStorageMessage`, `blockedCommitError`, `storageModeLabel`, `storageNotices`, `pendingOperationsFor`, `storageIssueCopy`.
   - `mobile/src/features/storage/storageLoadRunner.ts`: `createStorageLoadRunner` (tanpa load tumpang tindih, hasil basi sesi lama dibuang, exception -> `load-error`, hanya hasil valid diterapkan).
   - `mobile/src/features/storage/logoutPolicy.ts`: `logoutPrompt` dan `canSignOut` (pending warning, save-in-progress block, failed-save retry, tanpa opsi discard baru).

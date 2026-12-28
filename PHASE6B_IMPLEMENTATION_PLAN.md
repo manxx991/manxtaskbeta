@@ -57,7 +57,7 @@ Acceptance criteria M1:
 
 Estimasi effort: selesai pada checkpoint ini (audit).
 
-### M2 - Remaining Native Features (M2-A dan M2-B SELESAI; M2-C menunggu approval)
+### M2 - Remaining Native Features (M2-A, M2-B, dan M2-C SELESAI)
 Tujuan: menutup gap fungsional native yang jelas dan berujung pada PRD, tanpa menyentuh backend.
 
 Kandidat scope (masing-masing butuh architectural review sebelum implementasi):
@@ -88,7 +88,7 @@ Filter dibatasi ke pelajaran aktif + pelajaran arsip yang masih direferensikan t
 **Pending ops read-only + logout warning** (`AUTH-07`, `FIN-09`, persiapan `S-26`): **SELESAI (M2-C)**.
    - Menampilkan jumlah operasi pending akun aktif di `/settings` dengan bahasa jujur dan tanpa payload/ID/klaim tersinkron.
 - Dialog logout menyebut jumlah pending, menjelaskan cloud sync belum tersedia dan queue tidak dihapus; save berlangsung dan failed save menunggu retry diblokir dengan aman (OQ-07 belum final; tidak ada opsi discard baru).
-- Test: `mobile/tests/storageState.test.ts` (28 tes) + `mobile/e2e/flows/m2c-storage.mjs --part=pending`.
+- Test: `mobile/tests/storageState.test.ts` (29 tes) + `mobile/e2e/flows/m2c-storage.mjs --part=pending`.
 - Implementasi: `mobile/src/features/storage/{storageState,logoutPolicy}.ts`, `mobile/src/store/NativeStoreProvider.tsx`, `mobile/src/app/settings.tsx`.
 - Estimasi: 0,5 hari kerja (selesai).
 5.
@@ -111,7 +111,7 @@ Di luar M2 (jangan dikerjakan di 6B):
 Acceptance criteria M2:
 - Semua item yang dipilih lulus unit tests dan targeted E2E di MuMuPlayer (explicit serial, lock, run-scoped evidence, 0 runtime error).
 - Tidak ada functional placeholder yang tidak terdokumentasi.
-- Existing test suite tetap 69/69 web, 164/164 native, 15/15 auth emulator, 0 pelanggaran boundary/SVG.
+- Existing test suite tetap 69/69 web, 195/195 native, 15/15 auth emulator, 0 pelanggaran boundary/SVG.
 
 Estimasi total M2: 2-3 hari kerja.
 
