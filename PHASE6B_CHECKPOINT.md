@@ -5,8 +5,8 @@
 - Branch: `phase-6b/native-feature-integration`
 - Approved baseline / tag: `338cbe09d1e99d3814dd48db2fd283b1634bd08b` (`phase-6a-complete`)
 - Primary QA device: MuMuPlayer (`127.0.0.1:16384`)
-- Status: **M1 selesai; M2-A, M2-B, dan M2-C selesai; M3 Cross-Feature Integration selesai** - Profile Setup S-23 & Device-scoped Theme Preferences (bagian 8), Task Subject Filter (bagian 9), Pending Operations & Storage Issues (bagian 10), Cross-Feature Integration (bagian 11).
-Milestone M2 Remaining Native Features selesai; M3 Cross-Feature Integration selesai (lihat `PHASE6B_M3_REPORT.md`). M4 dan M5 belum dimulai; tidak ada tag `phase-6b-complete`.
+- Status: **M1 selesai; M2-A, M2-B, dan M2-C selesai; M3 Cross-Feature Integration selesai; M4 Functional Integrity & Regression selesai** - Profile Setup S-23 & Device-scoped Theme Preferences (bagian 8), Task Subject Filter (bagian 9), Pending Operations & Storage Issues (bagian 10), Cross-Feature Integration (bagian 11), Functional Integrity & Regression (bagian 12).
+Milestone M2 Remaining Native Features selesai; M3 Cross-Feature Integration selesai (lihat `PHASE6B_M3_REPORT.md`); M4 Functional Integrity & Regression selesai (lihat `PHASE6B_M4_REPORT.md`). M5 belum dimulai; tidak ada tag `phase-6b-complete`.
 
 ## 1.
 Git checkpoint
@@ -245,3 +245,28 @@ Report: `.scratch/adb-qa/reports/m4c-chart-rename-2026-12-28T11-16-03-293Z.json`
 Seluruh kegagalan run antara disebabkan bug flow atau transport ADB, bukan bug aplikasi.
 - Git commits: `ac780ba` (cross-feature unit tests), `7265d01` (M3 E2E flow), `392d54c` (reconnect ADB transport), ditambah commit dokumentasi `docs: record Phase 6B M3 cross-feature integration verification`.
 - Rekomendasi: **M3 GO**; M4 Functional Integrity & Regression dan M5 Backend Readiness & Phase 7A Handoff belum dimulai; tidak membuat tag `phase-6b-complete`.
+
+## 12.
+M4 - Functional Integrity & Regression (28 Desember 2026)
+
+Status: **M4 Functional Integrity & Regression selesai; rekomendasi GO.** Bukan tag `phase-6b-complete`; M5 belum dimulai.
+
+- Preflight: branch `phase-6b/native-feature-integration`, HEAD awal `5e48b745b3c427aeacd3e9cc9ec9a6658ad72df1`, working tree bersih, tag `phase-6a-complete` di `338cbe09d1e99d3814dd48db2fd283b1634bd08b`.
+- Kode HEAD untuk seluruh bukti final M4: `74ab76ddccea0bb948e4c5ae381020a695ef7fb9` (`test(e2e): collect full settings screen for smoke POC-05`), working tree bersih (`dirty=false`).
+- Tidak ada perubahan production source di `src/core`, `src/application`, atau `mobile/src` (`git diff --name-only b0d63c8..HEAD -- src mobile/src` kosong).
+- Host web (`.scratch/m4-host-web.log`): `npm test` **69/69 PASS**, boundary **152 file** (50 `src` + 102 `mobile/src`) 0 siklus, SVG guard **102 file** 0 pelanggaran; `npx tsc -b` exit 0; `npm run build` exit 0 (`index-Dtmphxof.js` 374.79 kB); `npm run test:auth:emulator` **15/15 PASS**.
+- Host mobile (`.scratch/m4-host-mobile.log`): `npx tsc --noEmit` exit 0; unit test **203/203 PASS** (15 file); `npx expo-doctor` **20/20**; `npx expo install --check` ok; `npm run test:charts` PASS; node smoke harness **14/14 PASS**; `npx expo export --platform android` exit 0 (`entry-a457a3a9458712f03beea860fbdc44c3.hbc`, 3.190.952 bytes); aset logo-full/logo-mark SHA-256 identik baseline.
+- E2E final MuMuPlayer pada `74ab76d`, `dirty=false`:
+  - `auth --part=core` Run ID `2026-12-28T15-04-56-462Z`: **22 PASS, 0 FAIL, 0 NV**, 0 runtime error - `.scratch/adb-qa/reports/auth-core-2026-12-28T15-04-56-462Z.json`
+  - `auth --part=branding` Run ID `2026-12-28T15-27-40-087Z`: **16 PASS, 0 FAIL, 0 NV**, 0 runtime error - `.scratch/adb-qa/reports/auth-branding-2026-12-28T15-27-40-087Z.json`
+  - `regression` Run ID `2026-12-28T15-36-15-058Z`: **13 PASS, 0 FAIL, 0 NV**, 0 runtime error - `.scratch/adb-qa/reports/regression-2026-12-28T15-36-15-058Z.json`
+  - `smoke` Run ID `2026-12-28T15-40-54-985Z`: **10 PASS, 0 FAIL, 3 NV visual** (`POC-07A`, `POC-07B`, `POC-07C`), 0 runtime error - `.scratch/adb-qa/reports/smoke-2026-12-28T15-40-54-985Z.json`
+  - `m4c-chart --suite=fixture` Run ID `2026-12-28T15-45-25-435Z`: **24 PASS, 0 FAIL, 3 NV visual** (`VR-01`, `VR-02`, `VR-09`), 0 runtime error - `.scratch/adb-qa/reports/m4c-chart-fixture-2026-12-28T15-45-25-435Z.json`
+  - `m4-crossmonth` Run ID `2026-12-28T14-44-15-334Z`: **20 PASS, 0 FAIL, 0 NV**, 0 runtime error - `.scratch/adb-qa/reports/m4-crossmonth-2026-12-28T14-44-15-334Z.json`
+- Total E2E final: **105 PASS, 0 FAIL, 6 NV visual, 0 runtime error**; seluruh run memakai `gitHead 74ab76d` dan `dirty=false`.
+- Edit transaksi lintas bulan (`REP-06` / `QA-13-CROSSMONTH`) terverifikasi E2E: transaksi Rp50.000 dibuat di Desember 2026, tanggal diedit ke 15 November 2026, laporan Desember turun Rp50.000, laporan November naik Rp50.000, saldo dompet total tetap, tanggal dikembalikan ke 15 Desember 2026.
+`QA-13-CROSSMONTH` menjadi `IMPLEMENTED`; ringkasan traceability IMPLEMENTED 51, PARTIALLY IMPLEMENTED 12, total 81.
+- Inspeksi visual terpisah untuk 6 NV: `POC-07A/B/C` PASS visual; `VR-01` PASS struktur grafik; `VR-09` PASS pencapaian bawah; `VR-02` tidak dapat disimpulkan penuh dari screenshot-nya (legenda/total terlihat di screenshot `report-nov-total.png`).
+Report JSON tidak diubah.
+- Commit M4: `f29e55b` (`test(mobile): add M4 cross-month transaction E2E flow`), `74ab76d` (`test(e2e): collect full settings screen for smoke POC-05`), ditambah commit dokumentasi `docs: record Phase 6B M4 functional integrity and regression verification`.
+- Rekomendasi: **M4 GO**; M5 Backend Readiness & Phase 7A Handoff belum dimulai; tidak membuat tag `phase-6b-complete`.

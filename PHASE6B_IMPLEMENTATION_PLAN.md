@@ -136,7 +136,7 @@ Hasil aktual (28 Desember 2026): **M3 SELESAI; rekomendasi GO.** Unit test `mobi
 
 Estimasi: 0,5-1 hari kerja (selesai).
 
-### M4 - Functional Integrity & Regression
+### M4 - Functional Integrity & Regression (SELESAI)
 Tujuan: menjalankan regression lengkap setelah perubahan M2/M3.
 
 Scope dan test strategy:
@@ -152,7 +152,15 @@ Visual NV yang tersisa harus diinspeksi terpisah.
 - Tidak ada regresi pada CommitQueue, ownership, financial integrity.
 - Report final dengan gitHead bersih (dirty=false) dan evidence lengkap.
 
-Estimasi: 0,5-1 hari kerja.
+Hasil aktual (28 Desember 2026): **M4 SELESAI; rekomendasi GO.** Seluruh bukti final pada `gitHead 74ab76ddccea0bb948e4c5ae381020a695ef7fb9` (`dirty=false`).
+Host web: `npm test` 69/69 PASS, boundary 152 file 0 siklus, SVG guard 102 file 0 pelanggaran, `npx tsc -b` exit 0, `npm run build` exit 0, Auth Emulator 15/15 PASS.
+Host mobile: `npx tsc --noEmit` exit 0, unit test 203/203 PASS (15 file), Expo Doctor 20/20, `expo install --check` ok, `test:charts` PASS, node smoke harness 14/14 PASS, Android export exit 0 (`entry-a457a3a9458712f03beea860fbdc44c3.hbc`, 3.190.952 bytes), logo SHA-256 identik baseline.
+E2E MuMuPlayer final: `auth --part=core` 22 PASS, `auth --part=branding` 16 PASS, `regression` 13 PASS, `smoke` 10 PASS + 3 NV visual, `m4c-chart --suite=fixture` 24 PASS + 3 NV visual, `m4-crossmonth` 20 PASS = **105 PASS, 0 FAIL, 6 NV visual, 0 runtime error**.
+Edit transaksi lintas bulan (`REP-06`/`QA-13-CROSSMONTH`) terverifikasi E2E (Run ID `2026-12-28T14-44-15-334Z`) dan `QA-13-CROSSMONTH` menjadi `IMPLEMENTED`.
+Dokumentasi lengkap: `PHASE6B_M4_REPORT.md`.
+M5 belum dimulai; tidak ada tag `phase-6b-complete`.
+
+Estimasi: 0,5-1 hari kerja (selesai).
 
 ### M5 - Backend Readiness & Phase 7A Handoff
 Tujuan: menyiapkan spesifikasi integrasi Phase 7A tanpa mengimplementasikan backend production.

@@ -11,6 +11,7 @@
 - Update 27 Desember 2026 (M2-B): gap filter pelajaran native (`TSK-04`) sudah ditutup di branch yang sama dengan filter pelajaran pada daftar Tugas (BottomSheet, stable subject ID, pelajaran arsip historis, empty state filter, isolasi akun); lihat `PHASE6B_M2_REPORT.md` dan `PHASE6B_REQUIREMENT_TRACEABILITY.md` (status terbaru). M2-C belum dikerjakan.
 - Update 27 Desember 2026 (M2-C): gap pending ops/logout warning/storage issue native (`AUTH-07`, `FIN-09`, `HOME-04`, `NFR-05`, persiapan `S-26`) sudah ditutup di branch yang sama (pending count owner-scoped, logout warning + guard, storage issue state `corrupt`/`load-error`/`persisted=false` + load retry, dev fault injection); lihat `PHASE6B_M2_REPORT.md` bagian 12. M2 Remaining Native Features selesai.
 - Update 28 Desember 2026 (M3): M3 Cross-Feature Integration selesai di branch yang sama dengan unit test `mobile/tests/crossFeature.test.ts` (`M3-1` sampai `M3-8`, 8/8 PASS) dan E2E MuMuPlayer `mobile/e2e/flows/m3-cross-feature.mjs` run `2026-12-28T10-24-15-796Z` (70 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error, `gitHead 392d54cedcd00effe7087d366a061b3e9117e23e`, `dirty=false`); regression `regression.mjs` 13 PASS. Detail: `PHASE6B_M3_REPORT.md`.
+- Update 28 Desember 2026 (M4): regresi lengkap dan verifikasi edit transaksi lintas bulan (`REP-06`/`QA-13-CROSSMONTH`) selesai; seluruh suite E2E final pada `gitHead 74ab76ddccea0bb948e4c5ae381020a695ef7fb9` (`dirty=false`) menghasilkan 105 PASS, 0 FAIL, 6 NV visual, 0 runtime error, termasuk `m4-crossmonth` Run ID `2026-12-28T14-44-15-334Z` 20 PASS yang memverifikasi transaksi Rp50.000 berpindah Desember 2026 -> November 2026 dan kembali ke Desember 2026. Detail: `PHASE6B_M4_REPORT.md`.
 
 ## 1.
 Ruang lingkup dan metode audit
@@ -69,6 +70,7 @@ Relevan untuk Phase 7A SQLite.
 8.
 **Manual device E2E edit transaksi lintas bulan belum ada**.
 Fitur sudah diimplementasikan dan diuji unit (lihat bagian 6), tetapi sub-kasus manual M4C QA-13 tetap NOT VERIFIED pada perangkat.
+(Update 28 Desember 2026, M4: sub-kasus edit transaksi lintas bulan sudah diverifikasi E2E device oleh `mobile/e2e/flows/m4-crossmonth.mjs`, Run ID `2026-12-28T14-44-15-334Z`, 20 PASS, 0 FAIL, 0 NV, 0 runtime error; lihat `PHASE6B_M4_REPORT.md`.)
 9.
 **Kontrak backend belum cukup untuk Phase 7B tanpa ekstensi**.
 `SyncTransport` hanya `push`; `SyncOperation` belum punya `baseVersion`/`deviceId`; belum ada mekanisme ack/removal/pruning queue, pull/download, atau kebijakan konflik (`OQ-12`).
@@ -142,7 +144,7 @@ Belum ada `sendEmailVerification`, login Google, atau account linking (Phase 7A)
 | Weekly trend | IMPLEMENTED | `weeklyTrendOfMonth`, `FinancialTrendChart`, tests `m4c-chart.test.ts` | - |
 | Category breakdown | IMPLEMENTED | `expenseCategoryBreakdown`, `CategoryBreakdownChart` donut, tests | - |
 | Financial aggregate integrity | IMPLEMENTED | `assertWalletProjection`, `financialAggregateError`, `tests/integrity.test.ts`, `m4b.test.ts` | - |
-| Edit transaksi lintas bulan (device manual) | IMPLEMENTED (unit) / NOT VERIFIED (manual device) | Unit: `m4b.test.ts` baris 401, `m4c.test.ts` baris 861, `m4c-chart.test.ts` baris 447 | Perlu targeted E2E/manual di MuMuPlayer |
+| Edit transaksi lintas bulan (device manual) | IMPLEMENTED (unit + E2E device) | Unit: `m4b.test.ts` baris 401, `m4c.test.ts` baris 861, `m4c-chart.test.ts` baris 447; E2E: `mobile/e2e/flows/m4-crossmonth.mjs` Run ID `2026-12-28T14-44-15-334Z` (20 PASS, 0 FAIL, 0 NV, 0 runtime error) | - |
 
 ### 3.5 Settings and System States
 
@@ -179,7 +181,7 @@ Audit integrasi lintas fitur
 | Logout tidak meninggalkan scoped state akun sebelumnya | PASS | `scopeState(raw, null)` mengosongkan seluruh koleksi; `CommitQueue.setSession(null)`; `tests/phase5b.test.ts` concurrency 7-9; `AUTH-09/10` E2E; M3: `crossFeature.test.ts` M3-8, E2E M3-H1..M3-H13, M3-I2, M3-I2b, M3-I3, M3-I3b |
 
 Catatan (update 28 Desember 2026, M3): test integrasi di atas adalah unit/contract test shared core dan store state; E2E device yang tersedia sekarang termasuk `mobile/e2e/flows/m3-cross-feature.mjs` (run final `2026-12-28T10-24-15-796Z`: 70 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error pada `gitHead 392d54cedcd00effe7087d366a061b3e9117e23e`, `dirty=false`), yang mencakup task update/completion, rename pelajaran, arsip pelajaran, update jadwal, update transaksi, transfer internal, rename kategori, logout/ganti akun, dan regresi M2; selain `regression.mjs` (Beranda, Tugas, Jadwal, Uang, Pengaturan) dan `auth.mjs`.
-Edit transaksi lintas bulan (`REP-06`/`QA-13-CROSSMONTH`) tetap belum diverifikasi E2E di perangkat, sehingga status `PARTIALLY IMPLEMENTED`-nya tidak diubah menjadi selesai tanpa bukti. Detail: `PHASE6B_M3_REPORT.md`.
+- Update 28 Desember 2026 (M4): edit transaksi lintas bulan (`REP-06`/`QA-13-CROSSMONTH`) sudah diverifikasi E2E di perangkat oleh `mobile/e2e/flows/m4-crossmonth.mjs` (Run ID `2026-12-28T14-44-15-334Z`: 20 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error pada `gitHead 74ab76ddccea0bb948e4c5ae381020a695ef7fb9`, `dirty=false`), sehingga `QA-13-CROSSMONTH` menjadi `IMPLEMENTED`. Detail: `PHASE6B_M4_REPORT.md`.
 
 ## 5.
 Backend readiness audit (untuk Phase 7A dan 7B)
