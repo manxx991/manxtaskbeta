@@ -26,8 +26,8 @@ import { createCheckList, summarize } from '../adb/assertions.mjs';
 import { createEvidence } from '../adb/evidence.mjs';
 import {
   collectScroll,
+  scrollToTop,
   sleep,
-  snapshotStrings,
   tapSelector,
   waitFor,
 } from '../adb/actions.mjs';
@@ -166,7 +166,13 @@ async function main() {
   // POC-05 buka Pengaturan
   await tapSelector(device, { desc: 'Profil dan pengaturan' }, { direction: 'none' });
   await waitFor(device, { textIncludes: 'Tema aktif' }, { timeout: 10000, label: 'Profil dan pengaturan' });
-  const settingsStrings = snapshotStrings(device).strings;
+  // Opsi tema dapat berada di bawah fold setelah kartu tambahan M2; kumpulkan seluruh layar
+  // agar 5 teks wajib tetap diperiksa tanpa bergantung pada posisi scroll awal.
+  const settingsCollected = await collectScroll(device, evidence, {
+    prefix: 'settings-poc-05',
+    maxScrolls: 8,
+  });
+  const settingsStrings = settingsCollected.strings;
   const settingsMissing = ['Profil dan pengaturan', 'Akun pengembangan', 'Tema', 'Terang', 'Gelap'].filter(
     (text) => !hasExactString(settingsStrings, text),
   );
@@ -184,6 +190,7 @@ async function main() {
   );
 
   // POC-06 buka Chart Probe
+  await scrollToTop(device, { maxScrolls: 25 });
   await tapSelector(
     device,
     { desc: 'Buka probe grafik (dev)' },
