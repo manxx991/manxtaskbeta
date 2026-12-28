@@ -121,6 +121,7 @@ mobile/e2e/
     m2b-task-filter.mjs  # Phase 6B M2-B: task subject filter (main/responsive)
     m2c-storage.mjs  # Phase 6B M2-C: pending operations, storage issue states, logout guards (pending/storage/layout)
     m3-cross-feature.mjs  # Phase 6B M3: cross-feature integration (task, subject, schedule, finance, akun)
+    m4-crossmonth.mjs  # Phase 6B M4: edit transaksi lintas bulan (REP-06 / QA-13-CROSSMONTH) + native smoke /smoke
   tests/
     deviceLock.test.mjs  # 7 targeted tests untuk exclusive per-device lock
     inputPolicy.test.mjs # 7 targeted tests untuk kebijakan retry input injection
@@ -130,7 +131,7 @@ mobile/e2e/
 ## Exclusive per-device lock
 
 Setiap flow (`smoke`, `m4c-chart`, `a11y-chart`, `auth`, `regression`, `m2a-profile`,
-`m2b-task-filter`, `m2c-storage`, `m3-cross-feature`) memanggil `acquireDeviceLock(device.serial, { flow, command })` dari
+`m2b-task-filter`, `m2c-storage`, `m3-cross-feature`, `m4-crossmonth`) memanggil `acquireDeviceLock(device.serial, { flow, command })` dari
 `adb/deviceLock.mjs` tepat setelah `createDevice()` me-resolve ADB target, lalu melepasnya di
 blok `finally`.
 
@@ -344,6 +345,7 @@ node mobile/e2e/flows/m2c-storage.mjs --part=pending --serial=127.0.0.1:16384
 node mobile/e2e/flows/m2c-storage.mjs --part=storage --serial=127.0.0.1:16384
 node mobile/e2e/flows/m2c-storage.mjs --part=layout --serial=127.0.0.1:16384
 node mobile/e2e/flows/m3-cross-feature.mjs --part=main --serial=127.0.0.1:16384
+node mobile/e2e/flows/m4-crossmonth.mjs --serial=127.0.0.1:16384
 # atau: ANDROID_SERIAL=127.0.0.1:16384 node mobile/e2e/flows/smoke.mjs
 ```
 
@@ -402,6 +404,19 @@ Phase 6B M3 (`m3-cross-feature.mjs`, `--part=main`):
 - **H. Account switching**: logout akun development A (dialog pending M2-C), daftar akun B lewat UI, buktikan Beranda/Tugas/Jadwal/Uang/Laporan/Pengaturan akun B kosong dan tidak memuat data A; kembali ke akun A dan buktikan seluruh data A utuh.
 - **I. Regresi M2**: tema perangkat tetap (default sistem -> Terang -> tetap Terang lintas akun -> dipulihkan ke `Ikuti sistem`), filter M2-B tetap berfungsi, pending count M2-C tetap owner-scoped, dialog logout akun A memuat jumlah pending, dialog akun B normal.
 - Menggunakan exclusive per-device lock, serial eksplisit, evidence run-scoped, dan logcat `--pid` (segmen runtime dicatat beberapa kali).
+
+
+Phase 6B M4 (`m4-crossmonth.mjs`):
+- Memverifikasi edit transaksi lintas bulan (`REP-06` / `QA-13-CROSSMONTH`) dalam satu sesi in-memory:
+  - **M4-X1/X1b**: muat fixture keuangan M4A, buat transaksi pengeluaran Rp50.000 kategori `Makan` dompet `Cash` lewat form, lalu verifikasi baris riwayat dan detail transaksi di bulan berjalan (bulan N).
+  - **M4-X2/X2b/X2c**: catat saldo dompet (total Rp800.000, Cash Rp75.000, Cashless Rp725.000) dan laporan bulan N sebelum edit (pengeluaran Rp200.000, 5 transaksi, Makan Rp150.000 75%, Transport Rp50.000 25%, anggaran 40%), serta laporan bulan N-1 yang masih kosong.
+  - **M4-X3/X3a/X3b**: buka Detail -> Edit transaksi, pindahkan tanggal dari hari ini ke tanggal 15 bulan N-1 lewat date picker Android native (tombol `Previous month`, hari `15 <Month> <Year>`, `OK`), tanpa mengubah nominal; simpan dan verifikasi detail menampilkan tanggal bulan N-1 dengan nominal Rp50.000.
+  - **M4-X4/X4b/X4c/X4d/X4e**: laporan bulan N berkurang Rp50.000 (pengeluaran Rp150.000, 4 transaksi, Makan Rp100.000 66,67%, Transport Rp50.000 33,33%, anggaran 30%), laporan bulan N-1 bertambah Rp50.000 (pengeluaran Rp50.000, 1 transaksi, Makan Rp50.000 100%), saldo total/dompet tidak berubah, riwayat bulan N tidak memuat transaksi, riwayat bulan N-1 memuat transaksi bertanggal 15 bulan N-1.
+  - **M4-X5/X5b/X5c/X5d/X5e**: kembalikan tanggal ke tanggal 15 bulan N lewat `Next month`, simpan, lalu verifikasi laporan bulan N kembali (Rp200.000, 5 transaksi, Makan 75%, anggaran 40%), laporan bulan N-1 kosong lagi, dan saldo tetap.
+  - **M4-SMOKE**: buka layar development `/smoke`, verifikasi `14 PASS, 0 FAIL dari 14 pemeriksaan`, `Hermes: true (99)`, `Timezone: Asia/Jakarta`.
+- Catatan teknis: node date picker (hari, tombol `Previous month`/`Next month`, `OK`) di-tap langsung memakai koordinat bounds, bukan `tapSelector`, karena logika swipe-avoidance `tapSelector` dapat mengganggu state `DatePicker`. Daftar transaksi `/transactions` dapat mempertahankan periode dari kunjungan sebelumnya, sehingga flow memeriksa label bulan dan mengetuk `Bulan sebelumnya`/`Bulan berikutnya` bila perlu (`ensureTransactionsMonth`).
+- Menggunakan exclusive per-device lock, serial eksplisit, evidence run-scoped, dan logcat `--pid` (segmen runtime setelah X1, X3, X4, X5, SMOKE).
+
 
 Phase 6B M2-A (`m2a-profile.mjs`):
 - `--part=setup`: deep link `/profileSetup` tanpa sesi diarahkan ke login; akun development lengkap langsung ke Beranda (tanpa onboarding); settings menampilkan nama + tipe profil + tombol Edit profil; prefill edit; validasi nama kosong; save failure mempertahankan draft; retry berhasil; perubahan nama/tipe tercermin di Beranda, settings, dan istilah `Mata pelajaran`; tema Terang/Gelap/Ikuti sistem; tema tidak reset saat navigasi, logout, login, dan ganti akun; register tanpa nama diarahkan ke `/profileSetup`; akun baru dengan/tanpa save failure berfungsi.
