@@ -280,3 +280,47 @@ test('createSyncCursorStore menyambungkan engine ke DeviceState per akun', async
     executor.close();
   }
 });
+
+test('deviceState: status jadwal pengingat tersimpan dan terbaca kembali dengan aman', async () => {
+  const location = tempFile();
+  try {
+    const status = {
+      kind: 'scheduled' as const,
+      permission: 'granted' as const,
+      remindersEnabled: true,
+      scheduledCount: 9,
+      plannedCount: 9,
+      updatedAt: '2026-12-29T12:00:00.000Z',
+      message: null,
+    };
+    const executor1 = createNodeSqliteExecutor(location.file);
+    try {
+      const repository1 = createDeviceStateRepository(async () => executor1, {
+        createId: idFactory('rem'),
+      });
+      assert.equal(await repository1.getReminderScheduleStatus(), null);
+      assert.equal(await repository1.setReminderScheduleStatus(status), true);
+    } finally {
+      executor1.close();
+    }
+
+    const executor2 = createNodeSqliteExecutor(location.file);
+    try {
+      const repository2 = createDeviceStateRepository(async () => executor2, {
+        createId: idFactory('rem2'),
+      });
+      assert.deepEqual(await repository2.getReminderScheduleStatus(), status);
+      assert.ok((await repository2.readAll())[DEVICE_STATE_KEYS.reminderScheduleStatus]);
+      // Nilai rusak tidak membuat aplikasi gagal; dianggap belum ada status.
+      await executor2.runAsync(
+        'INSERT INTO device_state(key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+        [DEVICE_STATE_KEYS.reminderScheduleStatus, '{rusak', '2026-12-29T12:00:00.000Z'],
+      );
+      assert.equal(await repository2.getReminderScheduleStatus(), null);
+    } finally {
+      executor2.close();
+    }
+  } finally {
+    location.cleanup();
+  }
+});

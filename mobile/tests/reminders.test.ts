@@ -7,6 +7,7 @@ import {
   MAX_SCHEDULE_REMINDER_MINUTES,
   MAX_TASK_REMINDER_MINUTES,
   REMINDER_DISABLED_LABEL,
+  REMINDER_NOTIFICATION_NOTE,
   SCHEDULE_LEGACY_REMINDER_OPTIONS,
   SCHEDULE_REMINDER_OPTIONS,
   TASK_LEGACY_REMINDER_OPTIONS,
@@ -303,4 +304,10 @@ test('pilihan pengingat jadwal terpisah dari tugas dan mempertahankan nilai lama
     );
     assert.equal(validation.ok, true, `reminder jadwal ${option.value} harus valid`);
   }
+});
+
+test('catatan notifikasi pengingat sudah sesuai Phase 7C, bukan catatan Phase 6A', () => {
+  assert.match(REMINDER_NOTIFICATION_NOTE, /notifikasi lokal/);
+  assert.equal(REMINDER_NOTIFICATION_NOTE.includes('Phase 6A'), false);
+  assert.equal(REMINDER_NOTIFICATION_NOTE.includes('dijadwalkan pada Phase 7C'), false);
 });
