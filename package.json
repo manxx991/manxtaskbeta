@@ -11,7 +11,9 @@
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "emulator:auth": "npx --yes firebase-tools emulators:start --only auth --project demo-manxtask",
     "test:auth": "rolldown tests/auth.emulator.test.ts --format esm --platform node --no-codeSplitting --external firebase/app,firebase/auth -o tests/.auth.emulator.test.mjs && node --test --test-force-exit tests/.auth.emulator.test.mjs",
-    "test:auth:emulator": "npx --yes firebase-tools emulators:exec --only auth --project demo-manxtask \"npm run test:auth\""
+    "test:auth:emulator": "npx --yes firebase-tools emulators:exec --only auth --project demo-manxtask \"npm run test:auth\"",
+    "test:firestore": "npx --yes firebase-tools emulators:exec --config firebase.rules-test.json --only auth,firestore --project demo-manxtask \"npm run test:firestore:run\"",
+    "test:firestore:run": "rolldown tests/firestore.rules.test.ts --format esm --platform node --no-codeSplitting --external firebase/app,firebase/auth,firebase/firestore -o .scratch/firestore.rules.test.mjs && node --test --test-force-exit .scratch/firestore.rules.test.mjs"
   },
   "dependencies": {
     "firebase": "^13.5.1",

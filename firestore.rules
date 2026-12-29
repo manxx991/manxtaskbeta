@@ -1,0 +1,232 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function forbiddenFieldNames() {
+      return ['password', 'token', 'refreshToken', 'idToken', 'accessToken'];
+    }
+
+    function hasForbiddenFields(data) {
+      return data.keys().hasAny(forbiddenFieldNames());
+    }
+
+    function hasValidVersion(data) {
+      return !('version' in data) || (data.version is int && data.version >= 1);
+    }
+
+    function validCommon(uid, docId, data) {
+      return isOwner(uid)
+        && data.ownerUid == uid
+        && data.id is string
+        && data.id == docId
+        && data.createdAt is string
+        && data.updatedAt is string
+        && hasValidVersion(data)
+        && !hasForbiddenFields(data);
+    }
+
+    function immutablePreserved(existing, incoming) {
+      return existing.ownerUid == incoming.ownerUid
+        && existing.id == incoming.id
+        && existing.createdAt == incoming.createdAt;
+    }
+
+    function categoryExists(uid, categoryId) {
+      return exists(/databases/$(database)/documents/users/$(uid)/categories/$(categoryId));
+    }
+
+    function subjectExists(uid, subjectId) {
+      return exists(/databases/$(database)/documents/users/$(uid)/subjects/$(subjectId));
+    }
+
+    function validAmount(value) {
+      return value is int && value > 0 && value <= 1000000000000;
+    }
+
+    function validOptionalSubject(uid, data) {
+      return !('subjectId' in data)
+        || data.subjectId == null
+        || (data.subjectId is string && (data.subjectId == '' || subjectExists(uid, data.subjectId)));
+    }
+
+    function validTransactionData(data) {
+      return validAmount(data.amountMinor)
+        && data.type in ['income', 'expense']
+        && data.paymentType in ['cash', 'cashless']
+        && data.currencyCode == 'IDR'
+        && data.categoryId is string
+        && data.categoryId.size() > 0
+        && categoryExists(data.ownerUid, data.categoryId);
+    }
+
+    function validCategoryData(data) {
+      return data.transactionType in ['income', 'expense'];
+    }
+
+    function validBudgetData(data) {
+      return validAmount(data.limitMinor)
+        && data.currencyCode == 'IDR'
+        && data.periodYearMonth is string
+        && data.periodYearMonth.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+
+    function validClassData(uid, data) {
+      return data.subjectId is string
+        && data.subjectId.size() > 0
+        && subjectExists(uid, data.subjectId)
+        && data.weekday is int
+        && data.weekday >= 0
+        && data.weekday <= 6
+        && data.startLocalTime is string
+        && data.endLocalTime is string;
+    }
+
+    function validTransferData(data) {
+      return validAmount(data.amountMinor)
+        && data.fromWallet in ['cash', 'cashless']
+        && data.toWallet in ['cash', 'cashless']
+        && data.fromWallet != data.toWallet
+        && data.occurredAt is string;
+    }
+
+    function validWalletSetup(uid, data) {
+      return isOwner(uid)
+        && data.ownerUid == uid
+        && data.data is map
+        && data.data.openingCash is int
+        && data.data.openingCash >= 0
+        && data.data.openingCashless is int
+        && data.data.openingCashless >= 0
+        && !hasForbiddenFields(data);
+    }
+
+    function validOperationReceipt(uid, operationId, data) {
+      return isOwner(uid)
+        && data.ownerUid == uid
+        && data.operationId == operationId
+        && data.entityType is string
+        && data.entityId is string
+        && data.accepted is bool
+        && !hasForbiddenFields(data);
+    }
+
+    // Profil akun: hanya pemilik.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.ownerUid == uid
+        && request.resource.data.id == uid
+        && !hasForbiddenFields(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{uid}/subjects/{subjectId} {
+      allow read: if isOwner(uid);
+      allow create: if validCommon(uid, subjectId, request.resource.data);
+      allow update: if validCommon(uid, subjectId, request.resource.data)
+        && immutablePreserved(resource.data, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{uid}/tasks/{taskId} {
+      allow read: if isOwner(uid);
+      allow create: if validCommon(uid, taskId, request.resource.data)
+        && validOptionalSubject(uid, request.resource.data);
+      allow update: if validCommon(uid, taskId, request.resource.data)
+        && immutablePreserved(resource.data, request.resource.data)
+        && validOptionalSubject(uid, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{uid}/classes/{classId} {
+      allow read: if isOwner(uid);
+      allow create: if validCommon(uid, classId, request.resource.data)
+        && validClassData(uid, request.resource.data);
+      allow update: if validCommon(uid, classId, request.resource.data)
+        && immutablePreserved(resource.data, request.resource.data)
+        && validClassData(uid, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{uid}/categories/{categoryId} {
+      allow read: if isOwner(uid);
+      allow create: if validCommon(uid, categoryId, request.resource.data)
+        && validCategoryData(request.resource.data);
+      allow update: if validCommon(uid, categoryId, request.resource.data)
+        && immutablePreserved(resource.data, request.resource.data)
+        && validCategoryData(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{uid}/transactions/{transactionId} {
+      allow read: if isOwner(uid);
+      allow create: if validCommon(uid, transactionId, request.resource.data)
+        && validTransactionData(request.resource.data);
+      allow update: if validCommon(uid, transactionId, request.resource.data)
+        && immutablePreserved(resource.data, request.resource.data)
+        && validTransactionData(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{uid}/budgets/{budgetId} {
+      allow read: if isOwner(uid);
+      allow create: if validCommon(uid, budgetId, request.resource.data)
+        && validBudgetData(request.resource.data);
+      allow update: if validCommon(uid, budgetId, request.resource.data)
+        && immutablePreserved(resource.data, request.resource.data)
+        && validBudgetData(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{uid}/transfers/{transferId} {
+      allow read: if isOwner(uid);
+      allow create: if validCommon(uid, transferId, request.resource.data)
+        && validTransferData(request.resource.data);
+      allow update: if validCommon(uid, transferId, request.resource.data)
+        && immutablePreserved(resource.data, request.resource.data)
+        && validTransferData(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{uid}/meta/walletSetupsByOwner {
+      allow read: if isOwner(uid);
+      allow create, update: if validWalletSetup(uid, request.resource.data);
+      allow delete: if false;
+    }
+
+    match /users/{uid}/_operations/{operationId} {
+      allow read: if isOwner(uid) && (resource == null || resource.data.ownerUid == uid);
+      allow create: if validOperationReceipt(uid, operationId, request.resource.data);
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/_devices/{deviceId} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.ownerUid == uid
+        && !hasForbiddenFields(request.resource.data)
+        && !request.resource.data.keys().hasAny([
+          'lastSyncAt',
+          'activeUid',
+          'initialDownloadState',
+          'notificationPermission',
+          'appBuild'
+        ]);
+      allow delete: if isOwner(uid);
+    }
+
+    // Default deny: path lain di luar struktur Phase 7B tidak diizinkan.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
