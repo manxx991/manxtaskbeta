@@ -100,6 +100,7 @@ export function buildBenchmarkState(uid = BENCHMARK_UID): AppState {
     localSequence: index + 1,
     state: 'pending' as const,
     retryCount: 0,
+    baseVersion: 0,
   }));
 
   return {

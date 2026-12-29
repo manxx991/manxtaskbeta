@@ -31,6 +31,7 @@ const PROTECTED_ROUTES = [
   'report',
   'chartProbe',
   'storageBench',
+  'sync',
   'new/task',
   'new/class',
   'new/transaction',
@@ -149,6 +150,11 @@ export default function RootLayout() {
             storageMode={runtime.storageMode}
             auth={runtime.auth}
             corruptStorageForDevelopment={runtime.corruptStorageForDevelopment}
+            deviceStateRepository={runtime.deviceState}
+            syncTransport={runtime.sync.transport}
+            syncMode={runtime.sync.mode}
+            syncDescription={runtime.sync.description}
+            fakeSyncControls={runtime.sync.fakeControls}
           >
             <RootNavigator />
           </NativeStoreProvider>

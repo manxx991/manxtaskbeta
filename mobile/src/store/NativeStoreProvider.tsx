@@ -8,20 +8,44 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { AppState as ReactAppState } from 'react-native';
 import { activeUser, scopeState } from '@manxtask/core/access';
 import { nowIso } from '@manxtask/core/id';
-import { STORAGE_ERROR, type CommitResult, type Mutate } from '@manxtask/core/commit';
+import {
+  STORAGE_ERROR,
+  conflictCount,
+  failedCount,
+  pendingCount,
+  unsyncedCount,
+  type CommitResult,
+  type Mutate,
+} from '@manxtask/core/commit';
 import { hasDemo, removeDemo as removeDemoPlan, seedDemo as seedDemoPlan } from '@manxtask/core/demo';
 import type { AuthAdapter, AuthUser } from '@manxtask/core/auth/types';
 import { emptyState, type AppState, type User } from '@manxtask/core/types';
 import { CommitQueue } from '@manxtask/application/commitQueue';
-import type { IdGenerator, StorageRepository } from '@manxtask/application/ports';
+import {
+  createSyncEngine,
+  resolveSyncConflict as resolveSyncConflictState,
+  retryFailedOperations,
+  type SyncRunResult,
+} from '@manxtask/application/syncEngine';
+import { friendlySyncMessage } from '@manxtask/application/syncErrors';
+import type { IdGenerator, StorageRepository, SyncTransport } from '@manxtask/application/ports';
 import { nativeIdGenerator } from '@/platform/idGenerator';
 import { createDevelopmentAuth } from '@/platform/memoryAuth';
 import {
   createMemoryStorageRepository,
   type MemoryStorageRepository,
 } from '@/platform/memoryStorageRepository';
+import {
+  createSyncCursorStore,
+  type DeviceStateRepository,
+} from '@/platform/deviceStateRepository';
+import type {
+  FakeSyncControls,
+  NativeSyncMode,
+} from '@/platform/nativeSync';
 import { buildChartFixture, buildFinanceFixture, chartFixturePeriod } from '@/features/finance/financeFixtures';
 import { buildTaskFixture } from '@/features/tasks/taskFixtures';
 import {
@@ -38,6 +62,12 @@ import {
   saveRetryPending,
 } from '@/features/storage/logoutPolicy';
 import { createStorageLoadRunner } from '@/features/storage/storageLoadRunner';
+import {
+  SYNC_PERIODIC_RETRY_MS,
+  syncConflictViews,
+  syncStatusLabel as computeSyncStatusLabel,
+  type SyncConflictView,
+} from '@/features/sync/syncState';
 import { monthLabel } from '@manxtask/core/format';
 
 export type SaveOutcome = 'saved' | 'failed';
@@ -102,6 +132,30 @@ export interface NativeStoreValue {
   simulateNotPersistedLoad: () => Promise<void>;
   /** Development/QA: tulis data rusak ke SQLite lalu muat ulang (persistent mode only). */
   simulateCorruptSqlite: () => Promise<void>;
+  /** Mode transport sinkronisasi: none | fake | firebase. */
+  syncMode: NativeSyncMode;
+  syncDescription: string;
+  syncRunning: boolean;
+  syncError: string | null;
+  /** Error yang ditampilkan: syncError terakhir atau lastError operasi failed milik akun aktif. */
+  syncErrorMessage: string | null;
+  syncLastResult: SyncRunResult | null;
+  /** Jumlah operasi belum tersinkron: pending + in_flight + failed + conflict. */
+  syncUnsyncedCount: number;
+  syncPendingCount: number;
+  syncFailedCount: number;
+  syncConflictCount: number;
+  syncConflicts: SyncConflictView[];
+  syncStatusLabel: string;
+  runSync: () => Promise<boolean>;
+  retrySyncFailed: () => Promise<boolean>;
+  resolveConflict: (operationId: string, choice: 'local' | 'server') => Promise<boolean>;
+  fakeSyncOffline: boolean;
+  setFakeSyncOffline: (value: boolean) => Promise<void>;
+  fakeSyncFailNext: (code: string) => Promise<void>;
+  fakeSyncInjectRemoteEdit: () => Promise<boolean>;
+  fakeSyncSummaryText: string;
+  refreshFakeSyncSummary: () => Promise<void>;
 }
 
 const NativeStoreContext = createContext<NativeStoreValue | null>(null);
@@ -135,6 +189,14 @@ export interface NativeStoreProviderProps {
   idGenerator?: IdGenerator;
   /** Development/QA only: tulis data rusak ke SQLite untuk menguji layar corrupt. */
   corruptStorageForDevelopment?: () => Promise<boolean>;
+  /** Device state/cursor SQLite untuk sync worker. */
+  deviceStateRepository?: DeviceStateRepository;
+  /** Transport sinkronisasi (Firebase atau fake development); null = belum dikonfigurasi. */
+  syncTransport?: SyncTransport | null;
+  syncMode?: NativeSyncMode;
+  syncDescription?: string;
+  /** Development/QA only: kontrol fake sync server untuk E2E. */
+  fakeSyncControls?: FakeSyncControls | null;
 }
 
 export function NativeStoreProvider({
@@ -144,6 +206,11 @@ export function NativeStoreProvider({
   auth: providedAuth,
   idGenerator: providedIdGenerator,
   corruptStorageForDevelopment,
+  deviceStateRepository: providedDeviceStateRepository,
+  syncTransport: providedSyncTransport,
+  syncMode: providedSyncMode,
+  syncDescription: providedSyncDescription,
+  fakeSyncControls: providedFakeSyncControls,
 }: NativeStoreProviderProps) {
   const [repository] = useState<StorageRepository>(
     () => providedRepository ?? createMemoryStorageRepository(),
@@ -155,6 +222,11 @@ export function NativeStoreProvider({
     : providedRepository === undefined;
   const storageMode: StorageMode = providedStorageMode ?? (isDevelopmentMemory ? 'memory' : 'persistent');
   const isDevelopmentAuth = (auth as { development?: boolean }).development === true;
+  const syncTransport = providedSyncTransport ?? null;
+  const syncMode: NativeSyncMode = providedSyncMode ?? 'none';
+  const syncDescription = providedSyncDescription ?? 'Sinkronisasi cloud belum tersedia.';
+  const fakeSyncControls = providedFakeSyncControls ?? null;
+  const deviceStateRepository = providedDeviceStateRepository ?? null;
 
   const [raw, setRaw] = useState<AppState>(() => structuredClone(emptyState));
   const rawRef = useRef<AppState>(raw);
@@ -174,6 +246,19 @@ export function NativeStoreProvider({
   const queueRef = useRef<CommitQueue | null>(null);
   const signOutInFlightRef = useRef<Promise<void> | null>(null);
   const loadInFlightRef = useRef<Promise<StorageLoadStatus> | null>(null);
+  const deviceIdRef = useRef<string | null>(null);
+  const sessionGenerationRef = useRef(0);
+  const syncRunningRef = useRef(false);
+  const [syncRunning, setSyncRunning] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncLastResult, setSyncLastResult] = useState<SyncRunResult | null>(null);
+  const [syncSyncedOnce, setSyncSyncedOnce] = useState(false);
+  const [fakeSyncOffline, setFakeSyncOfflineState] = useState(false);
+  const [fakeSyncSummaryText, setFakeSyncSummaryText] = useState('');
+  const cursorStore = useMemo(
+    () => (deviceStateRepository ? createSyncCursorStore(deviceStateRepository) : null),
+    [deviceStateRepository],
+  );
 
   const publishRaw = useCallback((next: AppState) => {
     rawRef.current = next;
@@ -210,6 +295,7 @@ export function NativeStoreProvider({
         blocked: false,
         save: (next) => repository.save(next),
         nextId: () => idGenerator.next(),
+        deviceId: () => deviceIdRef.current ?? undefined,
       });
       const sessionUid = uidRef.current;
       queue.setSession(sessionUid);
@@ -250,6 +336,131 @@ export function NativeStoreProvider({
     globalThis.setTimeout(() => setSnackbar((current) => (current === message ? null : current)), 3200);
   }, []);
 
+  const refreshFakeSyncSummary = useCallback(async () => {
+    if (!fakeSyncControls) {
+      setFakeSyncSummaryText('');
+      return;
+    }
+    const owner = uidRef.current;
+    if (!owner) {
+      setFakeSyncSummaryText('Server dev: belum ada akun aktif');
+      return;
+    }
+    try {
+      const summary = await fakeSyncControls.summary(owner);
+      const offline = fakeSyncControls.isOffline();
+      setFakeSyncOfflineState(offline);
+      setFakeSyncSummaryText(
+        `Server dev: ${offline ? 'offline' : 'online'}, ${summary.operations} operasi, ${summary.entities} entitas, ${summary.conflicts} konflik`,
+      );
+    } catch {
+      setFakeSyncSummaryText('Server dev: gagal dibaca');
+    }
+  }, [fakeSyncControls]);
+
+  const runSyncNow = useCallback(async (): Promise<boolean> => {
+    if (!syncTransport || syncRunningRef.current || !queueRef.current) return false;
+    syncRunningRef.current = true;
+    setSyncRunning(true);
+    setSyncError(null);
+    try {
+      const engine = createSyncEngine({
+        transport: syncTransport,
+        state: {
+          getState: () => queueRef.current?.getRaw() ?? rawRef.current,
+          applyState: async (mutate) => {
+            const queue = queueRef.current;
+            if (!queue) return { ok: false, state: rawRef.current, error: 'Data belum siap.' };
+            const result = await queue.applyState(mutate);
+            if (result.ok) publishRaw(result.state);
+            return result;
+          },
+        },
+        getSession: () => ({ uid: uidRef.current, generation: sessionGenerationRef.current }),
+        cursorStore: cursorStore ?? undefined,
+        deviceId: () => deviceIdRef.current ?? undefined,
+      });
+      const result = await engine.run();
+      setSyncLastResult(result);
+      if (result.sessionChanged) {
+        setSyncError('Sesi berubah; hasil sinkronisasi diabaikan.');
+      } else if (result.errors.length > 0) {
+        setSyncError(result.errors[result.errors.length - 1]);
+      } else {
+        setSyncError(null);
+      }
+      if (result.ok) setSyncSyncedOnce(true);
+      await refreshFakeSyncSummary();
+      return result.ok;
+    } catch (error) {
+      setSyncError(friendlySyncMessage(error));
+      return false;
+    } finally {
+      syncRunningRef.current = false;
+      setSyncRunning(false);
+    }
+  }, [cursorStore, publishRaw, refreshFakeSyncSummary, syncTransport]);
+
+  const retrySyncFailed = useCallback(async (): Promise<boolean> => {
+    const queue = queueRef.current;
+    const owner = uidRef.current;
+    if (!queue || !owner) return false;
+    const applied = await queue.applyState((state) => retryFailedOperations(state, owner).state);
+    if (applied.ok) publishRaw(applied.state);
+    return runSyncNow();
+  }, [publishRaw, runSyncNow]);
+
+  const resolveConflict = useCallback(
+    async (operationId: string, choice: 'local' | 'server'): Promise<boolean> => {
+      const queue = queueRef.current;
+      const owner = uidRef.current;
+      if (!queue || !owner) return false;
+      const applied = await queue.applyState((state) =>
+        resolveSyncConflictState(state, owner, operationId, choice, new Date().toISOString()).state,
+      );
+      if (!applied.ok) {
+        setSyncError(applied.error ?? 'Konflik belum berhasil diselesaikan.');
+        return false;
+      }
+      publishRaw(applied.state);
+      if (choice === 'local') return runSyncNow();
+      return true;
+    },
+    [publishRaw, runSyncNow],
+  );
+
+  const setFakeSyncOffline = useCallback(
+    async (value: boolean) => {
+      if (!fakeSyncControls) return;
+      await fakeSyncControls.setOffline(value);
+      setFakeSyncOfflineState(value);
+      await refreshFakeSyncSummary();
+    },
+    [fakeSyncControls, refreshFakeSyncSummary],
+  );
+
+  const fakeSyncFailNext = useCallback(
+    async (code: string) => {
+      if (!fakeSyncControls) return;
+      await fakeSyncControls.failNextPush(code);
+      notify(`Fixture dev: push berikutnya akan ditolak (${code})`);
+    },
+    [fakeSyncControls, notify],
+  );
+
+  const fakeSyncInjectRemoteEdit = useCallback(async (): Promise<boolean> => {
+    const owner = uidRef.current;
+    if (!fakeSyncControls || !owner) return false;
+    const result = await fakeSyncControls.injectRemoteTaskEdit(owner);
+    if (!result) {
+      notify('Fixture dev: belum ada tugas di server untuk diedit.');
+      return false;
+    }
+    notify(`Fixture dev: tugas server diedit menjadi "${result.title}"`);
+    await refreshFakeSyncSummary();
+    return true;
+  }, [fakeSyncControls, notify, refreshFakeSyncSummary]);
+
   const readCorruptBackup = useCallback(async (): Promise<string | null> => {
     try {
       return await repository.corruptRaw();
@@ -281,6 +492,7 @@ export function NativeStoreProvider({
       blocked: false,
       save: (candidate) => repository.save(candidate),
       nextId: () => idGenerator.next(),
+      deviceId: () => deviceIdRef.current ?? undefined,
     });
     queue.setSession(currentUid);
     queueRef.current = queue;
@@ -312,6 +524,8 @@ export function NativeStoreProvider({
 
     const off = auth.onChange((signedIn) => {
       const nextUid = signedIn?.uid ?? null;
+      const changed = previousUidRef.current !== nextUid;
+      if (changed) sessionGenerationRef.current += 1;
       if (isUnexpectedSessionEnd(previousUidRef.current, nextUid, explicitLogoutRef.current)) {
         setSessionExpired(true);
       }
@@ -320,6 +534,11 @@ export function NativeStoreProvider({
       uidRef.current = nextUid;
       setUid(nextUid);
       queueRef.current?.setSession(nextUid);
+      if (changed) {
+        setSyncError(null);
+        setSyncLastResult(null);
+        setSyncSyncedOnce(false);
+      }
     });
 
     return () => {
@@ -327,6 +546,65 @@ export function NativeStoreProvider({
       off();
     };
   }, [auth, loadStorage]);
+
+  useEffect(() => {
+    if (!deviceStateRepository) return;
+    let active = true;
+    void deviceStateRepository
+      .getOrCreateDeviceId()
+      .then((id) => {
+        if (active) deviceIdRef.current = id;
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [deviceStateRepository]);
+
+  useEffect(() => {
+    if (!deviceStateRepository) return;
+    void deviceStateRepository.setActiveUid(uid).catch(() => {});
+  }, [deviceStateRepository, uid]);
+
+  useEffect(() => {
+    if (!uid || !cursorStore) {
+      setSyncSyncedOnce(false);
+      return;
+    }
+    let active = true;
+    void cursorStore
+      .read(uid)
+      .then((cursor) => {
+        if (active && cursor) setSyncSyncedOnce(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [cursorStore, uid]);
+
+  useEffect(() => {
+    if (!ready || !uid || !syncTransport) return;
+    let active = true;
+    const start = () => {
+      if (active) void runSyncNow();
+    };
+    const initialTimer = setTimeout(start, 600);
+    const subscription = ReactAppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') start();
+    });
+    const interval = setInterval(() => {
+      const current = queueRef.current?.getRaw();
+      if (current && unsyncedCount(current, uid) > 0 && !syncRunningRef.current) start();
+    }, SYNC_PERIODIC_RETRY_MS);
+    void refreshFakeSyncSummary();
+    return () => {
+      active = false;
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+      subscription.remove();
+    };
+  }, [ready, uid, syncTransport, runSyncNow, refreshFakeSyncSummary]);
 
   // 2) Keep currentUserId and the profile row aligned with the signed-in account.
   useEffect(() => {
@@ -557,6 +835,35 @@ export function NativeStoreProvider({
   const user = useMemo(() => activeUser(raw, uid), [raw, uid]);
   const hasDemoData = useMemo(() => (uid ? hasDemo(raw, uid) : false), [raw, uid]);
   const pendingOperationCount = useMemo(() => pendingOperationsFor(raw, uid), [raw, uid]);
+  const syncUnsyncedCount = useMemo(() => unsyncedCount(raw, uid ?? undefined), [raw, uid]);
+  const syncPendingCount = useMemo(() => pendingCount(raw, uid ?? undefined), [raw, uid]);
+  const syncFailedCount = useMemo(() => failedCount(raw, uid ?? undefined), [raw, uid]);
+  const syncConflictCount = useMemo(() => conflictCount(raw, uid ?? undefined), [raw, uid]);
+  const syncConflicts = useMemo(
+    () => syncConflictViews(uid ? raw.syncQueue.filter((op) => op.ownerUid === uid) : []),
+    [raw, uid],
+  );
+  const currentSyncStatusLabel = useMemo(
+    () =>
+      computeSyncStatusLabel({
+        mode: syncMode,
+        running: syncRunning,
+        unsynced: syncUnsyncedCount,
+        failed: syncFailedCount,
+        conflicts: syncConflictCount,
+        syncedOnce: syncSyncedOnce,
+        hasError: Boolean(syncError),
+      }),
+    [syncMode, syncRunning, syncUnsyncedCount, syncFailedCount, syncConflictCount, syncSyncedOnce, syncError],
+  );
+  const syncErrorMessage = useMemo(() => {
+    if (syncError) return syncError;
+    if (!uid) return null;
+    const failed = raw.syncQueue.filter(
+      (op) => op.ownerUid === uid && op.state === 'failed' && op.lastError,
+    );
+    return failed.length > 0 ? (failed[failed.length - 1].lastError ?? null) : null;
+  }, [raw, syncError, uid]);
   const hasPendingSaveRetry = saveRetryPending(
     lastError,
     queueRef.current?.hasPendingRetry() ?? false,
@@ -606,8 +913,29 @@ export function NativeStoreProvider({
       simulateCorruptLoad,
       simulateNotPersistedLoad,
       simulateCorruptSqlite,
+      syncMode,
+      syncDescription,
+      syncRunning,
+      syncError,
+      syncErrorMessage,
+      syncLastResult,
+      syncUnsyncedCount,
+      syncPendingCount,
+      syncFailedCount,
+      syncConflictCount,
+      syncConflicts,
+      syncStatusLabel: currentSyncStatusLabel,
+      runSync: runSyncNow,
+      retrySyncFailed,
+      resolveConflict,
+      fakeSyncOffline,
+      setFakeSyncOffline,
+      fakeSyncFailNext,
+      fakeSyncInjectRemoteEdit,
+      fakeSyncSummaryText,
+      refreshFakeSyncSummary,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, isDevelopmentAuth, hasDemoData, storageStatus, storageMode, pendingOperationCount, hasPendingSaveRetry, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, retryLoad, readCorruptBackup, startFreshAfterCorrupt, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, loadTaskFixtureAction, simulateNextSaveFailure, simulateSlowSave, simulateLoadError, simulateCorruptLoad, simulateNotPersistedLoad, simulateCorruptSqlite],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, isDevelopmentAuth, hasDemoData, storageStatus, storageMode, pendingOperationCount, hasPendingSaveRetry, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, retryLoad, readCorruptBackup, startFreshAfterCorrupt, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, loadTaskFixtureAction, simulateNextSaveFailure, simulateSlowSave, simulateLoadError, simulateCorruptLoad, simulateNotPersistedLoad, simulateCorruptSqlite, syncMode, syncDescription, syncRunning, syncError, syncErrorMessage, syncLastResult, syncUnsyncedCount, syncPendingCount, syncFailedCount, syncConflictCount, syncConflicts, currentSyncStatusLabel, runSyncNow, retrySyncFailed, resolveConflict, fakeSyncOffline, setFakeSyncOffline, fakeSyncFailNext, fakeSyncInjectRemoteEdit, fakeSyncSummaryText, refreshFakeSyncSummary],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;

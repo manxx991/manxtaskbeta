@@ -53,6 +53,13 @@ export default function SettingsScreen() {
     hasPendingSaveRetry,
     retrySave,
     readCorruptBackup,
+    syncMode,
+    syncStatusLabel,
+    syncUnsyncedCount,
+    syncPendingCount,
+    syncFailedCount,
+    syncConflictCount,
+    syncErrorMessage,
   } = useNativeStore();
   const {
     resolvedTheme,
@@ -423,10 +430,32 @@ export default function SettingsScreen() {
         <AppText variant="bodySm" color="secondary" testID="pending-operations-count">
           Operasi tertunda akun ini: {pendingOperationCount}
         </AppText>
-        <AppText variant="bodySm" color="secondary">
-          Sinkronisasi cloud belum tersedia. Operasi tertunda tetap disimpan di perangkat ini dan
-          belum dikirim ke server.
-        </AppText>
+        {syncMode === 'none' ? (
+          <AppText variant="bodySm" color="secondary">
+            Sinkronisasi cloud belum tersedia. Operasi tertunda tetap disimpan di perangkat ini dan
+            belum dikirim ke server.
+          </AppText>
+        ) : (
+          <View style={{ gap: 4 }}>
+            <AppText variant="bodySm" color="secondary" testID="sync-status-label">
+              Status sinkronisasi: {syncStatusLabel}
+            </AppText>
+            <AppText variant="bodySm" color="secondary" testID="unsynced-operations-count">
+              Belum tersinkron: {syncUnsyncedCount} (pending {syncPendingCount}, gagal{' '}
+              {syncFailedCount}, konflik {syncConflictCount})
+            </AppText>
+            {syncErrorMessage ? (
+              <ErrorState title="Sinkronisasi gagal" message={syncErrorMessage} />
+            ) : null}
+          </View>
+        )}
+        <AppButton
+          testID="open-sync-screen"
+          label="Status sinkronisasi"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/sync')}
+        />
         {storageNotices(storageMode, storageStatus).map((notice) => (
           <View key={notice.key} style={{ gap: 2 }}>
             <StatusTag
