@@ -36,6 +36,7 @@ Dokumen perencanaan:
 - `PHASE7B_SYNC_SPEC.md` (spesifikasi ekstensi kontrak Phase 7B: `SyncOperation`/`SyncTransport`, `DeviceState`, OQ-12, catatan Firestore Security Rules)
 - `PHASE7A_REPORT.md` (hasil implementasi dan verifikasi Phase 7A: SQLite persistence, DevicePreferences SQLite, Firebase Auth native adapter, F-7A-01..04, benchmark NFR-06, E2E)
 - `PHASE7B_REPORT.md` (hasil implementasi dan verifikasi Phase 7B: ekstensi kontrak sync, DeviceState, sync engine, adapter Firestore, Firestore Security Rules, UI `/sync`, E2E `sync-two-device`)
+- `PHASE7C_REPORT.md` (hasil implementasi dan verifikasi Phase 7C: pengingat lokal Android S-25, port/rencana pengingat murni, adapter expo-notifications, koordinator, layar `/reminders`, E2E `reminders-notifications`)
 
 ## Prasyarat
 
@@ -106,7 +107,7 @@ Catatan native:
 - Smoke test shared core: Beranda -> "Smoke test core (dev)" atau Pengaturan -> "Buka smoke test core" (hanya development build), sumber `mobile/src/dev/smokeCore.ts`. Route `/smoke` diarahkan ke Beranda pada build produksi.
 - Runtime Android: **USER-VERIFIED PASS** (24 Desember 2026) pada HP Android fisik via Expo Go; pengguna mengonfirmasi seluruh checklist termasuk navigasi, action sheet, tema, komponen dasar, dan smoke test. Metro log tanpa error/warning. Detail perangkat, versi Android, versi Expo Go, dan screenshot belum dicatat.
 - Security: `npm audit` mobile masih melaporkan 3 moderate vulnerabilities transitive `minimatch` via `@expo/fingerprint`/`expo`; dependency ini tidak masuk bundle Android (0 source di source map). Jangan menjalankan `npm audit fix --force` karena menurunkan Expo ke 52. Detail: `PHASE5C_REPORT.md` bagian 13.3.
-- Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication production (proyek Firebase nyata), Google Sign-In, verifikasi email, Android notifications, TalkBack, Lint, iOS. Phase 7A (SQLite persistence + Firebase Auth native via Auth Emulator) dan Phase 7B (sync engine + Firestore adapter/rules via Firestore Emulator + fake transport development) sudah diimplementasikan dan diuji di MuMuPlayer; lihat `PHASE7A_REPORT.md` dan `PHASE7B_REPORT.md`.
+- Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication production (proyek Firebase nyata), Google Sign-In, verifikasi email, TalkBack, Lint, iOS. Phase 7A (SQLite persistence + Firebase Auth native via Auth Emulator), Phase 7B (sync engine + Firestore adapter/rules via Firestore Emulator + fake transport development), dan Phase 7C (pengingat lokal Android via expo-notifications, S-25 `/reminders`) sudah diimplementasikan dan diuji di MuMuPlayer; tap notifikasi di perangkat terblokir bug internal Expo Go 58.0.7 dan verifikasi APK tetap NOT TESTED (Phase 8); lihat `PHASE7A_REPORT.md`, `PHASE7B_REPORT.md`, `PHASE7C_REPORT.md`.
 - QA otomatis Android (MuMuPlayer primary): lihat `mobile/e2e/README.md` (smoke, 13 item M4C, theme, archive, rename, font scaling, many categories, long nominal, density 360 dp, a11y cases, auth core/branding, targeted regression). Laporan: `PHASE6A_M5_REPORT.md`, `PHASE6A_FINAL_REPORT.md`, `MUMUPLAYER_QA_INTEGRATION_REPORT.md`, `PHASE6A_M4C_ACCESSIBILITY_REPORT.md`; historical physical: `PHYSICAL_ANDROID_AUTOMATION_REPORT.md`.
 - Automation ADB memakai exclusive per-device lock (`mobile/e2e/adb/deviceLock.mjs`, lock di `.scratch/adb-qa/locks/`); targeted tests: `node --test mobile/e2e/tests/deviceLock.test.mjs` (7/7 PASS). Bila Expo Go menolak URL LAN, gunakan `EXPO_URL=exp://10.0.2.2:8081`.
 
@@ -248,6 +249,6 @@ Aturan yang berlaku:
 
 - Belum ada sinkronisasi cloud. Operasi pending berstatus "Tersimpan lokal" dan tidak pernah ditandai tersinkron tanpa pengakuan backend.
 - Firebase Authentication produksi, Google Sign-In, verifikasi email, dan kebijakan kata sandi (OQ-04) belum dikerjakan.
-- Pengingat (REM-01 sampai REM-08) belum menjadwalkan notifikasi; layar Pengingat baru meminta izin dan menyimpan preferensi.
+- Pengingat (REM-01 sampai REM-08) sudah menjadwalkan notifikasi lokal lewat expo-notifications pada Phase 7C (layar `/reminders`, adapter `mobile/src/platform/notificationScheduler.ts`, koordinator `mobile/src/features/notifications/reminderCoordinator.ts`); tap notifikasi di perangkat belum terverifikasi karena Expo Go 58.0.7 crash internal, dan verifikasi APK tetap Phase 8.
 - Belum ada aplikasi Android/Expo, APK, atau uji perangkat fisik.
 - Pengujian browser otomatis memakai Chrome desktop dengan emulasi viewport 320, 390, 430, dan 1280 piksel; TalkBack dan keyboard perangkat keras Android belum diuji.

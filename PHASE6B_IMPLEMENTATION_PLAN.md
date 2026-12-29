@@ -255,3 +255,18 @@ Status: **Phase 7B selesai untuk development milestone; rekomendasi GO untuk rev
 - Benchmark NFR-06 final (MuMuPlayer): save median 3.843 ms, p95 17.078 ms; load median 14.427 ms, p95 19.869 ms; DB 352.256 byte; perangkat fisik TIDAK DIUKUR.
 - OQ-12: BELUM DIPUTUSKAN - default aman non-destruktif; semua OQ tetap BELUM DIPUTUSKAN.
 - Phase 7C dan Phase 8 belum dikerjakan; tidak ada tag baru.
+
+## 9.
+Update Phase 7C - Android Notifications (29 Desember 2026)
+
+Status: **Phase 7C selesai untuk development milestone; rekomendasi GO untuk review Phase 7C.** Detail lengkap: `PHASE7C_REPORT.md`.
+
+- Port `NotificationScheduler` di `src/application/ports.ts` + logika murni `src/core/reminderPlan.ts` (`nextClassOccurrences`, `buildReminderPlan`, `diffReminderPlan`, `logicalReminderKey`, `resolveReminderTarget`, `reminderPlanFingerprint`).
+- Adapter `expo-notifications 58.1.12` (`mobile/src/platform/notificationScheduler.ts`) + plugin `expo-notifications` di `mobile/app.json`; channel `reminders` "Pengingat ManxTask", trigger tanggal, listener respons + cold start.
+- Koordinator serial/idempoten `mobile/src/features/notifications/reminderCoordinator.ts` dengan guard sesi/generation dan status di `device_state.reminderScheduleStatus`.
+- Layar S-25 `/reminders` (`mobile/src/app/reminders.tsx`), kartu Pengingat di `/settings`, catatan pengingat dinamis di detail tugas/jadwal dan form.
+- Wiring `NativeStoreProvider.tsx`/`_layout.tsx`: penjadwalan ulang saat ready, perubahan data (commit/pull/konflik), resume, logout/ganti akun; izin tidak pernah diminta otomatis.
+- E2E baru `reminders-notifications` Run ID `2026-12-29T14-41-11-839Z` pada `4f7868c` (`dirty=false`): 10 PASS, 1 FAIL (R-09b Expo Go), 2 NOT VERIFIED (tap notifikasi terblokir bug Expo Go).
+- Regresi 19 suite lama pada `4f7868c`: 364 PASS, 4 FAIL (m3-cross-feature batas tanggal), 6 NV visual, 0 runtime error.
+- Host final: web 74/74, boundary 179 file 0 siklus, SVG 125 file 0 pelanggaran, `tsc -b` exit 0, build exit 0, Auth Emulator 15/15, Firestore Emulator 12/12, mobile `tsc --noEmit` exit 0, unit 398/398 (33 file), Expo Doctor 20/20, `expo install --check` ok, charts PASS, Android export exit 0 (`entry-851332dbf0909d8ca62e008f574b9ea2.hbc`, 5.391.008 byte).
+- OQ-10/OQ-11 tetap BELUM DIPUTUSKAN; tidak ada tag baru.

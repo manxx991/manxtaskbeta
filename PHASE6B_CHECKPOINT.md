@@ -9,6 +9,7 @@
 Milestone M2 Remaining Native Features selesai; M3 Cross-Feature Integration selesai (lihat `PHASE6B_M3_REPORT.md`); M4 Functional Integrity & Regression selesai (lihat `PHASE6B_M4_REPORT.md`); M5 Backend Readiness & Phase 7A Handoff selesai secara dokumentasi (lihat `PHASE6B_M5_REPORT.md`). Phase 6B M1-M5 selesai secara dokumentasi dan menunggu review/approval pemilik. Tidak ada tag `phase-6b-complete`.
 - Update 29 Desember 2026 (Phase 7A): SQLite Persistence & Firebase Authentication diimplementasikan, diuji, dan diverifikasi di MuMuPlayer; lihat bagian 14 dan `PHASE7A_REPORT.md`.
 - Update 29 Desember 2026 (Phase 7B): Firestore Synchronization & Security Rules diimplementasikan, diuji, dan diverifikasi di MuMuPlayer; lihat bagian 15 dan `PHASE7B_REPORT.md`.
+- Update 29 Desember 2026 (Phase 7C): Android Notifications (S-25 Pengingat) diimplementasikan, diuji, dan diverifikasi di MuMuPlayer; lihat bagian 16 dan `PHASE7C_REPORT.md`.
 
 ## 1.
 Git checkpoint
@@ -351,3 +352,20 @@ Perangkat fisik: TIDAK DIUKUR.
 - OQ-12: **BELUM DIPUTUSKAN - implementasi memakai default aman non-destruktif, menunggu keputusan pemilik produk** (semua konflik disimpan dua versi, dipilih manual).
 Semua OQ lain tetap BELUM DIPUTUSKAN.
 - Rekomendasi: **GO untuk review Phase 7B**; Phase 7C (Android Notifications) dan Phase 8 (Android QA & APK Release) belum dikerjakan; tidak ada tag `phase-6b-complete`, `phase-7a-complete`, atau `phase-7b-complete`.
+
+## 16.
+Phase 7C - Android Notifications (S-25 Pengingat) (29 Desember 2026)
+
+Status: **Phase 7C selesai untuk development milestone; rekomendasi GO untuk review Phase 7C.** Tidak membuat tag baru dan tidak push.
+
+- Branch: `phase-7c/android-notifications` dari `6bb985af73e0516f3099120a57c756bd89eede3e`; kode HEAD final: `4f7868c9bc1a8973fdcd38aec631fa2a8daccff2`. Detail lengkap: `PHASE7C_REPORT.md`.
+- Deliverable A: port `NotificationScheduler` di `src/application/ports.ts`; logika murni `src/core/reminderPlan.ts`: `nextClassOccurrences` (8 pertemuan ke depan, waktu lokal perangkat, tidak pernah lampau), `buildReminderPlan`, `diffReminderPlan`, `logicalReminderKey`, `resolveReminderTarget`, `reminderPlanFingerprint`.
+- Deliverable B: adapter `mobile/src/platform/notificationScheduler.ts` (`expo-notifications 58.1.12`): `setNotificationHandler`, channel `reminders` "Pengingat ManxTask" importance HIGH suara default, mapping izin, `scheduleNotificationAsync` trigger tanggal + `content.data`, `cancelAllScheduledNotificationsAsync`, listener respons + cold start.
+- Deliverable C: `mobile/src/features/notifications/reminderCoordinator.ts`: serial, idempoten (`cancelAll` sebelum jadwal ulang), guard uid/generation, hasil basi tidak ditulis, status `reminderScheduleStatus` di `device_state`.
+- Deliverable D: `mobile/src/app/reminders.tsx` (S-25), kartu Pengingat di `settings.tsx`, catatan dinamis di detail/form.
+- Deliverable E: wiring `NativeStoreProvider.tsx`/`_layout.tsx`; `'reminders'` di `PROTECTED_ROUTES`; `ProductionGuard` tetap fail-closed.
+- Deliverable F: test baru `mobile/tests/reminderPlan.test.ts` (12), `notificationScheduler.test.ts` (10), `reminderCoordinator.test.ts` (12); `reminders.test.ts` +1; `deviceState.test.ts` +1. Total mobile 398/398 PASS di 33 file.
+- Deliverable G: flow baru `mobile/e2e/flows/reminders-notifications.mjs`: Run ID `2026-12-29T14-41-11-839Z`, `gitHead 4f7868c`, `dirty=false`: **10 PASS, 1 FAIL, 2 NOT VERIFIED**, `error: null`. R-01/R-02/R-03/R-03a/R-05/R-06/R-06a/R-07/R-08/R-09 PASS (latensi 2197 ms / 1890 ms / 2110 ms); R-04/R-06b NOT VERIFIED dan R-09b FAIL karena bug internal Expo Go 58.0.7 (`LauncherActivity` Room main thread saat tap notifikasi).
+- Regresi 19 suite lama pada `4f7868c` (`dirty=false`): **364 PASS, 4 FAIL (m3-cross-feature, batas tanggal 29->30 Des), 6 NOT VERIFIED (visual lama), 0 runtime error**.
+- Host final pada `4f7868c`: web 74/74, boundary 179 file (54 src + 125 mobile/src) 0 siklus, SVG 125 file 0 pelanggaran, `tsc -b` exit 0, build exit 0 (73 modules, 748ms), Auth Emulator 15/15, Firestore Emulator 12/12, mobile `tsc --noEmit` exit 0, unit 398/398 (33 file), Expo Doctor 20/20, `expo install --check` ok, `test:charts` PASS, Android export exit 0 (`entry-851332dbf0909d8ca62e008f574b9ea2.hbc`, 5.391.008 byte).
+- OQ-10, OQ-11 tetap **BELUM DIPUTUSKAN**; tidak ada tag `phase-6b-complete`, `phase-7a-complete`, `phase-7b-complete`, atau `phase-7c-complete`.

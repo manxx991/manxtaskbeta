@@ -130,6 +130,7 @@ mobile/e2e/
     phase7a-benchmark.mjs # Phase 7A: benchmark NFR-06 1.000 entitas lewat layar /storageBench
     phase7a-firebase-auth.mjs # Phase 7A: Firebase Auth native via Auth Emulator
     sync-two-device.mjs # Phase 7B: sync dua perangkat via fake server, offline replay, konflik, failed, isolasi akun
+    reminders-notifications.mjs # Phase 7C: pengingat lokal (izin, saklar, notifikasi tugas/kelas, mode pesawat, force-stop/restart)
   tests/
     deviceLock.test.mjs  # 7 targeted tests untuk exclusive per-device lock
     inputPolicy.test.mjs # 7 targeted tests untuk kebijakan retry input injection
@@ -500,6 +501,28 @@ npm run test:firestore
 ```
 
 Script ini memakai `firebase.rules-test.json` (Firestore Emulator port 8085, Auth 9099) agar tidak bentrok dengan layanan lain di port 8080; `firebase.json` tetap memakai port 8080 sesuai spesifikasi.
+
+## Phase 7C (Android Notifications - S-25 Pengingat)
+
+Flow baru: `mobile/e2e/flows/reminders-notifications.mjs`.
+
+Prasyarat:
+- Metro default SQLite: `cd mobile && npx expo start --go --lan --clear`.
+- Expo Go 58.0.7, MuMuPlayer `127.0.0.1:16384`.
+- Untuk R-07 (mode pesawat/offline), perangkat harus sudah dalam mode pesawat (`airplane_mode_on=1`) sebelum flow dimulai, dan Metro diakses lewat `adb reverse tcp:8081 tcp:8081`:
+
+```bash
+adb -s 127.0.0.1:16384 reverse tcp:8081 tcp:8081
+EXPO_URL=exp://127.0.0.1:8081 node mobile/e2e/flows/reminders-notifications.mjs --serial=127.0.0.1:16384
+```
+
+Flow tidak mengubah mode pesawat/Wi-Fi karena perintah `cmd connectivity airplane-mode enable` / `svc wifi disable` membekukan shell guest MuMuPlayer.
+
+Cakupan check: R-01 (buka `/reminders` dari Pengaturan: status izin jujur, saklar off, `Pengingat terjadwal: 0`), R-02 (mengaktifkan saklar -> aktif), R-03a (tugas terjadwal di `/reminders` + `AlarmManager`), R-03 (notifikasi lokal tugas muncul saat background/layar terkunci, latensi diukur dari `dumpsys notification --noredact`), R-07 (`airplane_mode_on=1` saat pemicu), R-04 (tap notifikasi tugas), R-05 (ubah tenggat membatalkan pengingat lama; menyelesaikan tugas membatalkan pengingat baru), R-06a (kelas mingguan 8 pertemuan), R-06 (notifikasi kelas), R-06b (tap notifikasi kelas), R-08 (force-stop/restart menjadwalkan ulang + notifikasi muncul), R-09 (0 JS error, tidak ada kata sandi uji di logcat), R-09b (0 FATAL EXCEPTION, termasuk proses Expo Go).
+
+Batasan Expo Go SDK 58 yang dicatat apa adanya (lihat `PHASE7C_REPORT.md`):
+- `setNotificationChannelAsync('reminders')` gagal di Expo Go (expo/expo#53907); expo-notifications memakai channel fallback importance tinggi dan notifikasi lokal tetap terkirim.
+- Mengetuk notifikasi membuat Expo Go crash di `LauncherActivity` (Room main thread, `ExponentDB.experienceScopeKeyToExperienceSync`), sehingga R-04/R-06b NOT VERIFIED dan R-09b FAIL dengan bukti logcat; kode ManxTask belum berjalan saat crash.
 
 ## Disconnect dan revoke setelah QA
 
