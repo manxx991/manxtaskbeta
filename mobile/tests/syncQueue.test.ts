@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { CommitQueue } from '../../src/application/commitQueue';
 import {
   createSyncEngine,
@@ -10,10 +13,12 @@ import {
 } from '../../src/application/syncEngine';
 import type { PullResult, SyncAck, SyncTransport } from '../../src/application/ports';
 import { conflictCount, failedCount, pendingCount, planCommit, unsyncedCount } from '../../src/core/commit';
-import { createTask } from '../../src/core/commands/taskCommands';
+import { createTask, deleteTask } from '../../src/core/commands/taskCommands';
 import { migrateState } from '../../src/core/migrate';
 import { emptyState, type AppState, type SyncOperation } from '../../src/core/types';
 import { createFakeSyncTransport } from '../src/platform/fakeSyncTransport';
+import { createSqliteStorageRepository } from '../src/platform/sqliteStorageRepository';
+import { createNodeSqliteExecutor } from './helpers/sqliteNodeExecutor';
 import {
   createMemoryStateAccess,
   createTestSyncContext,
@@ -265,7 +270,7 @@ test('planCommit: operasi baru mengisi baseVersion, createdAt, deviceId; create=
   assert.equal(remove.ok, true);
   const deleteOp = remove.state.syncQueue[1];
   assert.equal(deleteOp.operationKind, 'delete');
-  assert.equal(deleteOp.baseVersion, 3);
+  assert.equal(deleteOp.baseVersion, 4);
 
   const create = planCommit(
     remove.state,
@@ -745,4 +750,97 @@ test('engine: logout saat push berjalan -> ack dibuang, tidak ditandai synced (S
   const op = access.getState().syncQueue[0];
   assert.equal(op.state, 'in_flight');
   assert.notEqual(op.state, 'synced');
+});
+
+test('S2: antrean offline bertahan di SQLite setelah reopen; in_flight dipulihkan dan dikirim dengan operationId sama', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'manxtask-sync-s2-'));
+  const file = join(dir, 'manxtask.db');
+  try {
+    const executor1 = createNodeSqliteExecutor(file);
+    const repository1 = createSqliteStorageRepository(async () => executor1);
+    const state0 = makeAccountState(UID);
+    state0.walletSetupsByOwner[UID] = { openingCash: 1_000_000, openingCashless: 1_000_000 };
+    assert.equal(await repository1.save(state0), true);
+    let clock = Date.parse('2026-12-29T01:00:00.000Z');
+    const now = () => {
+      const value = new Date(clock).toISOString();
+      clock += 1000;
+      return value;
+    };
+    let idCounter = 0;
+    const queue1 = new CommitQueue({
+      raw: state0,
+      save: (state) => repository1.save(state),
+      now,
+      nextId: () => `op-s2-${++idCounter}`,
+    });
+    queue1.setSession(UID);
+    const taskInput = (title: string) => ({
+      title,
+      dueAt: '2026-12-30T10:00:00.000Z',
+      priority: 'sedang' as const,
+    });
+    assert.equal((await queue1.commit((state) => createTask(state, UID, 'task-1', taskInput('Tugas offline 1'), now()))).ok, true);
+    assert.equal((await queue1.commit((state) => createTask(state, UID, 'task-2', taskInput('Tugas offline 2'), now()))).ok, true);
+    assert.equal((await queue1.commit((state) => deleteTask(state, 'task-2', now()))).ok, true);
+    const opIdsBefore = queue1.getRaw().syncQueue.map((op) => op.operationId);
+    assert.equal(opIdsBefore.length, 3);
+
+    // Simulasi aplikasi mati saat operasi kedua sedang dikirim (in_flight tersimpan).
+    const rawText = await repository1.readRawForDevelopment('manxtask.v2');
+    const rawState = JSON.parse(rawText as string) as AppState;
+    rawState.syncQueue[1] = { ...rawState.syncQueue[1], state: 'in_flight' };
+    assert.equal(
+      await repository1.writeRawForDevelopment('manxtask.v2', JSON.stringify(rawState)),
+      true,
+    );
+    executor1.close();
+
+    const executor2 = createNodeSqliteExecutor(file);
+    const repository2 = createSqliteStorageRepository(async () => executor2);
+    try {
+      const loaded = await repository2.load();
+      assert.equal(loaded.source, 'stored');
+      assert.deepEqual(
+        loaded.state.syncQueue.map((op) => op.state),
+        ['pending', 'pending', 'pending'],
+      );
+      assert.deepEqual(
+        loaded.state.syncQueue.map((op) => op.operationId),
+        opIdsBefore,
+      );
+      const queue2 = new CommitQueue({
+        raw: loaded.state,
+        save: (state) => repository2.save(state),
+        now,
+        nextId: () => `op-bar-${++idCounter}`,
+      });
+      queue2.setSession(UID);
+      const server = createFakeSyncTransport();
+      const engine = createSyncEngine({
+        transport: server,
+        state: {
+          getState: () => queue2.getRaw(),
+          applyState: (mutate) => queue2.applyState(mutate),
+        },
+        getSession: () => ({ uid: UID, generation: 1 }),
+      });
+      const result = await engine.run();
+      assert.equal(result.ackedOperations, 3);
+      assert.equal(result.failedOperations, 0);
+      assert.equal(server.summary(UID).operations, 3);
+      assert.equal(server.summary(UID).collections.tasks, 2);
+      assert.deepEqual(
+        queue2.getRaw().syncQueue.map((op) => op.operationId),
+        opIdsBefore,
+      );
+      assert.equal(queue2.getRaw().syncQueue.every((op) => op.state === 'synced'), true);
+      assert.equal(pendingCount(queue2.getRaw(), UID), 0);
+      assert.equal(unsyncedCount(queue2.getRaw(), UID), 0);
+    } finally {
+      executor2.close();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

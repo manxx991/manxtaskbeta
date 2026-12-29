@@ -343,3 +343,47 @@ test('fake transport: conflict push tidak mengubah versi remote dan mengembalika
     'Remote edit',
   );
 });
+
+test('S3: respons hilang setelah server menerima operasi -> retry dengan operationId sama, tanpa duplikat', async () => {
+  const server = createFakeSyncTransport();
+  let loseResponseOnce = true;
+  const transport: SyncTransport = {
+    async push(ownerUid, operations, deviceId) {
+      const acks = await server.push(ownerUid, operations, deviceId);
+      if (loseResponseOnce) {
+        loseResponseOnce = false;
+        throw Object.assign(new Error('Respons server hilang'), { code: 'unavailable' });
+      }
+      return acks;
+    },
+    pull: (ownerUid, cursor) => server.pull(ownerUid, cursor),
+  };
+  const initial: AppState = {
+    ...makeAccountState(UID),
+    syncQueue: [makeOp({ payload: { id: 'task-1', ownerUid: UID, title: 'Sekali kirim' } })],
+  };
+  const access = createMemoryStateAccess(initial);
+  const waits: number[] = [];
+  const engine = createSyncEngine({
+    transport,
+    state: access,
+    getSession: () => ({ uid: UID, generation: 1 }),
+    wait: async (ms) => {
+      waits.push(ms);
+    },
+  });
+  const result = await engine.run();
+  const op = access.getState().syncQueue[0];
+  assert.equal(op.operationId, 'op-1');
+  assert.equal(op.state, 'synced');
+  assert.equal(op.serverVersion, 1);
+  assert.equal(result.ackedOperations, 1);
+  assert.deepEqual(waits, [2000]);
+  assert.equal(server.summary(UID).operations, 1);
+  assert.equal(server.summary(UID).entities, 1);
+  assert.equal(server.summary(UID).collections.tasks, 1);
+  assert.equal(
+    (server.getState().owners[UID].collections.tasks['task-1'] as { title: string }).title,
+    'Sekali kirim',
+  );
+});
