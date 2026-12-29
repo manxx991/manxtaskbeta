@@ -14,6 +14,8 @@ export interface PlanDeps {
   uid: string;
   now?: () => string;
   nextId?: () => string;
+  /** ID perangkat untuk audit operasi; tidak wajib dan tidak pernah dibaca dari platform. */
+  deviceId?: string;
 }
 
 export interface CommitDeps extends PlanDeps {
@@ -99,7 +101,19 @@ function diffOperations(base: AppState, next: AppState, deps: PlanDeps): SyncOpe
   let sequence = nextSequence(next.syncQueue);
   const ops: SyncOperation[] = [];
 
-  const record = (entityType: string, entityId: string, operationKind: SyncOperation['operationKind'], payload: unknown) => {
+  const versionOf = (value: unknown): number => {
+    if (typeof value !== 'object' || value === null) return 0;
+    const version = (value as { version?: unknown }).version;
+    return typeof version === 'number' && Number.isInteger(version) && version >= 0 ? version : 0;
+  };
+
+  const record = (
+    entityType: string,
+    entityId: string,
+    operationKind: SyncOperation['operationKind'],
+    payload: unknown,
+    baseVersion: number,
+  ) => {
     ops.push({
       operationId: createId(),
       ownerUid: deps.uid,
@@ -110,6 +124,9 @@ function diffOperations(base: AppState, next: AppState, deps: PlanDeps): SyncOpe
       localSequence: sequence++,
       state: 'pending',
       retryCount: 0,
+      baseVersion,
+      createdAt: timestamp,
+      ...(deps.deviceId ? { deviceId: deps.deviceId } : {}),
     });
   };
 
@@ -119,23 +136,39 @@ function diffOperations(base: AppState, next: AppState, deps: PlanDeps): SyncOpe
     for (const row of next[key] as unknown as AnyEntity[]) {
       const prev = before.get(row.id);
       if (!prev) {
-        record(entityType, row.id, 'create', row);
+        record(entityType, row.id, 'create', row, 0);
       } else if (!same(prev, row)) {
-        record(entityType, row.id, row.deletedAt && !prev.deletedAt ? 'delete' : 'update', row);
+        record(
+          entityType,
+          row.id,
+          row.deletedAt && !prev.deletedAt ? 'delete' : 'update',
+          row,
+          versionOf(prev),
+        );
       }
     }
     for (const prev of base[key] as unknown as AnyEntity[]) {
-      if (!afterIds.has(prev.id)) record(entityType, prev.id, 'delete', { id: prev.id, deletedAt: prev.deletedAt ?? timestamp });
+      if (!afterIds.has(prev.id)) {
+        record(
+          entityType,
+          prev.id,
+          'delete',
+          { id: prev.id, deletedAt: prev.deletedAt ?? timestamp },
+          versionOf(prev),
+        );
+      }
     }
   }
 
   for (const [owner, setup] of Object.entries(next.walletSetupsByOwner)) {
     const prev = base.walletSetupsByOwner[owner];
-    if (!prev) record('walletSetup', owner, 'create', setup);
-    else if (!same(prev, setup)) record('walletSetup', owner, 'update', setup);
+    if (!prev) record('walletSetup', owner, 'create', setup, 0);
+    else if (!same(prev, setup)) record('walletSetup', owner, 'update', setup, 0);
   }
   for (const owner of Object.keys(base.walletSetupsByOwner)) {
-    if (!(owner in next.walletSetupsByOwner)) record('walletSetup', owner, 'delete', { id: owner, deletedAt: timestamp });
+    if (!(owner in next.walletSetupsByOwner)) {
+      record('walletSetup', owner, 'delete', { id: owner, deletedAt: timestamp }, 0);
+    }
   }
   return ops;
 }
@@ -175,4 +208,17 @@ export function persistCandidate(candidate: AppState, deps: Pick<CommitDeps, 'sa
 
 export function pendingCount(state: AppState, uid?: string): number {
   return state.syncQueue.filter((op) => op.state === 'pending' && (!uid || op.ownerUid === uid)).length;
+}
+
+/** Semua operasi yang belum diterima server: pending, in_flight, failed, conflict. */
+export function unsyncedCount(state: AppState, uid?: string): number {
+  return state.syncQueue.filter((op) => op.state !== 'synced' && (!uid || op.ownerUid === uid)).length;
+}
+
+export function failedCount(state: AppState, uid?: string): number {
+  return state.syncQueue.filter((op) => op.state === 'failed' && (!uid || op.ownerUid === uid)).length;
+}
+
+export function conflictCount(state: AppState, uid?: string): number {
+  return state.syncQueue.filter((op) => op.state === 'conflict' && (!uid || op.ownerUid === uid)).length;
 }

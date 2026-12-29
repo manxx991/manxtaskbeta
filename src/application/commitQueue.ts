@@ -3,6 +3,7 @@ import type { AppState } from '../core/types';
 
 export const BLOCKED_ERROR = 'Data lama tidak terbaca sehingga penyimpanan ditahan. Unduh cadangan lalu mulai dari data kosong.';
 export const SESSION_CHANGED_ERROR = 'Sesi akun berubah. Perubahan ini tidak disimpan.';
+export const SYNC_WRITE_ERROR = 'Perubahan sinkronisasi dibatalkan: data tidak dapat dihitung.';
 
 export interface CommitQueueOptions {
   raw: AppState;
@@ -14,11 +15,19 @@ export interface CommitQueueOptions {
   save: (state: AppState) => Promise<boolean>;
   now?: () => string;
   nextId?: () => string;
+  /** Sumber ID perangkat opsional untuk audit operasi sinkronisasi. */
+  deviceId?: () => string | undefined;
 }
 
 export interface RetryOutcome {
   result: CommitResult;
   outcome: 'saved' | 'failed';
+}
+
+export interface ApplyStateResult {
+  ok: boolean;
+  state: AppState;
+  error?: string;
 }
 
 /**
@@ -39,6 +48,7 @@ export class CommitQueue {
   private readonly save: (state: AppState) => Promise<boolean>;
   private readonly now?: () => string;
   private readonly nextId?: () => string;
+  private readonly deviceId?: () => string | undefined;
   private uid: string | null = null;
   private generation = 0;
   private chain: Promise<void> = Promise.resolve();
@@ -52,6 +62,7 @@ export class CommitQueue {
     this.save = options.save;
     this.now = options.now;
     this.nextId = options.nextId;
+    this.deviceId = options.deviceId;
   }
 
   getRaw(): AppState {
@@ -144,7 +155,12 @@ export class CommitQueue {
         }
 
         const base = this.raw;
-        const plan = planCommit(base, mutate, { uid: requestedUid, now: this.now, nextId: this.nextId });
+        const plan = planCommit(base, mutate, {
+          uid: requestedUid,
+          now: this.now,
+          nextId: this.nextId,
+          deviceId: this.deviceId?.(),
+        });
         if (!plan.ok) {
           this.lastError = plan.error ?? null;
           this.pendingRetry = null;
@@ -171,6 +187,65 @@ export class CommitQueue {
         this.lastError = null;
         if (isRetry) this.pendingRetry = null;
         return { ok: true, state: plan.candidate, appended: plan.appended };
+      } finally {
+        this.queued -= 1;
+      }
+    });
+
+    this.chain = job.then(
+      () => undefined,
+      () => undefined,
+    );
+    return job;
+  }
+
+  /**
+   * Menulis ulang state tanpa membuat operasi pending baru (dipakai sync worker untuk ack,
+   * pull merge, konflik, dan pruning). Tetap serial dengan commit UI dan tunduk pada
+   * uid/generation sesi yang sama.
+   */
+  applyState(mutate: (state: AppState) => AppState): Promise<ApplyStateResult> {
+    const requestedUid = this.uid;
+    const requestedGeneration = this.generation;
+    this.queued += 1;
+
+    const job = this.chain.then(async (): Promise<ApplyStateResult> => {
+      try {
+        if (this.blocked) {
+          this.lastError = BLOCKED_ERROR;
+          return { ok: false, state: this.raw, error: BLOCKED_ERROR };
+        }
+        if (!requestedUid) {
+          this.lastError = NO_ACCOUNT_ERROR;
+          return { ok: false, state: this.raw, error: NO_ACCOUNT_ERROR };
+        }
+        if (requestedUid !== this.uid || requestedGeneration !== this.generation) {
+          return { ok: false, state: this.raw, error: SESSION_CHANGED_ERROR };
+        }
+
+        const base = this.raw;
+        let next: AppState;
+        try {
+          next = mutate(base);
+        } catch {
+          return { ok: false, state: base, error: SYNC_WRITE_ERROR };
+        }
+        if (next === base) return { ok: true, state: base };
+
+        let saved = false;
+        try {
+          saved = await this.save(next);
+        } catch {
+          saved = false;
+        }
+        if (!saved) {
+          this.lastError = STORAGE_ERROR;
+          return { ok: false, state: base, error: STORAGE_ERROR };
+        }
+
+        this.raw = next;
+        this.lastError = null;
+        return { ok: true, state: next };
       } finally {
         this.queued -= 1;
       }

@@ -1,4 +1,4 @@
-import type { AppState, LegacyResidue, SyncOperation, User, WalletSetup } from './types';
+import type { AppState, LegacyResidue, SyncConflict, SyncConflictKind, SyncOperation, SyncState, User, WalletSetup } from './types';
 import { emptySettings, emptyState, emptyWalletSetup } from './types';
 import {
   TOTAL_BALANCE_OVERFLOW_ERROR,
@@ -36,6 +36,54 @@ function isRecord(value: unknown): value is Row {
 
 function isMoney(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && Number.isSafeInteger(value) && value >= 0;
+}
+
+const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function isIsoTimestamp(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    ISO_TIMESTAMP_PATTERN.test(value) &&
+    Number.isFinite(Date.parse(value))
+  );
+}
+
+const CONFLICT_KINDS: readonly SyncConflictKind[] = ['edit/edit', 'delete/edit', 'edit/delete'];
+
+function normalizeConflict(
+  raw: unknown,
+  operation: { operationId: string; entityType: string; entityId: string; operationKind: SyncOperation['operationKind'] },
+): SyncConflict | null {
+  if (isRecord(raw)) {
+    const kind = CONFLICT_KINDS.find((item) => item === raw.kind);
+    if (kind) {
+      return {
+        operationId:
+          typeof raw.operationId === 'string' && raw.operationId
+            ? raw.operationId
+            : operation.operationId,
+        entityType:
+          typeof raw.entityType === 'string' && raw.entityType
+            ? raw.entityType
+            : operation.entityType,
+        entityId:
+          typeof raw.entityId === 'string' && raw.entityId ? raw.entityId : operation.entityId,
+        kind,
+        local: raw.local ?? null,
+        remote: raw.remote ?? null,
+        ...(isNonNegativeInteger(raw.remoteVersion) ? { remoteVersion: raw.remoteVersion } : {}),
+        ...(isIsoTimestamp(raw.remoteUpdatedAt) ? { remoteUpdatedAt: raw.remoteUpdatedAt } : {}),
+      };
+    }
+  }
+  if (operation.operationKind === 'delete') {
+    return null;
+  }
+  return null;
 }
 
 function asArray(value: unknown): unknown[] {
@@ -104,7 +152,19 @@ function normalizeOperation(raw: Row): SyncOperation | null {
   const kinds = ['create', 'update', 'delete'] as const;
   const kind = kinds.find((k) => k === raw.operationKind);
   if (!kind) return null;
-  return {
+
+  // in_flight tidak pernah bertahan antar load: proses pengiriman lama sudah berakhir.
+  const state: SyncState =
+    raw.state === 'in_flight'
+      ? 'pending'
+      : raw.state === 'pending' ||
+          raw.state === 'synced' ||
+          raw.state === 'failed' ||
+          raw.state === 'conflict'
+        ? raw.state
+        : 'pending';
+
+  const operation: SyncOperation = {
     operationId: raw.operationId,
     ownerUid: typeof raw.ownerUid === 'string' ? raw.ownerUid : '',
     entityType: typeof raw.entityType === 'string' ? raw.entityType : 'unknown',
@@ -112,10 +172,30 @@ function normalizeOperation(raw: Row): SyncOperation | null {
     operationKind: kind,
     payload: raw.payload ?? null,
     localSequence: typeof raw.localSequence === 'number' && Number.isFinite(raw.localSequence) ? raw.localSequence : 0,
-    state: raw.state === 'synced' ? 'synced' : 'pending',
+    state,
     retryCount: typeof raw.retryCount === 'number' && Number.isFinite(raw.retryCount) ? raw.retryCount : 0,
-    ...(typeof raw.lastError === 'string' ? { lastError: raw.lastError } : {}),
+    baseVersion: isNonNegativeInteger(raw.baseVersion) ? raw.baseVersion : 0,
   };
+  if (typeof raw.lastError === 'string') operation.lastError = raw.lastError;
+  if (typeof raw.deviceId === 'string' && raw.deviceId.trim()) operation.deviceId = raw.deviceId.trim();
+  if (isIsoTimestamp(raw.createdAt)) operation.createdAt = raw.createdAt;
+  if (isIsoTimestamp(raw.lastAttemptAt)) operation.lastAttemptAt = raw.lastAttemptAt;
+  if (isNonNegativeInteger(raw.serverVersion)) operation.serverVersion = raw.serverVersion;
+  if (isIsoTimestamp(raw.ackedAt)) operation.ackedAt = raw.ackedAt;
+
+  const conflict = normalizeConflict(raw.conflict, operation);
+  if (state === 'conflict') {
+    operation.conflict =
+      conflict ?? {
+        operationId: operation.operationId,
+        entityType: operation.entityType,
+        entityId: operation.entityId,
+        kind: operation.operationKind === 'delete' ? 'delete/edit' : 'edit/edit',
+        local: operation.payload,
+        remote: null,
+      };
+  }
+  return operation;
 }
 
 /** Bagian yang tidak bergantung pada versi; mengembalikan state v2 tanpa mengarang data. */

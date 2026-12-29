@@ -1,4 +1,15 @@
-import type { AppState, SyncOperation, ThemePreference } from '../core/types';
+import type {
+  AppState,
+  BusinessCollection,
+  LegacyResidue,
+  SyncConflict,
+  SyncOperation,
+  ThemePreference,
+  User,
+  WalletSetup,
+} from '../core/types';
+
+export type { SyncConflict } from '../core/types';
 
 /** Hasil pemuatan data lokal. Data rusak tidak pernah ditimpa. */
 export interface LoadResult {
@@ -36,11 +47,32 @@ export interface SyncAck {
   operationId: string;
   accepted: boolean;
   error?: string;
+  serverVersion?: number;
+  ackedAt?: string;
+  conflict?: SyncConflict;
 }
 
-/** Transport sinkronisasi masa depan. Belum ada implementasi pada Phase 5B. */
+export interface PullCursor {
+  cursor: string | null;
+  lastSyncAt?: string;
+}
+
+export interface PullResult {
+  entities: Partial<Record<BusinessCollection, unknown[]>>;
+  users?: User[];
+  walletSetupsByOwner?: Record<string, WalletSetup>;
+  legacy?: LegacyResidue;
+  cursor: string | null;
+  hasMore: boolean;
+  conflicts: SyncConflict[];
+  serverTime: string;
+}
+
+/** Transport sinkronisasi Firestore. Implementasi murni dapat diuji dengan fake transport. */
 export interface SyncTransport {
-  push(ownerUid: string, operations: SyncOperation[]): Promise<SyncAck[]>;
+  push(ownerUid: string, operations: SyncOperation[], deviceId?: string): Promise<SyncAck[]>;
+  pull(ownerUid: string, cursor: PullCursor | null): Promise<PullResult>;
+  ack?(ownerUid: string, operationIds: string[]): Promise<SyncAck[]>;
 }
 
 /** Sumber waktu untuk pengujian deterministik. */

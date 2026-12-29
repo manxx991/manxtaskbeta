@@ -18,6 +18,8 @@ export interface BaseEntity extends DemoMeta {
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
+  /** Versi dokumen server terakhir yang diketahui (dipakai deteksi konflik sinkronisasi). */
+  version?: number;
 }
 
 export interface User extends BaseEntity {
@@ -98,7 +100,20 @@ export interface WalletSetup extends DemoMeta {
   startDate?: string;
 }
 
-export type SyncState = 'pending' | 'synced';
+export type SyncState = 'pending' | 'in_flight' | 'synced' | 'failed' | 'conflict';
+
+export type SyncConflictKind = 'edit/edit' | 'delete/edit' | 'edit/delete';
+
+export interface SyncConflict {
+  operationId: string;
+  entityType: string;
+  entityId: string;
+  kind: SyncConflictKind;
+  local: unknown;
+  remote: unknown;
+  remoteVersion?: number;
+  remoteUpdatedAt?: string;
+}
 
 export interface SyncOperation {
   operationId: string;
@@ -111,6 +126,13 @@ export interface SyncOperation {
   state: SyncState;
   retryCount: number;
   lastError?: string;
+  baseVersion?: number;
+  deviceId?: string;
+  createdAt?: string;
+  lastAttemptAt?: string;
+  serverVersion?: number;
+  ackedAt?: string;
+  conflict?: SyncConflict;
 }
 
 /** Preferensi perangkat, bukan milik akun. */
