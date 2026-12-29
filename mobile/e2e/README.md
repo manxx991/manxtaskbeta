@@ -129,6 +129,7 @@ mobile/e2e/
     phase7a-corrupt.mjs # Phase 7A: corrupt SQLite, backup, mulai dari data kosong, pemulihan
     phase7a-benchmark.mjs # Phase 7A: benchmark NFR-06 1.000 entitas lewat layar /storageBench
     phase7a-firebase-auth.mjs # Phase 7A: Firebase Auth native via Auth Emulator
+    sync-two-device.mjs # Phase 7B: sync dua perangkat via fake server, offline replay, konflik, failed, isolasi akun
   tests/
     deviceLock.test.mjs  # 7 targeted tests untuk exclusive per-device lock
     inputPolicy.test.mjs # 7 targeted tests untuk kebijakan retry input injection
@@ -465,6 +466,40 @@ Flow Phase 7A (semua memakai exclusive per-device lock dan mengosongkan data Exp
   ```
 
   Dari MuMuPlayer/emulator Android, Auth Emulator diakses lewat alias host `http://10.0.2.2:9099` (default native). Untuk perangkat fisik, jalankan `adb reverse tcp:9099 tcp:9099` lalu set `EXPO_PUBLIC_AUTH_EMULATOR_URL=http://127.0.0.1:9099`.
+
+## Phase 7B (Firestore Synchronization - fake server development)
+
+Sinkronisasi hanya aktif bila Metro dijalankan dengan `EXPO_PUBLIC_SYNC_MODE`:
+- `EXPO_PUBLIC_SYNC_MODE=fake` (hanya `__DEV__`): fake server in-memory yang dipersist di AsyncStorage perangkat (`manxtask.dev.fake-sync-server.v1`), tanpa koneksi jaringan. Cocok untuk E2E tanpa Firebase production.
+- `EXPO_PUBLIC_SYNC_MODE=firebase`: adapter Firestore (`mobile/src/platform/firestoreSyncTransport.ts`) memakai `EXPO_PUBLIC_FIREBASE_*` yang sama seperti Phase 7A; bila `EXPO_PUBLIC_AUTH_EMULATOR=1` maka `connectFirestoreEmulator` diarahkan ke `10.0.2.2:8080`.
+- Kosong/`none`: perilaku Phase 7A (teks "Sinkronisasi cloud belum tersedia", tidak ada worker).
+
+Menjalankan flow Phase 7B:
+
+```bash
+cd mobile && EXPO_PUBLIC_SYNC_MODE=fake npx expo start --go --lan --clear
+# terminal lain:
+EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/sync-two-device.mjs --serial=127.0.0.1:16384
+```
+
+Flow `sync-two-device.mjs` mencakup:
+- perubahan lokal menghasilkan pending lalu push ke fake server dan status `Tersinkron` (P7B-01..02c);
+- offline persist, force-stop, restart, online replay tanpa duplikat (P7B-03a..03f);
+- konflik edit/edit ditampilkan dengan kedua versi dan diselesaikan manual lewat `Pakai versi lokal`/`Pakai versi server` (P7B-04a..04e);
+- error permanen `permission-denied` menampilkan pesan aman + tombol `Coba lagi operasi gagal`, lalu pulih (P7B-05a..05c);
+- status di Pengaturan memakai selector non-synced (P7B-06);
+- isolasi akun A/B untuk data dan state fake server (P7B-07a..07d);
+- RT-01-RUNTIME dan SEC-01-NOLOG.
+
+Kontrol dev-only di layar `/sync` (hanya muncul saat `__DEV__` dan `syncMode === 'fake'`): `fake-sync-summary`, `fake-sync-refresh`, `fake-sync-offline-toggle`, `fake-sync-fail-next`, `fake-sync-inject-remote`.
+
+Firestore Security Rules test di emulator (membutuhkan Java 25+):
+
+```bash
+npm run test:firestore
+```
+
+Script ini memakai `firebase.rules-test.json` (Firestore Emulator port 8085, Auth 9099) agar tidak bentrok dengan layanan lain di port 8080; `firebase.json` tetap memakai port 8080 sesuai spesifikasi.
 
 ## Disconnect dan revoke setelah QA
 
