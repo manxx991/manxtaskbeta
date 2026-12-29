@@ -107,6 +107,17 @@ function diffOperations(base: AppState, next: AppState, deps: PlanDeps): SyncOpe
     return typeof version === 'number' && Number.isInteger(version) && version >= 0 ? version : 0;
   };
 
+  // Operasi berantai dalam satu perangkat (mis. create lalu delete sebelum sync) harus
+  // mengasumsikan versi hasil operasi sebelumnya yang masih pending.
+  const pendingForEntity = (entityType: string, entityId: string): number =>
+    next.syncQueue.filter(
+      (op) =>
+        op.ownerUid === deps.uid &&
+        op.entityType === entityType &&
+        op.entityId === entityId &&
+        op.state !== 'synced',
+    ).length;
+
   const record = (
     entityType: string,
     entityId: string,
@@ -136,14 +147,14 @@ function diffOperations(base: AppState, next: AppState, deps: PlanDeps): SyncOpe
     for (const row of next[key] as unknown as AnyEntity[]) {
       const prev = before.get(row.id);
       if (!prev) {
-        record(entityType, row.id, 'create', row, 0);
+        record(entityType, row.id, 'create', row, pendingForEntity(entityType, row.id));
       } else if (!same(prev, row)) {
         record(
           entityType,
           row.id,
           row.deletedAt && !prev.deletedAt ? 'delete' : 'update',
           row,
-          versionOf(prev),
+          versionOf(prev) + pendingForEntity(entityType, row.id),
         );
       }
     }
@@ -154,7 +165,7 @@ function diffOperations(base: AppState, next: AppState, deps: PlanDeps): SyncOpe
           prev.id,
           'delete',
           { id: prev.id, deletedAt: prev.deletedAt ?? timestamp },
-          versionOf(prev),
+          versionOf(prev) + pendingForEntity(entityType, prev.id),
         );
       }
     }
@@ -162,12 +173,12 @@ function diffOperations(base: AppState, next: AppState, deps: PlanDeps): SyncOpe
 
   for (const [owner, setup] of Object.entries(next.walletSetupsByOwner)) {
     const prev = base.walletSetupsByOwner[owner];
-    if (!prev) record('walletSetup', owner, 'create', setup, 0);
-    else if (!same(prev, setup)) record('walletSetup', owner, 'update', setup, 0);
+    if (!prev) record('walletSetup', owner, 'create', setup, pendingForEntity('walletSetup', owner));
+    else if (!same(prev, setup)) record('walletSetup', owner, 'update', setup, pendingForEntity('walletSetup', owner));
   }
   for (const owner of Object.keys(base.walletSetupsByOwner)) {
     if (!(owner in next.walletSetupsByOwner)) {
-      record('walletSetup', owner, 'delete', { id: owner, deletedAt: timestamp }, 0);
+      record('walletSetup', owner, 'delete', { id: owner, deletedAt: timestamp }, pendingForEntity('walletSetup', owner));
     }
   }
   return ops;
