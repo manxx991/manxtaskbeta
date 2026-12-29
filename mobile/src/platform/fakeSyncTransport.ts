@@ -219,6 +219,7 @@ export function createFakeSyncTransport(options: FakeSyncTransportOptions = {}):
       }
       const owner = ownerOf(ownerUid);
       const acks: SyncAck[] = [];
+      const conflictedEntities = new Set<string>();
       for (const op of operations) {
         const existingReceipt = owner.operations[op.operationId];
         if (existingReceipt) {
@@ -236,6 +237,31 @@ export function createFakeSyncTransport(options: FakeSyncTransportOptions = {}):
         if (collection) {
           const rows = (owner.collections[collection] ??= {});
           const existing = rows[op.entityId];
+          const entityKey = `${collection}/${op.entityId}`;
+          if (conflictedEntities.has(entityKey)) {
+            const blockedReceipt: FakeServerOperationReceipt = {
+              operationId: op.operationId,
+              accepted: false,
+              error: 'conflict',
+              conflict: {
+                operationId: op.operationId,
+                entityType: op.entityType,
+                entityId: op.entityId,
+                kind: conflictKind(op, existing),
+                local: op.payload,
+                remote: existing ?? null,
+                remoteVersion:
+                  typeof existing?.version === 'number' ? existing.version : undefined,
+                remoteUpdatedAt:
+                  typeof existing?.serverUpdatedAt === 'string'
+                    ? existing.serverUpdatedAt
+                    : undefined,
+              },
+            };
+            owner.operations[op.operationId] = blockedReceipt;
+            acks.push({ ...blockedReceipt });
+            continue;
+          }
           const remoteVersion =
             typeof existing?.version === 'number' && Number.isInteger(existing.version)
               ? existing.version
@@ -262,6 +288,7 @@ export function createFakeSyncTransport(options: FakeSyncTransportOptions = {}):
               },
             };
             owner.operations[op.operationId] = receipt;
+            conflictedEntities.add(entityKey);
             acks.push({ ...receipt });
             continue;
           }

@@ -151,6 +151,7 @@ export function createFirestoreSyncTransport(
   return {
     async push(ownerUid, operations, deviceId) {
       const acks: SyncAck[] = [];
+      const conflictedEntities = new Set<string>();
       for (const op of operations) {
         if (op.ownerUid !== ownerUid) {
           acks.push({ operationId: op.operationId, accepted: false, error: 'permission-denied' });
@@ -211,8 +212,10 @@ export function createFirestoreSyncTransport(
             op.baseVersion >= 0
               ? op.baseVersion
               : 0;
+          const entityKey = `${op.entityType}/${op.entityId}`;
 
-          if (remote && baseVersion < remoteVersion) {
+          if (remote && (conflictedEntities.has(entityKey) || baseVersion < remoteVersion)) {
+            conflictedEntities.add(entityKey);
             const remoteUpdatedAt = timestampToIso(sdk, remote.serverUpdatedAt);
             const conflict: SyncConflict = {
               operationId: op.operationId,
