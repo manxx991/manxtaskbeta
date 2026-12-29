@@ -4,12 +4,17 @@ import type { AuthAdapter } from '@manxtask/core/auth/types';
 import { STORAGE_KEY } from '@manxtask/core/storageKeys';
 import appConfig from '../../app.json';
 import { createDeviceStateRepository, type DeviceStateRepository } from './deviceStateRepository';
+import { expoNotificationsModule } from './expoNotificationsModule';
 import { wrapExpoSqliteDatabase } from './expoSqliteExecutor';
 import { nativeIdGenerator } from './idGenerator';
 import { createMemoryDevicePreferences } from './memoryDevicePreferences';
 import { createMemoryStorageRepository } from './memoryStorageRepository';
 import { createNativeAuth } from './nativeAuth';
 import { createNativeSyncRuntime, type NativeSyncRuntime } from './nativeSync';
+import {
+  createExpoNotificationScheduler,
+  type ReminderNotificationScheduler,
+} from './notificationScheduler';
 import { createSqliteDevicePreferences } from './sqliteDevicePreferences';
 import type { SqliteExecutor } from './sqliteSchema';
 import { createSqliteStorageRepository } from './sqliteStorageRepository';
@@ -27,6 +32,7 @@ export interface NativeRuntime {
   auth: AuthAdapter;
   deviceState: DeviceStateRepository;
   sync: NativeSyncRuntime;
+  notifications: ReminderNotificationScheduler;
   /** Dev-only hook untuk menguji layar corrupt pada SQLite; null pada memory mode. */
   corruptStorageForDevelopment?: () => Promise<boolean>;
 }
@@ -52,6 +58,7 @@ export function createNativeRuntime(
   const storageMode = resolveNativeStorageMode(env.EXPO_PUBLIC_STORAGE_MODE);
   const auth = createNativeAuth(env, dev);
   const sync = createNativeSyncRuntime(env, { dev });
+  const notifications = createExpoNotificationScheduler({ module: expoNotificationsModule });
   const getExecutor = () => openAppDatabase();
   const deviceState = createDeviceStateRepository(getExecutor, {
     createId: () => nativeIdGenerator.next(),
@@ -65,6 +72,7 @@ export function createNativeRuntime(
       auth,
       deviceState,
       sync,
+      notifications,
     };
   }
   const repository = createSqliteStorageRepository(getExecutor);
@@ -75,6 +83,7 @@ export function createNativeRuntime(
     auth,
     deviceState,
     sync,
+    notifications,
     corruptStorageForDevelopment: () =>
       repository.writeRawForDevelopment(STORAGE_KEY, '{data-rusak'),
   };

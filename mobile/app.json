@@ -29,7 +29,8 @@
       "expo-status-bar",
       "expo-font",
       "@react-native-community/datetimepicker",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-notifications"
     ],
     "experiments": {
       "tsconfigPaths": true

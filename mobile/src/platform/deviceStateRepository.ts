@@ -1,4 +1,5 @@
 import type { PullCursor } from '@manxtask/application/ports';
+import type { ReminderScheduleStatus } from '@manxtask/core/reminderPlan';
 import type {
   InitialDownloadState,
   SyncCursorStore,
@@ -14,6 +15,7 @@ export const DEVICE_STATE_KEYS = {
   lastSyncAtPrefix: 'lastSyncAt:',
   initialDownloadStatePrefix: 'initialDownloadState:',
   notificationPermission: 'notificationPermission',
+  reminderScheduleStatus: 'reminderScheduleStatus',
   appBuild: 'appBuild',
 } as const;
 
@@ -54,6 +56,8 @@ export interface DeviceStateRepository {
   setActiveUid(uid: string | null): Promise<boolean>;
   getNotificationPermission(): Promise<DeviceNotificationPermission>;
   setNotificationPermission(value: DeviceNotificationPermission): Promise<boolean>;
+  getReminderScheduleStatus(): Promise<ReminderScheduleStatus | null>;
+  setReminderScheduleStatus(value: ReminderScheduleStatus): Promise<boolean>;
   getAppBuild(): Promise<string>;
   setAppBuild(value: string): Promise<boolean>;
   readAll(): Promise<Record<string, string>>;
@@ -162,6 +166,36 @@ export function createDeviceStateRepository(
     return raw && raw.trim() ? raw : appBuildDefault;
   };
 
+  const getReminderScheduleStatus = async (): Promise<ReminderScheduleStatus | null> => {
+    const raw = await readValue(DEVICE_STATE_KEYS.reminderScheduleStatus);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as Partial<ReminderScheduleStatus> | null;
+      if (!parsed || typeof parsed !== 'object') return null;
+      if (typeof parsed.kind !== 'string') return null;
+      if (!NOTIFICATION_PERMISSIONS.includes(parsed.permission as DeviceNotificationPermission)) {
+        return null;
+      }
+      return {
+        kind: parsed.kind as ReminderScheduleStatus['kind'],
+        permission: parsed.permission as DeviceNotificationPermission,
+        remindersEnabled: parsed.remindersEnabled === true,
+        scheduledCount:
+          typeof parsed.scheduledCount === 'number' && Number.isFinite(parsed.scheduledCount)
+            ? parsed.scheduledCount
+            : 0,
+        plannedCount:
+          typeof parsed.plannedCount === 'number' && Number.isFinite(parsed.plannedCount)
+            ? parsed.plannedCount
+            : 0,
+        updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+        message: typeof parsed.message === 'string' ? parsed.message : null,
+      };
+    } catch {
+      return null;
+    }
+  };
+
   return {
     getOrCreateDeviceId,
     async getDeviceState(ownerUid: string): Promise<DeviceState> {
@@ -213,6 +247,10 @@ export function createDeviceStateRepository(
     async setNotificationPermission(value: DeviceNotificationPermission): Promise<boolean> {
       const normalized = NOTIFICATION_PERMISSIONS.includes(value) ? value : 'default';
       return writeValue(DEVICE_STATE_KEYS.notificationPermission, normalized);
+    },
+    getReminderScheduleStatus,
+    async setReminderScheduleStatus(value: ReminderScheduleStatus): Promise<boolean> {
+      return writeValue(DEVICE_STATE_KEYS.reminderScheduleStatus, JSON.stringify(value));
     },
     getAppBuild,
     async setAppBuild(value: string): Promise<boolean> {
