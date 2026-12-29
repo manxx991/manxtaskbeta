@@ -1,6 +1,6 @@
 import type { DevicePreferences, DevicePreferencesRepository } from '@manxtask/application/ports';
 import { normalizeThemePreference } from '@manxtask/core/theme/tokens';
-import { ensureSqliteSchema, type SqliteExecutor } from './sqliteSchema';
+import { ensureSqliteSchema, runExclusiveTransaction, type SqliteExecutor } from './sqliteSchema';
 import type { SqliteExecutorProvider } from './sqliteStorageRepository';
 
 export const THEME_PREFERENCE_KEY = 'themePreference';
@@ -32,23 +32,14 @@ export function createSqliteDevicePreferences(
       const value = normalizeThemePreference(preferences?.themePreference);
       try {
         const executor = await resolve();
-        await executor.execAsync('BEGIN IMMEDIATE');
-        try {
+        await runExclusiveTransaction(executor, async () => {
           await executor.runAsync(
             `INSERT INTO device_preferences(key, value, updated_at) VALUES (?, ?, ?)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
             [THEME_PREFERENCE_KEY, value, new Date().toISOString()],
           );
-          await executor.execAsync('COMMIT');
-          return true;
-        } catch {
-          try {
-            await executor.execAsync('ROLLBACK');
-          } catch {
-            // Tidak ada transaksi aktif untuk di-rollback.
-          }
-          return false;
-        }
+        });
+        return true;
       } catch {
         return false;
       }
