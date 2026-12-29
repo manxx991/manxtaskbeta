@@ -239,3 +239,19 @@ Status: **Phase 7A diimplementasikan dan diverifikasi pada branch `phase-7a/sqli
 - E2E MuMuPlayer (HEAD `e9ed145`, `dirty=false`): 18 run, 339 PASS, 0 FAIL, 6 NV visual, 0 runtime error.
 - Benchmark NFR-06 (MuMuPlayer): save median 4.536 ms, p95 6.674 ms; load median 15.656 ms, p95 27.556 ms; DB 344.064 byte.
 - Phase 7B (Firestore sync/rules), 7C (notifikasi), dan 8 (APK) belum dikerjakan; OQ tetap BELUM DIPUTUSKAN.
+
+## 8.
+Update Phase 7B - Firestore Synchronization & Security Rules (29 Desember 2026)
+
+Status: **Phase 7B selesai untuk development milestone; rekomendasi GO untuk review Phase 7B.** Detail lengkap: `PHASE7B_REPORT.md`.
+
+- `SyncOperation`/`SyncState`/`SyncTransport` diperluas sesuai `PHASE7B_SYNC_SPEC.md` (field opsional baru, state `pending | in_flight | synced | failed | conflict`, `push`/`pull`/`ack?`, `PullCursor`, `PullResult`, `SyncConflict`); `AppState.version` tetap 2 dan `normalizeOperation` mempertahankan/memvalidasi field baru serta memulihkan `in_flight -> pending`.
+- `DeviceState` + cursor di SQLite schema v2 (`device_state`), key per owner; `deviceId` tidak dikirim ke Firestore.
+- Sync engine murni `src/application/syncEngine.ts`: pull paginasi sampai `hasMore` false, push batch 100 urut `localSequence`, ack/idempotensi `operationId`, retry backoff, error permanen, pruning hanya `synced`, merge non-destruktif, konflik manual, session generation.
+- Adapter Firestore `mobile/src/platform/firestoreSyncTransport.ts` + `firestore.rules` + `firebase.json` (firestore rules, emulator 127.0.0.1:8080); rules diuji di Firestore Emulator (12/12 PASS, memakai `firebase.rules-test.json` port 8085 karena port 8080 di mesin ini dipakai layanan sistem MiniTool ShadowMaker).
+- UI `/sync` (S-26 minimal), status di Pengaturan, daftar konflik dengan resolusi manual, tombol retry failed; fake sync server dev-only via `EXPO_PUBLIC_SYNC_MODE=fake`.
+- Test host: web 74/74, boundary 174 file 0 siklus, SVG 121 file 0 pelanggaran, `tsc -b` exit 0, build exit 0, Auth Emulator 15/15, Firestore rules 12/12; mobile tsc 0, 362/362 PASS (30 file), Expo Doctor 20/20, install check ok, charts PASS, smoke 14/14, Android export exit 0 (`entry-d94bcead964ea5d77333290539f1c8fa.hbc`, 5.240.323 byte).
+- E2E MuMuPlayer final pada `fe9e210` (`dirty=false`): 19 run lulus, 364 PASS, 0 FAIL, 6 NV visual, 0 runtime error; flow baru `sync-two-device` 25 PASS.
+- Benchmark NFR-06 final (MuMuPlayer): save median 3.843 ms, p95 17.078 ms; load median 14.427 ms, p95 19.869 ms; DB 352.256 byte; perangkat fisik TIDAK DIUKUR.
+- OQ-12: BELUM DIPUTUSKAN - default aman non-destruktif; semua OQ tetap BELUM DIPUTUSKAN.
+- Phase 7C dan Phase 8 belum dikerjakan; tidak ada tag baru.

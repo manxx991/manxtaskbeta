@@ -8,6 +8,7 @@
 - Status: **M1 selesai; M2-A, M2-B, dan M2-C selesai; M3 Cross-Feature Integration selesai; M4 Functional Integrity & Regression selesai; M5 Backend Readiness & Phase 7A Handoff selesai secara dokumentasi** - Profile Setup S-23 & Device-scoped Theme Preferences (bagian 8), Task Subject Filter (bagian 9), Pending Operations & Storage Issues (bagian 10), Cross-Feature Integration (bagian 11), Functional Integrity & Regression (bagian 12), Backend Readiness & Phase 7A Handoff (bagian 13).
 Milestone M2 Remaining Native Features selesai; M3 Cross-Feature Integration selesai (lihat `PHASE6B_M3_REPORT.md`); M4 Functional Integrity & Regression selesai (lihat `PHASE6B_M4_REPORT.md`); M5 Backend Readiness & Phase 7A Handoff selesai secara dokumentasi (lihat `PHASE6B_M5_REPORT.md`). Phase 6B M1-M5 selesai secara dokumentasi dan menunggu review/approval pemilik. Tidak ada tag `phase-6b-complete`.
 - Update 29 Desember 2026 (Phase 7A): SQLite Persistence & Firebase Authentication diimplementasikan, diuji, dan diverifikasi di MuMuPlayer; lihat bagian 14 dan `PHASE7A_REPORT.md`.
+- Update 29 Desember 2026 (Phase 7B): Firestore Synchronization & Security Rules diimplementasikan, diuji, dan diverifikasi di MuMuPlayer; lihat bagian 15 dan `PHASE7B_REPORT.md`.
 
 ## 1.
 Git checkpoint
@@ -320,3 +321,33 @@ Status: **Phase 7A implementasi + test + verifikasi host + E2E MuMuPlayer + benc
 - F-7A-01, F-7A-02, F-7A-03, F-7A-04 sudah diperbaiki dengan test regresi.
 - OQ-01, OQ-04, OQ-06, OQ-07, OQ-12, OQ-13, OQ-14 tetap BELUM DIPUTUSKAN.
 - Rekomendasi: **GO untuk review Phase 7A**; Phase 7B/7C/8 belum dikerjakan; tidak ada tag `phase-6b-complete`.
+
+## 15.
+Phase 7B - Firestore Synchronization & Security Rules (29 Desember 2026)
+
+Status: **Phase 7B selesai untuk development milestone; rekomendasi GO untuk review Phase 7B.** Tidak membuat tag baru dan tidak push.
+
+- Branch: `phase-7b/firestore-sync` dari `5de34625165e83f8ea4ed37523a03ba0be648444`; kode HEAD final: `fe9e210c8c4e48df468ef5857bc0ec952958080a`.
+Detail lengkap: `PHASE7B_REPORT.md`.
+- Deliverable A: `SyncState` diperluas (`pending | in_flight | synced | failed | conflict`), `SyncOperation` field opsional `baseVersion`, `deviceId`, `createdAt`, `lastAttemptAt`, `serverVersion`, `ackedAt`, `conflict`; `SyncTransport` diperluas (`push(ownerUid, operations, deviceId?)`, `pull(ownerUid, cursor)`, `ack?`); `normalizeOperation` memvalidasi field baru, `in_flight -> pending`, state tak dikenal -> `pending`; `AppState.version` tetap 2.
+`BaseEntity.version?: number` opsional ditambahkan.
+- Deliverable B: SQLite schema versi 2 dengan tabel `device_state` (key `deviceId`, `activeUid`, `lastSyncAt:<ownerUid>`, `initialDownloadState:<ownerUid>`, `notificationPermission`, `appBuild`), migrasi v1 -> v2 idempoten tanpa menghapus data lama; `mobile/src/platform/deviceStateRepository.ts`, `createSyncCursorStore`.
+`deviceId` tidak pernah dikirim ke Firestore.
+- Deliverable C: `src/application/syncEngine.ts` - pull paginasi sampai `hasMore === false`, push batch 100 urut `localSequence`, ack mapping, retry backoff 2/4/8/16/32 detik (maks 5 menit, 5 percobaan), error permanen -> `failed`, pruning hanya `synced` (pull sukses / retensi 7 hari / 500 operasi), merge pull non-destruktif (SYNC-08), konflik `edit/edit`, `delete/edit`, `edit/delete` dengan kedua versi, session generation `(uid, generation)` dicek sebelum/sesudah await.
+- Deliverable D: `mobile/src/platform/firestoreSyncTransport.ts` (Firebase JS SDK `firebase/firestore`, transaksi + `_operations/{operationId}` idempotensi, `serverTimestamp`, cursor opaque `updatedAtMs|id`, paginasi `startAfter` + `hasMore`); `firestore.rules` (ownerUid == auth.uid, immutable fields, validasi nominal/tipe/dompet/currency/kategori/subject/budget/transfer, field sensitif ditolak, `_operations` create-only, `_devices` metadata-only, default deny); `firebase.json` memuat firestore rules + emulator 127.0.0.1:8080.
+- Deliverable E: layar `/sync` (S-26 minimal) dengan status jujur, jumlah non-synced (`unsyncedCount`), daftar konflik (jenis, versi lokal, versi server, tombol `Pakai versi lokal`/`Pakai versi server`), tombol `Coba lagi operasi gagal`; status juga tampil di kartu Pengaturan.
+- Deliverable F: wiring `NativeStoreProvider`/`RootLayout`, auto-sync saat app terbuka, AppState `active`, interval periodik 5 menit, session generation; `EXPO_PUBLIC_SYNC_MODE=fake` (dev-only) untuk E2E tanpa Firebase; default kosong = perilaku Phase 7A; `ProductionGuard` tetap fail-closed.
+- Deliverable G: test baru `mobile/tests/syncQueue.test.ts` (20), `syncTransportContract.test.ts` (12), `syncConflict.test.ts` (10), `deviceState.test.ts` (7), `firestoreTransport.test.ts` (7), `syncUiState.test.ts` (5), `tests/firestore.rules.test.ts` (12 di Firestore Emulator).
+- Deliverable H: flow baru `mobile/e2e/flows/sync-two-device.mjs` (25 check):
+  - Run final `2026-12-29T07-49-49-464Z`: **25 PASS, 0 FAIL, 0 NOT VERIFIED, 0 runtime error**, `gitHead fe9e210`, `dirty=false`.
+  - Metodologi: hanya satu MuMuPlayer; "perangkat kedua" disimulasikan oleh fake sync server persisten di AsyncStorage (dev-only), bukan klaim dua perangkat fisik.
+- Deliverable I: `PHASE7B_REPORT.md` + update dokumen status Phase 6B/README/QA/inventory/e2e README.
+- Host verification final (commit `fe9e210`, dirty=false): web `npm test` **74/74 PASS**, boundary **174 file (53 src + 121 mobile/src) 0 siklus**, SVG guard **121 file 0 pelanggaran**, `npx tsc -b` exit 0, `npm run build` exit 0 (`index-CcNXcVMC.js` 379.17 kB), Auth Emulator **15/15 PASS**, Firestore Emulator rules **12/12 PASS** (JRE portable Temurin 25.0.5.1+2; `firebase.rules-test.json` port 8085 karena 8080 dipakai MiniTool ShadowMaker); mobile `npx tsc --noEmit` exit 0, unit **362/362 PASS** (30 file), `expo install --check` ok, `expo-doctor` **20/20**, `test:charts` PASS, node smoke harness **14/14 PASS**, Android export exit 0 (`entry-d94bcead964ea5d77333290539f1c8fa.hbc`, 5.240.323 byte, 1501 modules), SHA-256 logo identik baseline.
+- E2E final MuMuPlayer pada `fe9e210` (`dirty=false`): 19 run lulus, **364 PASS, 0 FAIL, 6 NOT VERIFIED visual, 0 runtime error** (4 flow Phase 7A 48 PASS + flow sync 25 PASS + 14 suite lama 291 PASS).
+- Run antara: `phase7a-persistence` `2026-12-29T07-19-16-161Z` gagal 5 PASS / 1 FAIL karena `spawnSync adb ETIMEDOUT` dan 1 baris `ReactNativeJS: Error: undefined` ("Cannot connect to Expo CLI"); diulang lulus 17/17 pada `2026-12-29T07-37-25-610Z`.
+Kegagalan lingkungan MuMu/Expo CLI, bukan bug logika aplikasi.
+- Benchmark NFR-06 final pada `fe9e210`: save median **3.843 ms**, save p95 **17.078 ms**, save max 44.163 ms; load median **14.427 ms**, load p95 **19.869 ms**, load max 31.761 ms; ukuran DB **352.256 byte**; save gagal 0; 20 sampel save + 20 load; kriteria <= 1.000 ms terpenuhi.
+Perangkat fisik: TIDAK DIUKUR.
+- OQ-12: **BELUM DIPUTUSKAN - implementasi memakai default aman non-destruktif, menunggu keputusan pemilik produk** (semua konflik disimpan dua versi, dipilih manual).
+Semua OQ lain tetap BELUM DIPUTUSKAN.
+- Rekomendasi: **GO untuk review Phase 7B**; Phase 7C (Android Notifications) dan Phase 8 (Android QA & APK Release) belum dikerjakan; tidak ada tag `phase-6b-complete`, `phase-7a-complete`, atau `phase-7b-complete`.
