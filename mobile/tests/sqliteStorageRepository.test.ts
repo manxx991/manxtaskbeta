@@ -11,6 +11,8 @@ import {
 } from '../../src/core/storageKeys';
 import { emptyState } from '../../src/core/types';
 import { createSqliteStorageRepository } from '../src/platform/sqliteStorageRepository';
+import { createSqliteDevicePreferences } from '../src/platform/sqliteDevicePreferences';
+import { createDeviceStateRepository } from '../src/platform/deviceStateRepository';
 import { createNodeSqliteExecutor } from './helpers/sqliteNodeExecutor';
 import { makeAccountState, makeFullState, makeLegacyV1State } from './helpers/storageFixtures';
 
@@ -34,14 +36,14 @@ test('skema SQLite: PRAGMA wajib, user_version, meta schema_version, dan tabel',
     assert.deepEqual(await executor.getFirstAsync('PRAGMA synchronous'), { synchronous: 2 });
     assert.deepEqual(await executor.getFirstAsync('PRAGMA busy_timeout'), { timeout: 5000 });
     assert.deepEqual(await executor.getFirstAsync('PRAGMA foreign_keys'), { foreign_keys: 1 });
-    assert.deepEqual(await executor.getFirstAsync('PRAGMA user_version'), { user_version: 1 });
+    assert.deepEqual(await executor.getFirstAsync('PRAGMA user_version'), { user_version: 2 });
     assert.deepEqual(await executor.getFirstAsync('SELECT value FROM meta WHERE key = ?', ['schema_version']), {
-      value: '1',
+      value: '2',
     });
     const tables = await executor.getFirstAsync<{ count: number }>(
-      "SELECT count(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('kv','meta','device_preferences')",
+      "SELECT count(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN ('kv','meta','device_preferences','device_state')",
     );
-    assert.equal(tables?.count, 3);
+    assert.equal(tables?.count, 4);
   } finally {
     executor.close();
     location.cleanup();
@@ -56,7 +58,7 @@ test('ensure schema idempoten: load berulang tidak mengubah user_version atau da
     assert.equal(await repository.save(state), true);
     await repository.load();
     await repository.load();
-    assert.deepEqual(await executor.getFirstAsync('PRAGMA user_version'), { user_version: 1 });
+    assert.deepEqual(await executor.getFirstAsync('PRAGMA user_version'), { user_version: 2 });
     assert.equal(await repository.save(state), true);
     assert.deepEqual((await repository.load()).state, state);
   } finally {
@@ -244,6 +246,49 @@ test('getExecutor gagal sementara: load pertama reject, load kedua berhasil', as
     const load = await repository.load();
     assert.equal(load.source, 'empty');
     assert.equal(load.persisted, true);
+  } finally {
+    executor.close();
+  }
+});
+
+test('transaksi bersamaan pada satu koneksi diserialkan: save, deviceId, dan preferensi semuanya sukses', async () => {
+  const executor = createNodeSqliteExecutor();
+  const slowExecutor = {
+    async execAsync(source: string): Promise<void> {
+      await new Promise((resolve) => setImmediate(resolve));
+      return executor.execAsync(source);
+    },
+    async runAsync(source: string, params: Array<string | number | null>): Promise<unknown> {
+      await new Promise((resolve) => setImmediate(resolve));
+      return executor.runAsync(source, params);
+    },
+    async getFirstAsync<T = unknown>(
+      source: string,
+      params: Array<string | number | null> = [],
+    ): Promise<T | null> {
+      await new Promise((resolve) => setImmediate(resolve));
+      return executor.getFirstAsync<T>(source, params);
+    },
+  };
+  try {
+    const storage = createSqliteStorageRepository(async () => slowExecutor);
+    const preferences = createSqliteDevicePreferences(async () => slowExecutor);
+    const deviceState = createDeviceStateRepository(async () => slowExecutor, {
+      createId: () => 'device-bersama',
+    });
+    const state = makeFullState();
+    const [savedStorage, savedPreference, deviceId, activeUid] = await Promise.all([
+      storage.save(state),
+      preferences.save({ themePreference: 'dark' }),
+      deviceState.getOrCreateDeviceId(),
+      deviceState.setActiveUid('uid-a'),
+    ]);
+    assert.equal(savedStorage, true);
+    assert.equal(savedPreference, true);
+    assert.equal(deviceId, 'device-bersama');
+    assert.equal(activeUid, true);
+    assert.deepEqual((await storage.load()).state, state);
+    assert.deepEqual(await preferences.load(), { themePreference: 'dark' });
   } finally {
     executor.close();
   }

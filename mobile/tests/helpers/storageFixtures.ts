@@ -113,6 +113,7 @@ export function makeFullState(uid = 'uid-a'): AppState {
         localSequence: 1,
         state: 'pending',
         retryCount: 0,
+        baseVersion: 0,
       },
     ],
   };
