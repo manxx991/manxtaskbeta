@@ -90,6 +90,49 @@ function weekBucketLabel(date, daysAgo = 0) {
   return `${start}–${end} ${MONTH_SHORT[month]}`;
 }
 
+function formatRupiahIdr(amount) {
+  return `Rp${String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+}
+
+/**
+ * Baris tren mingguan yang diharapkan dari fixture keuangan M4A (`buildFinanceFixture`):
+ * pemasukan Rp500.000 H-4, pengeluaran Rp25.000 H-3 (+ tambahan edit), Rp50.000 H-2,
+ * Rp75.000 H-1, dan transfer H-0 (tidak masuk tren). Dikelompokkan per bucket mingguan
+ * (1-7, 8-14, 15-21, 22-28, 29-akhir) sehingga tetap benar saat 5 hari terakhir melewati
+ * batas bucket (mis. tanggal 30-31).
+ */
+function expectedWeeklyTrendLines(now, { makanExtra = 0 } = {}) {
+  const rows = [
+    { daysAgo: 4, income: 500000, expense: 0 },
+    { daysAgo: 3, income: 0, expense: 25000 + makanExtra },
+    { daysAgo: 2, income: 0, expense: 50000 },
+    { daysAgo: 1, income: 0, expense: 75000 },
+  ];
+  const buckets = new Map();
+  for (const row of rows) {
+    // Sama dengan `buildFinanceFixture`: tanggal 1 tidak pernah mundur ke bulan sebelumnya.
+    const target = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      Math.max(1, now.getDate() - row.daysAgo),
+    );
+    const label = weekBucketLabel(target);
+    const bucket = buckets.get(label) ?? { label, income: 0, expense: 0 };
+    bucket.income += row.income;
+    bucket.expense += row.expense;
+    buckets.set(label, bucket);
+  }
+  return [...buckets.values()].map(
+    (bucket) =>
+      `${bucket.label}: Pemasukan ${formatRupiahIdr(bucket.income)} • Pengeluaran ${formatRupiahIdr(bucket.expense)}`,
+  );
+}
+
+function deviceNowDate(device) {
+  const epochSeconds = Number(String(device.shell("date '+%s'")).trim());
+  return new Date(epochSeconds * 1000);
+}
+
 function hasText(strings, expected) {
   return strings.some((value) => value === expected);
 }
@@ -1301,6 +1344,11 @@ async function openReport(device, monthLabel, label = 'layar Laporan') {
 
 async function scenarioE(ctx) {
   const { device, evidence, checks, monthLabel } = ctx;
+  // Tangkap tanggal perangkat tepat sebelum fixture dimuat; fixture keuangan menghitung
+  // tanggal transaksi relatif terhadap hari itu, dan ekspektasi tren mingguan harus memakai
+  // tanggal yang sama walau flow berjalan melewati tengah malam.
+  const fixtureNow = deviceNowDate(device);
+  ctx.fixtureNow = fixtureNow;
   await loadFinanceFixture(device);
 
   // E1. Uang awal dengan fixture keuangan M4A.
@@ -1331,7 +1379,7 @@ async function scenarioE(ctx) {
 
   await openReport(device, monthLabel, 'Laporan bulanan awal');
   const reportInitial = await collectAll(device, evidence, 'm3-e-report-initial', 14);
-  const foodWeekLabel = weekBucketLabel(new Date(), 3);
+  const initialWeekLines = expectedWeeklyTrendLines(fixtureNow);
   checkPresent(
     checks,
     'M3-E1b',
@@ -1354,7 +1402,7 @@ async function scenarioE(ctx) {
       'Rp350.000',
       'Pemasukan Rp500.000',
       'Pengeluaran Rp150.000',
-      `${foodWeekLabel}: Pemasukan Rp500.000 • Pengeluaran Rp150.000`,
+      ...initialWeekLines,
       'Makan: Rp100.000, 66,67% dari total pengeluaran',
       'Transport: Rp50.000, 33,33% dari total pengeluaran',
     ],
@@ -1458,7 +1506,7 @@ async function scenarioE(ctx) {
       'Rp335.000',
       'Makan: Rp115.000, 69,7% dari total pengeluaran',
       'Transport: Rp50.000, 30,3% dari total pengeluaran',
-      `${foodWeekLabel}: Pemasukan Rp500.000 • Pengeluaran Rp165.000`,
+      ...expectedWeeklyTrendLines(fixtureNow, { makanExtra: 15000 }),
     ],
   );
   evidence.screenshot(device, 'm3-e-report-after-edit.png');
@@ -1569,7 +1617,7 @@ async function scenarioF(ctx) {
       'Rp335.000',
       'Makan: Rp115.000, 69,7% dari total pengeluaran',
       'Transport: Rp50.000, 30,3% dari total pengeluaran',
-      `${weekBucketLabel(new Date(), 3)}: Pemasukan Rp500.000 • Pengeluaran Rp165.000`,
+      ...expectedWeeklyTrendLines(ctx.fixtureNow, { makanExtra: 15000 }),
     ],
     { absent: ['-Rp25.000', 'Rp25.000', '+Rp525.000'] },
   );
@@ -1624,7 +1672,7 @@ async function scenarioG(ctx) {
       '+Rp335.000',
       '33%',
       'Rp165.000',
-      `${weekBucketLabel(new Date(), 3)}: Pemasukan Rp500.000 • Pengeluaran Rp165.000`,
+      ...expectedWeeklyTrendLines(ctx.fixtureNow, { makanExtra: 15000 }),
     ],
     { absentExact: ['Makan'] },
   );
