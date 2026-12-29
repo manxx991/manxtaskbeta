@@ -21,10 +21,10 @@ import { useTheme } from '@/theme';
 import { createTask, updateTask } from '@manxtask/core/commands/taskCommands';
 import { formatDateLong, localDateKey, timeKey } from '@manxtask/core/format';
 import {
-  REMINDER_NOTIFICATION_NOTE,
   isReminderTimePassed,
   taskReminderChoices,
 } from '@manxtask/core/reminders';
+import { reminderNotificationNote } from '@manxtask/core/reminderPlan';
 import type { Priority, Task } from '@manxtask/core/types';
 import {
   TASK_PRIORITIES,
@@ -41,7 +41,8 @@ import {
 
 function TaskFormFields({ editing }: { editing?: Task }) {
   const router = useRouter();
-  const { state, uid, update, notify, saving } = useNativeStore();
+  const { state, uid, update, notify, saving, notificationPermission, remindersEnabled } =
+    useNativeStore();
   const { colors, spacing } = useTheme();
 
   const [draftId] = useState(() => nativeIdGenerator.next());
@@ -278,7 +279,7 @@ function TaskFormFields({ editing }: { editing?: Task }) {
                   </AppText>
                 ) : null}
                 <AppText variant="bodySm" color="warning">
-                  {REMINDER_NOTIFICATION_NOTE}
+                  {reminderNotificationNote(notificationPermission, remindersEnabled)}
                 </AppText>
               </>
             ) : null}

@@ -16,7 +16,8 @@ import { useTheme } from '@/theme';
 import { deleteClass } from '@manxtask/core/commands/scheduleCommands';
 import { subjectName } from '@manxtask/core/finance';
 import { weekdayName } from '@manxtask/core/format';
-import { REMINDER_NOTIFICATION_NOTE, formatReminderLabel } from '@manxtask/core/reminders';
+import { formatReminderLabel } from '@manxtask/core/reminders';
+import { reminderNotificationNote } from '@manxtask/core/reminderPlan';
 import { collisions } from '@manxtask/core/study';
 import type { WeeklyClass } from '@manxtask/core/types';
 
@@ -43,7 +44,7 @@ export default function ClassDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = typeof params.id === 'string' ? params.id : undefined;
-  const { state, uid, update, notify } = useNativeStore();
+  const { state, uid, update, notify, notificationPermission, remindersEnabled } = useNativeStore();
   const { spacing, colors } = useTheme();
 
   const item = findClassForDetail(state, id, uid);
@@ -154,10 +155,21 @@ export default function ClassDetailScreen() {
             borderColor: colors.warning,
           }}
         >
-          <AppText variant="bodySm" color="warning">
-            {REMINDER_NOTIFICATION_NOTE}
+          <AppText variant="bodySm" color="warning" testID="class-reminder-note">
+            {reminderNotificationNote(notificationPermission, remindersEnabled)}
           </AppText>
         </AppCard>
+      ) : null}
+
+      {item.reminderLeadMinutes &&
+      !(notificationPermission === 'granted' && remindersEnabled) ? (
+        <AppButton
+          testID="open-reminders-from-class"
+          label="Atur pengingat"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/reminders')}
+        />
       ) : null}
 
       {clash.length > 0 ? (

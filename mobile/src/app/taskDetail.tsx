@@ -21,10 +21,10 @@ import { deleteTask, toggleTaskDone } from '@manxtask/core/commands/taskCommands
 import { subjectName } from '@manxtask/core/finance';
 import { formatDateShort, formatTime, isOverdue } from '@manxtask/core/format';
 import {
-  REMINDER_NOTIFICATION_NOTE,
   formatReminderLabel,
   isReminderTimePassed,
 } from '@manxtask/core/reminders';
+import { reminderNotificationNote } from '@manxtask/core/reminderPlan';
 import type { Task } from '@manxtask/core/types';
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
@@ -50,7 +50,7 @@ export default function TaskDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = typeof params.id === 'string' ? params.id : undefined;
-  const { state, uid, update, notify } = useNativeStore();
+  const { state, uid, update, notify, notificationPermission, remindersEnabled } = useNativeStore();
   const { spacing } = useTheme();
 
   const task = findTaskForDetail(state, id, uid);
@@ -189,9 +189,26 @@ export default function TaskDetailScreen() {
       ) : null}
 
       {task.reminderLeadMinutes ? (
-        <AppText variant="bodySm" color="warning">
-          {REMINDER_NOTIFICATION_NOTE}
+        <AppText
+          variant="bodySm"
+          color={
+            notificationPermission === 'granted' && remindersEnabled ? 'secondary' : 'warning'
+          }
+          testID="task-reminder-note"
+        >
+          {reminderNotificationNote(notificationPermission, remindersEnabled)}
         </AppText>
+      ) : null}
+
+      {task.reminderLeadMinutes &&
+      !(notificationPermission === 'granted' && remindersEnabled) ? (
+        <AppButton
+          testID="open-reminders-from-task"
+          label="Atur pengingat"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/reminders')}
+        />
       ) : null}
 
       <View style={{ gap: spacing[3] }}>

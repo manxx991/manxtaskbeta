@@ -17,6 +17,7 @@ import { studentTypeLabel } from '@/features/profile/profileState';
 import { logoutPrompt } from '@/features/storage/logoutPolicy';
 import { storageModeLabel, storageNotices } from '@/features/storage/storageState';
 import { mapAuthError } from '@manxtask/core/auth/types';
+import { notificationPermissionLabel } from '@manxtask/core/reminderPlan';
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -60,6 +61,9 @@ export default function SettingsScreen() {
     syncFailedCount,
     syncConflictCount,
     syncErrorMessage,
+    notificationPermission,
+    remindersActive,
+    scheduledReminderCount,
   } = useNativeStore();
   const {
     resolvedTheme,
@@ -345,6 +349,39 @@ export default function SettingsScreen() {
           variant="secondary"
           fullWidth
           onPress={() => router.push('/subjects')}
+        />
+      </AppCard>
+
+      <AppCard>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing[2],
+            flexWrap: 'wrap',
+          }}
+        >
+          <AppText variant="titleMd" style={{ flexGrow: 1 }}>
+            Pengingat
+          </AppText>
+          <StatusTag
+            testID="settings-reminder-status-tag"
+            label={remindersActive ? 'Aktif' : 'Belum aktif'}
+            tone={remindersActive ? 'success' : 'warning'}
+          />
+        </View>
+        <AppText variant="bodySm" color="secondary" testID="settings-reminder-status">
+          {remindersActive
+            ? `Pengingat tugas dan kelas aktif. Pengingat terjadwal: ${scheduledReminderCount}.`
+            : `Pengingat belum aktif. Izin notifikasi: ${notificationPermissionLabel(notificationPermission)}.`}
+        </AppText>
+        <AppButton
+          testID="open-reminders-screen"
+          label="Buka pengingat"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/reminders')}
         />
       </AppCard>
 

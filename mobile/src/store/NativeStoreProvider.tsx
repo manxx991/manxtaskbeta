@@ -31,7 +31,18 @@ import {
   type SyncRunResult,
 } from '@manxtask/application/syncEngine';
 import { friendlySyncMessage } from '@manxtask/application/syncErrors';
-import type { IdGenerator, StorageRepository, SyncTransport } from '@manxtask/application/ports';
+import type {
+  IdGenerator,
+  NotificationPermissionStatus,
+  StorageRepository,
+  SyncTransport,
+} from '@manxtask/application/ports';
+import {
+  reminderPlanFingerprint,
+  resolveReminderTarget,
+  type ReminderNotificationData,
+  type ReminderScheduleStatus,
+} from '@manxtask/core/reminderPlan';
 import { nativeIdGenerator } from '@/platform/idGenerator';
 import { createDevelopmentAuth } from '@/platform/memoryAuth';
 import {
@@ -42,6 +53,12 @@ import {
   createSyncCursorStore,
   type DeviceStateRepository,
 } from '@/platform/deviceStateRepository';
+import type { ReminderNotificationScheduler } from '@/platform/notificationScheduler';
+import {
+  IDLE_REMINDER_STATUS,
+  createReminderCoordinator,
+  type ReminderCoordinator,
+} from '@/features/notifications/reminderCoordinator';
 import type {
   FakeSyncControls,
   NativeSyncMode,
@@ -156,6 +173,27 @@ export interface NativeStoreValue {
   fakeSyncInjectRemoteEdit: () => Promise<boolean>;
   fakeSyncSummaryText: string;
   refreshFakeSyncSummary: () => Promise<void>;
+  /** Izin notifikasi OS terbaru (sumber kebenaran saat aplikasi aktif/resume). */
+  notificationPermission: NotificationPermissionStatus;
+  /** Saklar global pengingat (AppState.settings.remindersEnabled). */
+  remindersEnabled: boolean;
+  /** true hanya bila izin OS granted dan saklar global aktif. */
+  remindersActive: boolean;
+  /** Minta izin notifikasi secara eksplisit (hanya dari aksi pengguna, REM-03). */
+  requestNotificationPermission: () => Promise<NotificationPermissionStatus>;
+  /** Ubah saklar global pengingat; mengaktifkan akan meminta izin bila belum granted. */
+  setRemindersEnabled: (
+    enabled: boolean,
+  ) => Promise<{ ok: boolean; permission: NotificationPermissionStatus; message: string }>;
+  /** Menjadwalkan ulang seluruh pengingat lokal secara manual. */
+  rescheduleReminders: () => Promise<boolean>;
+  /** Jumlah pengingat yang terakhir terjadwal di perangkat ini. */
+  scheduledReminderCount: number;
+  /** Status terakhir koordinator pengingat. */
+  reminderScheduleStatus: ReminderScheduleStatus;
+  /** Rute detail yang harus dibuka setelah notifikasi diketuk (dikonsumsi RootNavigator). */
+  notificationRoute: string | null;
+  clearNotificationRoute: () => void;
 }
 
 const NativeStoreContext = createContext<NativeStoreValue | null>(null);
@@ -197,6 +235,8 @@ export interface NativeStoreProviderProps {
   syncDescription?: string;
   /** Development/QA only: kontrol fake sync server untuk E2E. */
   fakeSyncControls?: FakeSyncControls | null;
+  /** Penjadwal notifikasi lokal (expo-notifications); null = pengingat tidak dijadwalkan. */
+  notificationScheduler?: ReminderNotificationScheduler | null;
 }
 
 export function NativeStoreProvider({
@@ -211,6 +251,7 @@ export function NativeStoreProvider({
   syncMode: providedSyncMode,
   syncDescription: providedSyncDescription,
   fakeSyncControls: providedFakeSyncControls,
+  notificationScheduler: providedNotificationScheduler,
 }: NativeStoreProviderProps) {
   const [repository] = useState<StorageRepository>(
     () => providedRepository ?? createMemoryStorageRepository(),
@@ -227,6 +268,7 @@ export function NativeStoreProvider({
   const syncDescription = providedSyncDescription ?? 'Sinkronisasi cloud belum tersedia.';
   const fakeSyncControls = providedFakeSyncControls ?? null;
   const deviceStateRepository = providedDeviceStateRepository ?? null;
+  const notificationScheduler = providedNotificationScheduler ?? null;
 
   const [raw, setRaw] = useState<AppState>(() => structuredClone(emptyState));
   const rawRef = useRef<AppState>(raw);
@@ -255,10 +297,38 @@ export function NativeStoreProvider({
   const [syncSyncedOnce, setSyncSyncedOnce] = useState(false);
   const [fakeSyncOffline, setFakeSyncOfflineState] = useState(false);
   const [fakeSyncSummaryText, setFakeSyncSummaryText] = useState('');
+  const [notificationPermission, setNotificationPermission] =
+    useState<NotificationPermissionStatus>('default');
+  const notificationPermissionRef = useRef<NotificationPermissionStatus>('default');
+  const [reminderStatus, setReminderStatus] = useState<ReminderScheduleStatus>({
+    ...IDLE_REMINDER_STATUS,
+  });
+  const [pendingNotificationData, setPendingNotificationData] = useState<ReminderNotificationData | null>(
+    null,
+  );
+  const [notificationRoute, setNotificationRoute] = useState<string | null>(null);
+  const lastReminderFingerprintRef = useRef<string>('');
   const cursorStore = useMemo(
     () => (deviceStateRepository ? createSyncCursorStore(deviceStateRepository) : null),
     [deviceStateRepository],
   );
+  const reminderCoordinator = useMemo<ReminderCoordinator | null>(() => {
+    if (!notificationScheduler) return null;
+    return createReminderCoordinator({
+      scheduler: notificationScheduler,
+      getState: () => queueRef.current?.getRaw() ?? rawRef.current,
+      getSession: () => ({ uid: uidRef.current, generation: sessionGenerationRef.current }),
+      savePermission: (permission) =>
+        deviceStateRepository?.setNotificationPermission(permission) ?? Promise.resolve(false),
+      saveStatus: (status) =>
+        deviceStateRepository?.setReminderScheduleStatus(status) ?? Promise.resolve(false),
+      onStatus: (status) => {
+        notificationPermissionRef.current = status.permission;
+        setNotificationPermission(status.permission);
+        setReminderStatus(status);
+      },
+    });
+  }, [deviceStateRepository, notificationScheduler]);
 
   const publishRaw = useCallback((next: AppState) => {
     rawRef.current = next;
@@ -538,6 +608,8 @@ export function NativeStoreProvider({
         setSyncError(null);
         setSyncLastResult(null);
         setSyncSyncedOnce(false);
+        // Batalkan pengingat sesi lama dan jadwalkan ulang hanya untuk sesi baru.
+        void reminderCoordinator?.sync();
       }
     });
 
@@ -545,7 +617,7 @@ export function NativeStoreProvider({
       active = false;
       off();
     };
-  }, [auth, loadStorage]);
+  }, [auth, loadStorage, reminderCoordinator]);
 
   useEffect(() => {
     if (!deviceStateRepository) return;
@@ -605,6 +677,92 @@ export function NativeStoreProvider({
       subscription.remove();
     };
   }, [ready, uid, syncTransport, runSyncNow, refreshFakeSyncSummary]);
+
+  // Pengingat lokal (Phase 7C): pasang handler + channel sekali saat runtime tersedia.
+  useEffect(() => {
+    if (!notificationScheduler) return;
+    void notificationScheduler.setup().catch(() => {});
+  }, [notificationScheduler]);
+
+  // Baca status izin/penjadwalan terakhir dari device_state agar UI tidak menampilkan
+  // default kosong sebelum pemeriksaan OS pertama selesai. OS tetap sumber kebenaran.
+  useEffect(() => {
+    if (!deviceStateRepository) return;
+    let active = true;
+    void deviceStateRepository
+      .getNotificationPermission()
+      .then((stored) => {
+        if (!active) return;
+        notificationPermissionRef.current = stored;
+        setNotificationPermission(stored);
+      })
+      .catch(() => {});
+    void deviceStateRepository
+      .getReminderScheduleStatus()
+      .then((stored) => {
+        if (!active || !stored) return;
+        setReminderStatus(stored);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [deviceStateRepository]);
+
+  // Jadwalkan ulang setiap kali data pengingat berubah (commit, pull, atau resolusi konflik).
+  useEffect(() => {
+    if (!reminderCoordinator || !ready) return;
+    if (isStorageBlocked(storageStatus)) return;
+    const fingerprint = `${uid ?? ''}|${reminderPlanFingerprint(raw, uid)}`;
+    if (lastReminderFingerprintRef.current === fingerprint) return;
+    lastReminderFingerprintRef.current = fingerprint;
+    void reminderCoordinator.sync();
+  }, [ready, raw, reminderCoordinator, storageStatus, uid]);
+
+  // Saat aplikasi kembali aktif: baca ulang izin OS (bisa dicabut dari pengaturan) lalu
+  // jadwalkan ulang. Tidak pernah memunculkan dialog izin.
+  useEffect(() => {
+    if (!reminderCoordinator) return;
+    const subscription = ReactAppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') void reminderCoordinator.sync();
+    });
+    return () => subscription.remove();
+  }, [reminderCoordinator]);
+
+  // Respons tap notifikasi (termasuk cold start) -> rute detail yang diproses RootNavigator.
+  useEffect(() => {
+    if (!notificationScheduler) return;
+    let active = true;
+    const unsubscribe = notificationScheduler.subscribeResponses((response) => {
+      if (active) setPendingNotificationData(response.data);
+    });
+    void (async () => {
+      try {
+        const initial = await notificationScheduler.getLastResponse();
+        if (active && initial?.data) {
+          setPendingNotificationData(initial.data);
+          await notificationScheduler.clearLastResponse();
+        }
+      } catch {
+        // Cold-start response tidak tersedia.
+      }
+    })();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [notificationScheduler]);
+
+  useEffect(() => {
+    if (!pendingNotificationData) return;
+    if (!ready || isStorageBlocked(storageStatus)) return;
+    if (!uid) return;
+    const latestState = queueRef.current?.getRaw() ?? rawRef.current;
+    const resolution = resolveReminderTarget(latestState, uid, pendingNotificationData);
+    setPendingNotificationData(null);
+    if (!resolution.ok && resolution.message) notify(resolution.message);
+    setNotificationRoute(resolution.path);
+  }, [pendingNotificationData, notify, ready, raw, storageStatus, uid]);
 
   // 2) Keep currentUserId and the profile row aligned with the signed-in account.
   useEffect(() => {
@@ -675,6 +833,97 @@ export function NativeStoreProvider({
       if (savingCount.current === 0) setSaving(false);
     }
   }, [publishRaw]);
+
+  // Cerminkan izin OS terbaru ke AppState.settings.notificationPermission (bukan operasi sync).
+  useEffect(() => {
+    if (!queueRef.current || isStorageBlocked(storageStatusRef.current)) return;
+    if (rawRef.current.settings.notificationPermission === notificationPermission) return;
+    void commitInternal((s) =>
+      s.settings.notificationPermission === notificationPermission
+        ? s
+        : { ...s, settings: { ...s.settings, notificationPermission } },
+    );
+  }, [commitInternal, notificationPermission]);
+
+  const requestNotificationPermission = useCallback(async (): Promise<NotificationPermissionStatus> => {
+    if (!reminderCoordinator) return notificationPermissionRef.current;
+    const permission = await reminderCoordinator.requestPermission();
+    notificationPermissionRef.current = permission;
+    setNotificationPermission(permission);
+    await reminderCoordinator.sync();
+    return permission;
+  }, [reminderCoordinator]);
+
+  const rescheduleReminders = useCallback(async (): Promise<boolean> => {
+    if (!reminderCoordinator) return false;
+    const result = await reminderCoordinator.sync();
+    if (result.stale) return false;
+    if (result.status.kind === 'error') {
+      notify(result.status.message ?? 'Pengingat gagal dijadwalkan ulang.');
+      return false;
+    }
+    if (result.status.kind === 'permission-denied' || result.status.kind === 'permission-required') {
+      notify('Pengingat belum aktif. Izin notifikasi belum diberikan.');
+      return true;
+    }
+    if (result.status.kind === 'disabled') {
+      notify('Pengingat global sedang nonaktif.');
+      return true;
+    }
+    if (result.status.kind === 'no-session') return false;
+    notify(`Pengingat dijadwalkan ulang (${result.scheduledCount} pengingat).`);
+    return true;
+  }, [notify, reminderCoordinator]);
+
+  const setRemindersEnabled = useCallback(
+    async (
+      enabled: boolean,
+    ): Promise<{ ok: boolean; permission: NotificationPermissionStatus; message: string }> => {
+      if (!reminderCoordinator) {
+        return {
+          ok: false,
+          permission: notificationPermissionRef.current,
+          message: 'Pengingat tidak tersedia di perangkat ini.',
+        };
+      }
+      let permission = notificationPermissionRef.current;
+      if (enabled) {
+        // Status izin OS terbaru adalah sumber kebenaran; jangan mengaktifkan bila dicabut.
+        permission = await reminderCoordinator.refreshPermission();
+        notificationPermissionRef.current = permission;
+        setNotificationPermission(permission);
+        if (permission !== 'granted') {
+          // Izin hanya diminta karena aksi eksplisit pengguna mengaktifkan pengingat (REM-03).
+          permission = await reminderCoordinator.requestPermission();
+          notificationPermissionRef.current = permission;
+          setNotificationPermission(permission);
+        }
+        if (permission !== 'granted') {
+          await reminderCoordinator.sync();
+          const message = 'Pengingat belum aktif. Izin notifikasi belum diberikan.';
+          notify(message);
+          return { ok: false, permission, message };
+        }
+      }
+      const saved = await commitInternal((s) =>
+        s.settings.remindersEnabled === enabled
+          ? s
+          : { ...s, settings: { ...s.settings, remindersEnabled: enabled } },
+      );
+      if (!saved.ok) {
+        const message = saved.error ?? 'Pengaturan pengingat gagal disimpan.';
+        notify(message);
+        return { ok: false, permission: notificationPermissionRef.current, message };
+      }
+      await reminderCoordinator.sync();
+      const message = enabled
+        ? 'Pengingat tugas dan kelas diaktifkan.'
+        : 'Pengingat tugas dan kelas dinonaktifkan.';
+      notify(message);
+      return { ok: true, permission: notificationPermissionRef.current, message };
+    },
+    [commitInternal, notify, reminderCoordinator],
+  );
 
   const loadDemo = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
     const queue = queueRef.current;
@@ -868,6 +1117,10 @@ export function NativeStoreProvider({
     lastError,
     queueRef.current?.hasPendingRetry() ?? false,
   );
+  const remindersEnabled = state.settings.remindersEnabled === true;
+  const remindersActive = remindersEnabled && notificationPermission === 'granted';
+  const scheduledReminderCount = reminderStatus.scheduledCount;
+  const clearNotificationRoute = useCallback(() => setNotificationRoute(null), []);
 
   const value = useMemo<NativeStoreValue>(
     () => ({
@@ -934,8 +1187,18 @@ export function NativeStoreProvider({
       fakeSyncInjectRemoteEdit,
       fakeSyncSummaryText,
       refreshFakeSyncSummary,
+      notificationPermission,
+      remindersEnabled,
+      remindersActive,
+      requestNotificationPermission,
+      setRemindersEnabled,
+      rescheduleReminders,
+      scheduledReminderCount,
+      reminderScheduleStatus: reminderStatus,
+      notificationRoute,
+      clearNotificationRoute,
     }),
-    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, isDevelopmentAuth, hasDemoData, storageStatus, storageMode, pendingOperationCount, hasPendingSaveRetry, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, retryLoad, readCorruptBackup, startFreshAfterCorrupt, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, loadTaskFixtureAction, simulateNextSaveFailure, simulateSlowSave, simulateLoadError, simulateCorruptLoad, simulateNotPersistedLoad, simulateCorruptSqlite, syncMode, syncDescription, syncRunning, syncError, syncErrorMessage, syncLastResult, syncUnsyncedCount, syncPendingCount, syncFailedCount, syncConflictCount, syncConflicts, currentSyncStatusLabel, runSyncNow, retrySyncFailed, resolveConflict, fakeSyncOffline, setFakeSyncOffline, fakeSyncFailNext, fakeSyncInjectRemoteEdit, fakeSyncSummaryText, refreshFakeSyncSummary],
+    [ready, state, raw, uid, user, auth, saving, lastError, snackbar, isDevelopmentMemory, isDevelopmentAuth, hasDemoData, storageStatus, storageMode, pendingOperationCount, hasPendingSaveRetry, sessionExpired, dismissSessionExpired, signOut, simulateSessionExpiry, commitInternal, update, retrySave, retryLoad, readCorruptBackup, startFreshAfterCorrupt, notify, loadDemo, dropDemo, loadFinanceFixtureAction, loadChartFixtureAction, loadTaskFixtureAction, simulateNextSaveFailure, simulateSlowSave, simulateLoadError, simulateCorruptLoad, simulateNotPersistedLoad, simulateCorruptSqlite, syncMode, syncDescription, syncRunning, syncError, syncErrorMessage, syncLastResult, syncUnsyncedCount, syncPendingCount, syncFailedCount, syncConflictCount, syncConflicts, currentSyncStatusLabel, runSyncNow, retrySyncFailed, resolveConflict, fakeSyncOffline, setFakeSyncOffline, fakeSyncFailNext, fakeSyncInjectRemoteEdit, fakeSyncSummaryText, refreshFakeSyncSummary, notificationPermission, remindersEnabled, remindersActive, requestNotificationPermission, setRemindersEnabled, rescheduleReminders, scheduledReminderCount, reminderStatus, notificationRoute, clearNotificationRoute],
   );
 
   return <NativeStoreContext.Provider value={value}>{children}</NativeStoreContext.Provider>;

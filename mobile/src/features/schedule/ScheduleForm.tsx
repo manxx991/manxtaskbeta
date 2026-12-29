@@ -28,9 +28,9 @@ import {
 import { subjectName } from '@manxtask/core/finance';
 import { timeKey, weekdayName } from '@manxtask/core/format';
 import {
-  REMINDER_NOTIFICATION_NOTE,
   scheduleReminderChoices,
 } from '@manxtask/core/reminders';
+import { reminderNotificationNote } from '@manxtask/core/reminderPlan';
 import { collisions } from '@manxtask/core/study';
 import type { Weekday, WeeklyClass } from '@manxtask/core/types';
 import {
@@ -52,7 +52,8 @@ function timeStringToDate(value: string): Date {
 
 function ScheduleFormFields({ editing }: { editing?: WeeklyClass }) {
   const router = useRouter();
-  const { state, uid, update, notify, saving } = useNativeStore();
+  const { state, uid, update, notify, saving, notificationPermission, remindersEnabled } =
+    useNativeStore();
   const { colors, spacing } = useTheme();
 
   const [draftId] = useState(() => nativeIdGenerator.next());
@@ -313,7 +314,7 @@ function ScheduleFormFields({ editing }: { editing?: WeeklyClass }) {
             ) : null}
             {reminder > 0 ? (
               <AppText variant="bodySm" color="warning">
-                {REMINDER_NOTIFICATION_NOTE}
+                {reminderNotificationNote(notificationPermission, remindersEnabled)}
               </AppText>
             ) : null}
           </View>

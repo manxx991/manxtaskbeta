@@ -32,6 +32,7 @@ const PROTECTED_ROUTES = [
   'chartProbe',
   'storageBench',
   'sync',
+  'reminders',
   'new/task',
   'new/class',
   'new/transaction',
@@ -67,7 +68,14 @@ function SessionLoadingScreen() {
 }
 
 function RootNavigator() {
-  const { ready, uid, user, storageStatus } = useNativeStore();
+  const {
+    ready,
+    uid,
+    user,
+    storageStatus,
+    notificationRoute,
+    clearNotificationRoute,
+  } = useNativeStore();
   const { resolvedTheme, colors } = useTheme();
   const segments = useSegments();
   const router = useRouter();
@@ -76,6 +84,16 @@ function RootNavigator() {
   const onProfileSetup = segments[0] === 'profileSetup';
   const needsProfileSetup = profileNeedsSetup(user);
   const storageBlocked = isStorageBlocked(storageStatus);
+
+  // Tap notifikasi pengingat (termasuk cold start) -> buka detail tugas/jadwal.
+  // Bila entitas sudah dihapus, store sudah menampilkan pesan jelas; layar detail juga
+  // menampilkan keadaan "tidak ditemukan" dengan tombol kembali.
+  useEffect(() => {
+    if (!notificationRoute || !ready || storageBlocked) return;
+    const target = notificationRoute;
+    clearNotificationRoute();
+    router.push(target as never);
+  }, [notificationRoute, ready, storageBlocked, clearNotificationRoute, router]);
 
   // Guard deklaratif tambahan selain Stack.Protected: pastikan deep link protected tidak
   // pernah tampil saat belum login, akun tanpa nama diarahkan ke /profileSetup, dan
@@ -155,6 +173,7 @@ export default function RootLayout() {
             syncMode={runtime.sync.mode}
             syncDescription={runtime.sync.description}
             fakeSyncControls={runtime.sync.fakeControls}
+            notificationScheduler={runtime.notifications}
           >
             <RootNavigator />
           </NativeStoreProvider>
