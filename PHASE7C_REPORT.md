@@ -10,7 +10,7 @@
   - **D** Layar S-25 `/reminders` + kartu Pengingat di `/settings` + catatan jujur di detail/form - SELESAI.
   - **E** Wiring `NativeStoreProvider.tsx` / `_layout.tsx` (izin, aksi, listener respons + cold start, pembatalan saat logout/ganti akun) - SELESAI.
   - **F** Test host baru (`reminderPlan.test.ts` 12, `notificationScheduler.test.ts` 10, `reminderCoordinator.test.ts` 12) + penambahan `reminders.test.ts` (1) dan `deviceState.test.ts` (1). Total mobile **398/398 PASS di 33 file** - SELESAI.
-  - **G** E2E MuMuPlayer `mobile/e2e/flows/reminders-notifications.mjs`: **10 PASS, 1 FAIL, 2 NOT VERIFIED** pada commit kode final `4f7868c` (`dirty=false`). R-04/R-06b (tap notifikasi) **NOT VERIFIED** dan R-09b **FAIL** karena bug internal Expo Go 58.0.7 (`LauncherActivity` mengakses Room di main thread saat notifikasi diketuk). Regresi 19 suite lama pada `4f7868c`: **364 PASS, 4 FAIL (m3-cross-feature, batas tanggal), 6 NOT VERIFIED (visual lama), 0 runtime error** - SELESAI dengan catatan.
+  - **G** E2E MuMuPlayer `mobile/e2e/flows/reminders-notifications.mjs`: **10 PASS, 1 FAIL, 2 NOT VERIFIED** pada commit kode final `4f7868c` (`dirty=false`). R-04/R-06b (tap notifikasi) **NOT VERIFIED** dan R-09b **FAIL** karena bug internal Expo Go 58.0.7 (`LauncherActivity` mengakses Room di main thread saat notifikasi diketuk). Regresi 19 suite lama: **364 PASS, 0 FAIL, 6 NOT VERIFIED (visual lama), 0 runtime error**. `m3-cross-feature` pada `4f7868c` sempat 66 PASS / 4 FAIL karena bug ketergantungan tanggal pada flow lama; flow diperbaiki di `73cfdcf` (production source identik) dan diulang **70 PASS, 0 FAIL** (Run ID `2026-12-29T18-54-30-257Z`). - SELESAI dengan catatan.
   - **H** Regresi host final - SELESAI (semua exit 0).
   - **I** Dokumentasi `PHASE7C_REPORT.md` + update 8 dokumen status - SELESAI.
   - **J** Laporan akhir - di jawaban akhir.
@@ -22,8 +22,9 @@
 - Tanggal: 29-30 Desember 2026 (sesi mulai ± 19:17 WIB 29 Des; E2E terakhir selesai ± 01:31 WIB 30 Des)
 - Branch: `phase-7c/android-notifications` (dibuat dari `6bb985af73e0516f3099120a57c756bd89eede3e`)
 - Commit awal Phase 7C: `6bb985af73e0516f3099120a57c756bd89eede3e`
-- Commit kode final Phase 7C: `4f7868c9bc1a8973fdcd38aec631fa2a8daccff2`
-- Commit dokumentasi Phase 7C: commit setelah `4f7868c` (hash ada di `git log -1 --format="%H %s"` dan jawaban akhir).
+- Commit kode final Phase 7C (production source): `4f7868c9bc1a8973fdcd38aec631fa2a8daccff2`
+- Commit perbaikan flow E2E: `73cfdcfe374106145befd893d9a40dfa180b0464` (`fix(e2e): make m3 weekly trend expectations date-safe`); production source tidak berubah (hash tree `src` `fe8db8ee60bf08be68cc7b0123e41607aebb6e28`, `mobile/src` `3b55a0c1dae339a40ccf1d2d7f45401c21a11d2e` identik dengan `4f7868c`).
+- Commit dokumentasi Phase 7C: commit setelah `73cfdcf` (hash ada di `git log -1 --format="%H %s"` dan jawaban akhir).
 - Primary QA device: MuMuPlayer `127.0.0.1:16384` (`MuMuPlayerGlobal-12.0-0`, XiaoMi M2007J17C, Android 12/API 32, x86_64, 720x1280 px, density 320 = 360 dp, Expo Go 58.0.7 build 472)
 - Dependency baru: `expo-notifications ~58.1.12` (`npx expo install expo-notifications`) + plugin `expo-notifications` di `mobile/app.json`. Tidak ada dependency lain.
 - Working tree: bersih pada commit kode final (`git status --porcelain` kosong). Folder `arc-automation/` muncul di root repo dari proses lain (bukan Phase 7C) dan dikecualikan lokal lewat `.git/info/exclude` agar evidence E2E mencatat `dirty=false`; folder tersebut tidak dihapus/diubah dan tidak di-commit.
@@ -38,6 +39,7 @@
 | `9774c14` | `test(mobile): add Phase 7C reminder plan, scheduler, and coordinator tests` |
 | `1c15d4b` | `test(e2e): add Phase 7C reminders notifications flow` |
 | `4f7868c` | `fix(mobile): avoid reminder permission mirror write after logout` |
+| `73cfdcf` | `fix(e2e): make m3 weekly trend expectations date-safe` |
 
 ### 2.2 File baru dan diubah (`6bb985a..4f7868c`, 25 file, +4216 / -20 baris)
 
@@ -70,6 +72,8 @@
 | `mobile/e2e/flows/reminders-notifications.mjs` | +1213 / -0 |
 
 Tidak diubah: `PRD_Aplikasi_Pelajar_MVP_v0.1.md`, `design.md`.
+
+Perbaikan flow E2E setelah regresi: commit `73cfdcf` mengubah hanya `mobile/e2e/flows/m3-cross-feature.mjs` (+53 / -5). Hash tree `src` dan `mobile/src` tetap sama seperti `4f7868c`, sehingga bukti host/E2E lain tetap berlaku untuk production source yang sama.
 
 ## 3. Ringkasan implementasi per deliverable
 
@@ -190,14 +194,14 @@ Hasil ada di bagian 4. Semua perintah exit 0 pada commit kode final `4f7868c` (t
 | 6 | `cd mobile && npx tsc --noEmit` | (tidak ada output) | 0 | `.scratch/preflight-mobile-tsc.log` |
 | 7 | `bash .scratch/run-mobile-tests.sh` | 30 file; `ℹ tests 362`; `ℹ pass 362`; `ℹ fail 0`; `MOBILE_TSC:0` | 0 | `.scratch/preflight-mobile-tests.log` |
 
-### 4.2 Final (commit kode `4f7868c`, tree bersih, setelah seluruh E2E)
+### 4.2 Final (commit `73cfdcf`, production source identik dengan `4f7868c`, tree bersih)
 
 | # | Perintah persis | Hasil (baris nyata) | Exit | Log |
 | --- | --- | --- | --- | --- |
 | 1 | `npm test` | `ℹ tests 74`; `ℹ pass 74`; `ℹ fail 0`; `info: Import graph: 179 file (54 src + 125 mobile/src), 0 siklus`; `info: SVG security guard: 125 file mobile/src diperiksa, 0 pelanggaran`; `PASS: batas arsitektur aman (179 file, 179 modul diperiksa).` | 0 | `.scratch/phase7c/final-web-npm-test.log` |
 | 2 | `node scripts/check-boundaries.mjs` | `info: Import graph: 179 file (54 src + 125 mobile/src), 0 siklus`; `info: SVG security guard: 125 file mobile/src diperiksa, 0 pelanggaran`; `PASS: batas arsitektur aman (179 file, 179 modul diperiksa).` | 0 | `.scratch/phase7c/final-web-boundaries.log` |
 | 3 | `npx tsc -b` | (tidak ada output) | 0 | `.scratch/phase7c/final-web-tsc.log` |
-| 4 | `npm run build` | `✓ 73 modules transformed.`; `dist/assets/index-DTXnJbjg.js 379.20 kB │ gzip: 106.53 kB`; `✓ built in 748ms` | 0 | `.scratch/phase7c/final-web-build.log` |
+| 4 | `npm run build` | `✓ 73 modules transformed.`; `dist/assets/index-DTXnJbjg.js 379.20 kB │ gzip: 106.53 kB`; `✓ built in 930ms` | 0 | `.scratch/phase7c/final-web-build.log` |
 | 5 | `npm run test:auth:emulator` | `ℹ tests 15`; `ℹ pass 15`; `ℹ fail 0`; `+  Script exited successfully (code 0)` | 0 | `.scratch/phase7c/final-web-auth-emulator.log` |
 | 6 | `JAVA_HOME="D:/ManxTask/.scratch/jre25/jdk-25.0.5.1+2-jre" PATH="D:/ManxTask/.scratch/jre25/jdk-25.0.5.1+2-jre/bin:$PATH" npm run test:firestore` | `ℹ tests 12`; `ℹ pass 12`; `ℹ fail 0` | 0 | `.scratch/phase7c/final-web-firestore-emulator.log` |
 | 7 | `cd mobile && npx tsc --noEmit` | (tidak ada output) | 0 | `.scratch/phase7c/final-mobile-tsc.log` |
@@ -207,13 +211,13 @@ Hasil ada di bagian 4. Semua perintah exit 0 pada commit kode final `4f7868c` (t
 | 11 | `cd mobile && npm run test:charts` | `PASS chart-render-check: ReportScreen wiring, grouped bar geometry, donut segments, light/dark, empty, single/many category, invalid data, large amount.` | 0 | `.scratch/phase7c/final-mobile-charts.log` |
 | 12 | `cd mobile && npx expo export --platform android` | `Android Bundled 69845ms node_modules\expo-router\entry.js (1569 modules)`; `_expo/static/js/android/entry-851332dbf0909d8ca62e008f574b9ea2.hbc (5.4MB)`; `Exported: dist` | 0 | `.scratch/phase7c/final-mobile-export.log` |
 
-Ukuran `.hbc` final: `entry-851332dbf0909d8ca62e008f574b9ea2.hbc`, **5.391.008 byte** (naik dari 5.240.323 byte Phase 7B karena bundle memuat `expo-notifications`).
+Ukuran `.hbc` final: `entry-851332dbf0909d8ca62e008f574b9ea2.hbc`, **5.391.009 byte** (ukuran `.hbc` dapat berbeda ±1 byte antar export; naik dari 5.240.323 byte Phase 7B karena bundle memuat `expo-notifications`).
 
 Rincian 33 file unit mobile (398 test): authMode 8, authSession 5, crossFeature 8, devicePreferences 15, deviceState 8, finance 14, firebaseAuthNative 13, firestoreTransport 7, integrity 10, m4b 19, m4c 24, m4c-chart 10, notificationScheduler 10, profile 5, reminderCoordinator 12, reminderPlan 12, reminders 11, schedule 11, sqliteStorageRepository 12, storageBenchmark 5, storageContract 30, storageFailure 7, storageMigration 6, storageState 29, subjects 9, svg-security-guard 4, syncConflict 10, syncQueue 20, syncQueueAtomicity 3, syncTransportContract 12, syncUiState 5, taskFilter 28, tasks 16.
 
 ## 5. Hasil E2E MuMuPlayer
 
-Semua run di bawah pada commit kode final `4f7868c9bc1a8973fdcd38aec631fa2a8daccff2`, `dirty=false`. Report JSON ada di `.scratch/adb-qa/reports/`.
+Semua run di bawah `dirty=false` pada production source `4f7868c9bc1a8973fdcd38aec631fa2a8daccff2`; run `m3-cross-feature` diulang pada commit `73cfdcf` yang hanya mengubah flow E2E (hash tree `src`/`mobile/src` identik). Report JSON ada di `.scratch/adb-qa/reports/`.
 
 | Suite | Perintah persis | Run ID | gitHead | dirty | PASS/FAIL/NV | runtimeErrors | Durasi | Report JSON | Log |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -232,7 +236,7 @@ Semua run di bawah pada commit kode final `4f7868c9bc1a8973fdcd38aec631fa2a8dacc
 | m2c pending | `EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m2c-storage.mjs --part=pending --serial=127.0.0.1:16384` | `2026-12-29T16-28-15-467Z` | `4f7868c` | false | **11 / 0 / 0** | 0 | 410.35 s | `.scratch/adb-qa/reports/m2c-pending-2026-12-29T16-28-15-467Z.json` | `.scratch/phase7c/m2c-pending.log` |
 | m2c storage | `EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m2c-storage.mjs --part=storage --serial=127.0.0.1:16384` | `2026-12-29T16-35-06-320Z` | `4f7868c` | false | **19 / 0 / 0** | 0 | 666.76 s | `.scratch/adb-qa/reports/m2c-storage-2026-12-29T16-35-06-320Z.json` | `.scratch/phase7c/m2c-storage.log` |
 | m2c layout | `EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m2c-storage.mjs --part=layout --serial=127.0.0.1:16384` | `2026-12-29T16-46-13-739Z` | `4f7868c` | false | **7 / 0 / 0** | 0 | 438.20 s | `.scratch/adb-qa/reports/m2c-layout-2026-12-29T16-46-13-739Z.json` | `.scratch/phase7c/m2c-layout.log` |
-| m3 cross-feature | `EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m3-cross-feature.mjs --part=main --serial=127.0.0.1:16384` | `2026-12-29T16-53-32-493Z` | `4f7868c` | false | **66 / 4 / 0** | 0 | 2723.36 s | `.scratch/adb-qa/reports/m3-main-2026-12-29T16-53-32-493Z.json` | `.scratch/phase7c/m3-cross-feature.log` |
+| m3 cross-feature | `EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m3-cross-feature.mjs --part=main --serial=127.0.0.1:16384` | `2026-12-29T18-54-30-257Z` | `73cfdcf` | false | **70 / 0 / 0** | 0 | 2766.92 s | `.scratch/adb-qa/reports/m3-main-2026-12-29T18-54-30-257Z.json` | `.scratch/phase7c/m3-rerun.log` |
 | m2a setup | `EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m2a-profile.mjs --part=setup --serial=127.0.0.1:16384` | `2026-12-29T17-38-56-382Z` | `4f7868c` | false | **23 / 0 / 0** | 0 | 475.27 s | `.scratch/adb-qa/reports/m2a-setup-2026-12-29T17-38-56-382Z.json` | `.scratch/phase7c/m2a-setup.log` |
 | m2a responsive | `EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m2a-profile.mjs --part=responsive --serial=127.0.0.1:16384` | `2026-12-29T17-46-52-222Z` | `4f7868c` | false | **15 / 0 / 0** | 0 | 755.69 s | `.scratch/adb-qa/reports/m2a-responsive-2026-12-29T17-46-52-222Z.json` | `.scratch/phase7c/m2a-responsive.log` |
 | m2b main | `EXPO_URL=exp://10.0.2.2:8081 node mobile/e2e/flows/m2b-task-filter.mjs --part=main --serial=127.0.0.1:16384` | `2026-12-29T17-59-28-628Z` | `4f7868c` | false | **30 / 0 / 0** | 0 | 1195.99 s | `.scratch/adb-qa/reports/m2b-main-2026-12-29T17-59-28-628Z.json` | `.scratch/phase7c/m2b-main.log` |
@@ -244,8 +248,8 @@ Semua run di bawah pada commit kode final `4f7868c9bc1a8973fdcd38aec631fa2a8dacc
   - PASS: R-01, R-02, R-03a, R-03 (latensi 2197 ms), R-07 (`airplane_mode_on=1`), R-05, R-06a (8 pertemuan), R-06 (latensi 1890 ms), R-08 (9 alarm -> 0 setelah force-stop -> 9 setelah restart; notifikasi 2110 ms), R-09 (0 JS error; 0 kata sandi bocor).
   - NOT VERIFIED: R-04 (tap notifikasi tugas), R-06b (tap notifikasi kelas) karena crash internal Expo Go.
   - FAIL: R-09b (2 baris `FATAL EXCEPTION` di `host.exp.exponent` saat tap notifikasi; bukan kode ManxTask).
-- Regresi 19 suite lama: **364 PASS, 4 FAIL (m3-cross-feature), 6 NOT VERIFIED (visual lama: POC-07A/B/C, VR-01/02/09), 0 runtime error**.
-- Total gabungan E2E final: **374 PASS, 5 FAIL, 8 NOT VERIFIED**.
+- Regresi 19 suite lama: **364 PASS, 0 FAIL, 6 NOT VERIFIED (visual lama: POC-07A/B/C, VR-01/02/09), 0 runtime error** (18 suite pada `4f7868c`; `m3-cross-feature` diulang 70/70 PASS pada `73cfdcf`, Run ID `2026-12-29T18-54-30-257Z`).
+- Total gabungan E2E final: **374 PASS, 1 FAIL (R-09b Expo Go), 8 NOT VERIFIED (2 tap Expo Go + 6 visual lama)**.
 
 ### 5.2 Kegagalan dan penjelasannya
 
@@ -268,7 +272,8 @@ Semua run di bawah pada commit kode final `4f7868c9bc1a8973fdcd38aec631fa2a8dacc
          29–31 Des income 0 expense 75000
      ```
    - Hierarki layar dari run gagal (`.scratch/adb-qa/runs/emulator/2026-12-29T16-53-32-493Z/hierarchy/m3-e-report-initial-3.xml`) menunjukkan laporan aplikasi benar: `22–28 Des: Pemasukan Rp500.000 • Pengeluaran Rp75.000` dan `29–31 Des: Pemasukan Rp0 • Pengeluaran Rp75.000`.
-   - Bukan regresi Phase 7C: `git diff 6bb985a..4f7868c` tidak menyentuh `financeFixtures.ts`, `m3-cross-feature.mjs`, atau layar laporan. Ini bug ketergantungan tanggal pada flow lama yang hanya valid saat tanggal 5–28.
+   - Bukan regresi Phase 7C: `git diff 6bb985a..4f7868c` tidak menyentuh `financeFixtures.ts`, `m3-cross-feature.mjs`, atau layar laporan. Ini bug ketergantungan tanggal pada flow lama yang hanya valid selain tanggal 30–31.
+   - **Diperbaiki (test-only) di `73cfdcf`**: flow kini menangkap tanggal perangkat tepat sebelum fixture dimuat (`deviceNowDate`) dan menghitung baris tren mingguan per bucket dari tanggal fixture yang sama (`expectedWeeklyTrendLines`, termasuk aturan `Math.max(1, day - daysAgo)`), lalu dipakai di M3-E1b, M3-E4, M3-F2b, M3-G1. Dijalankan ulang pada 30 Des 2026: Run ID `2026-12-29T18-54-30-257Z`, `gitHead 73cfdcf`, `dirty=false`, **70 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error (`.scratch/phase7c/m3-rerun.log`). Hash tree `src`/`mobile/src` tetap `fe8db8ee...` / `3b55a0c1...`, identik dengan `4f7868c`.
 
 3. **6 NOT VERIFIED visual lama**: `POC-07A`, `POC-07B`, `POC-07C`, `VR-01`, `VR-02`, `VR-09` (sama seperti baseline Phase 7B; sudah diinspeksi terpisah di `PHASE6B_M4_REPORT.md` bagian 5.5, report JSON tidak diubah).
 
@@ -292,12 +297,12 @@ Latensi notifikasi lokal terukur di MuMuPlayer (dari waktu pengingat terjadwal d
 2. **Expo Go SDK 58: mengetuk notifikasi membuat Expo Go crash** - `LauncherActivity.onCreate` -> `Kernel.handleIntent` -> `openExperienceFromNotificationIntent` -> `ExponentDB.experienceScopeKeyToExperienceSync` (Room di main thread) -> `IllegalStateException: Cannot access database on the main thread...`. Ini kode internal Expo Go, bukan kode ManxTask. Akibat: R-04 dan R-06b NOT VERIFIED di device, R-09b FAIL.
 3. **MuMuPlayer freeze saat mode pesawat/Wi-Fi diubah lewat adb** - `cmd connectivity airplane-mode enable` dan `svc wifi disable` membuat shell guest tidak merespons hingga VM MuMu di-restart. Untuk menguji R-07, flow dijalankan saat perangkat sudah dalam mode pesawat (airplane_mode_on=1) dengan `adb reverse tcp:8081 tcp:8081` dan `EXPO_URL=exp://127.0.0.1:8081`.
 4. **Bug aplikasi ditemukan dan diperbaiki (NEW FIX, `4f7868c`)**: mirror izin OS ke `AppState.settings.notificationPermission` di `NativeStoreProvider` bisa menulis saat logout (uid null) sehingga banner "Tidak ada akun aktif. Masuk dulu sebelum menyimpan." menutupi form register (membuat `phase7a-persistence` gagal di `waitFor register-email`). Perbaikan: guard `uidRef.current` + `uid` dependency pada efek, dan tidak lagi memakai izin dari cache `device_state` (OS selalu sumber kebenaran saat ready/resume).
-5. **Bug ketergantungan tanggal pada flow lama `m3-cross-feature.mjs`** (INHERITED, bukan Phase 7C): ekspektasi tren mingguan mengasumsikan fixture 5 hari selalu dalam satu bucket minggu; gagal bila flow berjalan pada tanggal 29-31 (atau 1-4). Bukti di bagian 5.2.
+5. **Bug ketergantungan tanggal pada flow lama `m3-cross-feature.mjs`** (INHERITED, bukan Phase 7C): ekspektasi tren mingguan mengasumsikan fixture 5 hari selalu dalam satu bucket minggu; gagal pada tanggal 30-31. Diperbaiki test-only di `73cfdcf` dan diverifikasi ulang 70/70 PASS. Bukti di bagian 5.2.
 
 ## 8. Estimasi waktu
 
 - Estimasi rencana di prompt: 14-22 jam kerja aktif (± 2-3 hari kerja).
-- Aktual sesi: mulai ± 19:17 WIB 29 Des 2026, selesai ± 01:40 WIB 30 Des 2026 = **± 6 jam 23 menit waktu berjalan**, termasuk waktu tunggu E2E otomatis ± 4 jam 20 menit (final reminders flow 16 menit, regresi 19 suite ± 3 jam 40 menit, host check ± 5 menit). Estimasi aktif (± 2 jam) lebih pendek dari rencana karena peralatan E2E dan pola Phase 7B sudah tersedia.
+- Aktual sesi: mulai ± 19:17 WIB 29 Des 2026, selesai ± 02:50 WIB 30 Des 2026 = **± 7 jam 33 menit waktu berjalan**, termasuk waktu tunggu E2E otomatis ± 5 jam (final reminders flow 16 menit, regresi 19 suite ± 3 jam 40 menit, ulang `m3-cross-feature` ± 46 menit, host check ± 5 menit). Estimasi aktif ± 2,5 jam. Lebih pendek dari rencana karena harness E2E Phase 7B sudah tersedia dan implementasi mengikuti pola yang sama.
 
 ## 9. Keputusan/penyimpangan
 
