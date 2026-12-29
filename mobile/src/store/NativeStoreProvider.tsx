@@ -684,19 +684,12 @@ export function NativeStoreProvider({
     void notificationScheduler.setup().catch(() => {});
   }, [notificationScheduler]);
 
-  // Baca status izin/penjadwalan terakhir dari device_state agar UI tidak menampilkan
-  // default kosong sebelum pemeriksaan OS pertama selesai. OS tetap sumber kebenaran.
+  // Baca status penjadwalan terakhir dari device_state agar UI tidak menampilkan default
+  // kosong sebelum pemeriksaan OS pertama selesai. Izin OS tetap sumber kebenaran
+  // (dibaca koordinator saat aplikasi siap/resume), jadi izin tidak diambil dari cache ini.
   useEffect(() => {
     if (!deviceStateRepository) return;
     let active = true;
-    void deviceStateRepository
-      .getNotificationPermission()
-      .then((stored) => {
-        if (!active) return;
-        notificationPermissionRef.current = stored;
-        setNotificationPermission(stored);
-      })
-      .catch(() => {});
     void deviceStateRepository
       .getReminderScheduleStatus()
       .then((stored) => {
@@ -835,7 +828,9 @@ export function NativeStoreProvider({
   }, [publishRaw]);
 
   // Cerminkan izin OS terbaru ke AppState.settings.notificationPermission (bukan operasi sync).
+  // Hanya saat ada akun aktif: saat logout/transisi sesi jangan menulis apa pun.
   useEffect(() => {
+    if (!uidRef.current) return;
     if (!queueRef.current || isStorageBlocked(storageStatusRef.current)) return;
     if (rawRef.current.settings.notificationPermission === notificationPermission) return;
     void commitInternal((s) =>
@@ -843,7 +838,7 @@ export function NativeStoreProvider({
         ? s
         : { ...s, settings: { ...s.settings, notificationPermission } },
     );
-  }, [commitInternal, notificationPermission]);
+  }, [commitInternal, notificationPermission, uid]);
 
   const requestNotificationPermission = useCallback(async (): Promise<NotificationPermissionStatus> => {
     if (!reminderCoordinator) return notificationPermissionRef.current;
