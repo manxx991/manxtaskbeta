@@ -8,8 +8,17 @@ import type {
   User,
   WalletSetup,
 } from '../core/types';
+import type {
+  NotificationPermissionStatus,
+  ReminderNotificationRequest,
+} from '../core/reminderPlan';
 
 export type { SyncConflict } from '../core/types';
+export type {
+  NotificationPermissionStatus,
+  ReminderNotificationData,
+  ReminderNotificationRequest,
+} from '../core/reminderPlan';
 
 /** Hasil pemuatan data lokal. Data rusak tidak pernah ditimpa. */
 export interface LoadResult {
@@ -98,4 +107,15 @@ export interface DevicePreferences {
 export interface DevicePreferencesRepository {
   load(): Promise<DevicePreferences>;
   save(preferences: DevicePreferences): Promise<boolean>;
+}
+
+/**
+ * Port penjadwal notifikasi lokal (Phase 7C).
+ * Implementasi native memakai expo-notifications; tidak ada push server/FCM.
+ */
+export interface NotificationScheduler {
+  getPermission(): Promise<NotificationPermissionStatus>;
+  requestPermission(): Promise<NotificationPermissionStatus>;
+  schedule(request: ReminderNotificationRequest): Promise<string | null>;
+  cancelAll(): Promise<void>;
 }

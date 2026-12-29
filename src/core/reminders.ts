@@ -13,7 +13,7 @@ export interface ReminderOption {
 export const REMINDER_DISABLED_LABEL = 'Nonaktif';
 
 export const REMINDER_NOTIFICATION_NOTE =
-  'Pengingat disimpan sebagai preferensi. Pengiriman notifikasi Android belum tersedia pada Phase 6A dan dijadwalkan pada Phase 7C.';
+  'Pengingat dikirim sebagai notifikasi lokal di perangkat setelah izin notifikasi diberikan. Atur izin dan saklar global di layar Pengingat.';
 
 /** Pilihan pengingat tugas yang berlaku (disetujui pengguna 24 Desember 2026). */
 export const TASK_REMINDER_OPTIONS: readonly ReminderOption[] = [
