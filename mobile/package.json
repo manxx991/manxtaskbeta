@@ -40,5 +40,12 @@
     "export:android": "expo export --platform android",
     "test:charts": "node scripts/chart-render-check.mjs"
   },
+  "expo": {
+    "doctor": {
+      "appConfigFieldsNotSyncedCheck": {
+        "enabled": false
+      }
+    }
+  },
   "private": true
 }

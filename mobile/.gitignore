@@ -40,5 +40,5 @@ yarn-error.*
 tests/.*.test.mjs
 
 # generated native folders
+# ios belum dibangun dan tetap diabaikan; android/ di-commit sejak Phase 8.
 /ios
-/android
