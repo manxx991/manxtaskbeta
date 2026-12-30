@@ -15,11 +15,15 @@ import {
   createExpoNotificationScheduler,
   type ReminderNotificationScheduler,
 } from './notificationScheduler';
+import { readNativeRuntimeEnv, type NativeRuntimeEnv } from './runtimeEnv';
+import { planNativeRuntime } from './runtimeMode';
 import { createSqliteDevicePreferences } from './sqliteDevicePreferences';
 import type { SqliteExecutor } from './sqliteSchema';
 import { createSqliteStorageRepository } from './sqliteStorageRepository';
 import { resolveNativeStorageMode, type NativeStorageMode } from './storageMode';
 
+export { planNativeRuntime };
+export { readNativeRuntimeEnv, type NativeRuntimeEnv };
 export { resolveNativeStorageMode, type NativeStorageMode };
 
 export const SQLITE_DATABASE_NAME = 'manxtask.db';
@@ -33,8 +37,8 @@ export interface NativeRuntime {
   deviceState: DeviceStateRepository;
   sync: NativeSyncRuntime;
   notifications: ReminderNotificationScheduler;
-  /** Dev-only hook untuk menguji layar corrupt pada SQLite; null pada memory mode. */
-  corruptStorageForDevelopment?: () => Promise<boolean>;
+  /** Dev-only hook untuk menguji layar corrupt pada SQLite; tidak pernah ada di produksi. */
+  devCorruptStorage?: () => Promise<boolean>;
 }
 
 let appDatabasePromise: Promise<SqliteExecutor> | null = null;
@@ -52,10 +56,13 @@ export function openAppDatabase(): Promise<SqliteExecutor> {
 }
 
 export function createNativeRuntime(
-  env: Record<string, string | undefined> = process.env,
+  env: NativeRuntimeEnv = readNativeRuntimeEnv(),
   dev: boolean = __DEV__,
 ): NativeRuntime {
-  const storageMode = resolveNativeStorageMode(env.EXPO_PUBLIC_STORAGE_MODE);
+  const plan = planNativeRuntime(env, { dev });
+  if (plan.kind === 'config-error') throw new Error(plan.error);
+
+  const storageMode = plan.storageMode;
   const auth = createNativeAuth(env, dev);
   const sync = createNativeSyncRuntime(env, { dev });
   const notifications = createExpoNotificationScheduler({ module: expoNotificationsModule });
@@ -64,7 +71,7 @@ export function createNativeRuntime(
     createId: () => nativeIdGenerator.next(),
     appBuild: APP_BUILD,
   });
-  if (storageMode === 'memory') {
+  if (dev && storageMode === 'memory') {
     return {
       storageMode,
       repository: createMemoryStorageRepository(),
@@ -76,7 +83,7 @@ export function createNativeRuntime(
     };
   }
   const repository = createSqliteStorageRepository(getExecutor);
-  return {
+  const runtime: NativeRuntime = {
     storageMode,
     repository,
     devicePreferences: createSqliteDevicePreferences(getExecutor),
@@ -84,7 +91,10 @@ export function createNativeRuntime(
     deviceState,
     sync,
     notifications,
-    corruptStorageForDevelopment: () =>
-      repository.writeRawForDevelopment(STORAGE_KEY, '{data-rusak'),
   };
+  if (plan.exposeDevHooks) {
+    runtime.devCorruptStorage = () =>
+      repository.writeRawForDevelopment(STORAGE_KEY, '{data-rusak');
+  }
+  return runtime;
 }

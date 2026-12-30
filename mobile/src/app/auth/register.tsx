@@ -113,7 +113,7 @@ export default function RegisterScreen() {
             onPress={() => void submit()}
           />
 
-          {isDevelopmentAuth ? (
+          {__DEV__ && isDevelopmentAuth ? (
             <AppText variant="bodySm" color="muted">
               Mode development: akun baru hanya tersimpan di memori perangkat ini sampai aplikasi
               ditutup.

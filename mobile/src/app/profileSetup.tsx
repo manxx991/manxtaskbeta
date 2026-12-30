@@ -201,7 +201,7 @@ function ProfileSetupForm() {
             onPress={() => void submit()}
           />
 
-          {isDevelopmentAuth ? (
+          {__DEV__ && isDevelopmentAuth ? (
             <AppText variant="bodySm" color="muted">
               {isDevelopmentMemory
                 ? 'Mode development: profil hanya tersimpan di memori perangkat ini sampai aplikasi ditutup. Perubahan nama belum dikirim ke Firebase production.'

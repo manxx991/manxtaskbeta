@@ -119,10 +119,10 @@ test('build produksi menolak emulator, project demo, dan fallback tanpa verifika
   assert.equal(prodReal.configError, undefined);
   assert.equal(prodReal.adapter.kind, 'firebase');
 
-  const prodDemoMode = createAuthAdapter(env({ ...completeDev, PROD: true, DEV: false, VITE_AUTH_EMULATOR: '1', VITE_AUTH_MODE: 'preview' }));
-  assert.equal(prodDemoMode.configError, undefined);
-  assert.equal(prodDemoMode.adapter.kind, 'preview');
-  assert.match(prodDemoMode.notice ?? '', /Mode pratinjau lokal \(demo\)/);
+  const prodPreview = createAuthAdapter(env({ ...prodRealEnv, VITE_AUTH_MODE: 'preview' }));
+  assert.ok(prodPreview.configError);
+  assert.match(prodPreview.configError ?? '', /Mode pratinjau \(preview\) tidak dapat dipakai pada build produksi/);
+  assert.equal(prodPreview.adapter.kind, 'firebase');
 });
 
 test('host non-localhost tidak dapat menyambung ke Auth Emulator', async () => {

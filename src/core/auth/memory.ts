@@ -12,7 +12,7 @@ export interface MemoryAuthOptions {
 
 export interface MemoryAuth extends AuthAdapter {
   kind: 'firebase';
-  /** Adapter development in-memory; build produksi tetap diblokir oleh ProductionGuard. */
+  /** Adapter development in-memory; build produksi ditolak oleh planNativeRuntime. */
   development: true;
   accounts: Array<{ uid: string; email: string; password: string; displayName?: string }>;
   resetRequests: string[];

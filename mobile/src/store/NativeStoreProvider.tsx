@@ -226,7 +226,7 @@ export interface NativeStoreProviderProps {
   /** Deterministic ID source; defaults to expo-crypto UUID v4. */
   idGenerator?: IdGenerator;
   /** Development/QA only: tulis data rusak ke SQLite untuk menguji layar corrupt. */
-  corruptStorageForDevelopment?: () => Promise<boolean>;
+  devCorruptStorage?: () => Promise<boolean>;
   /** Device state/cursor SQLite untuk sync worker. */
   deviceStateRepository?: DeviceStateRepository;
   /** Transport sinkronisasi (Firebase atau fake development); null = belum dikonfigurasi. */
@@ -245,7 +245,7 @@ export function NativeStoreProvider({
   storageMode: providedStorageMode,
   auth: providedAuth,
   idGenerator: providedIdGenerator,
-  corruptStorageForDevelopment,
+  devCorruptStorage,
   deviceStateRepository: providedDeviceStateRepository,
   syncTransport: providedSyncTransport,
   syncMode: providedSyncMode,
@@ -1027,14 +1027,14 @@ export function NativeStoreProvider({
   }, [repository, retryLoad]);
 
   const simulateCorruptSqlite = useCallback(async () => {
-    if (!corruptStorageForDevelopment) return;
-    const written = await corruptStorageForDevelopment().catch(() => false);
+    if (!devCorruptStorage) return;
+    const written = await devCorruptStorage().catch(() => false);
     if (!written) {
       notify('Data uji rusak belum berhasil ditulis. Coba lagi.');
       return;
     }
     await retryLoad();
-  }, [corruptStorageForDevelopment, notify, retryLoad]);
+  }, [devCorruptStorage, notify, retryLoad]);
 
   const signOut = useCallback(async () => {
     if (signOutInFlightRef.current) return signOutInFlightRef.current;

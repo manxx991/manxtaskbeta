@@ -8,6 +8,7 @@ import {
   type NativeAuthSdkUser,
 } from './firebaseAuth';
 import { createDevelopmentAuth } from './memoryAuth';
+import { readNativeRuntimeEnv, type NativeRuntimeEnv } from './runtimeEnv';
 
 type FirebaseUserLike = {
   uid: string;
@@ -73,7 +74,7 @@ export async function loadFirebaseAuthSdk(): Promise<NativeAuthSdk> {
 }
 
 export function createNativeAuth(
-  env: Record<string, string | undefined> = process.env,
+  env: NativeRuntimeEnv = readNativeRuntimeEnv(),
   dev: boolean = __DEV__,
 ): AuthAdapter {
   const plan = planNativeAuth(env, { dev });

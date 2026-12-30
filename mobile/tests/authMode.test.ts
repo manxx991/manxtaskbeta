@@ -82,7 +82,7 @@ test('planNativeAuth: build produksi menolak emulator dan project demo', () => {
   assert.equal(emulator.kind, 'error');
   if (emulator.kind === 'error') {
     assert.match(emulator.error, /EXPO_PUBLIC_AUTH_EMULATOR/);
-    assert.match(emulator.error, /EXPO_PUBLIC_AUTH_MODE/);
+    assert.equal(emulator.error.includes('EXPO_PUBLIC_AUTH_MODE=preview'), false);
   }
   const demo = planNativeAuth(
     { ...complete, EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'demo-manxtask' },

@@ -9,7 +9,8 @@ export const DEV_ACCOUNT = {
 
 /**
  * Development-only in-memory authentication. It does not verify a password on device and
- * must never be used for production builds; the root layout blocks it when __DEV__ is false.
+ * must never be used for production builds; planNativeRuntime rejects it when dev is false
+ * and Metro replaces this module with a fail-closed stub in production bundles.
  * Tidak melakukan restoreSession otomatis: aplikasi dimulai dalam keadaan belum masuk dan
  * pengguna harus login melalui layar autentikasi.
  */

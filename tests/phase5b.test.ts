@@ -10,6 +10,7 @@ import {
   PREVIEW_NOTICE_EXPLICIT,
   PRODUCTION_DEMO_PROJECT_ERROR,
   PRODUCTION_EMULATOR_ERROR,
+  PRODUCTION_PREVIEW_ERROR,
   resolveAuthConfig,
   type AuthRuntimeConfig,
 } from '../src/core/auth/config.ts';
@@ -219,8 +220,12 @@ test('resolveAuthConfig: produksi fail-closed menolak emulator, project demo, da
   }
 
   assert.deepEqual(resolveAuthConfig(authConfig({ prod: true, emulatorRequested: true, mode: 'preview', firebase: firebaseProd })), {
-    kind: 'preview',
-    notice: PREVIEW_NOTICE_EXPLICIT,
+    kind: 'error',
+    error: PRODUCTION_EMULATOR_ERROR,
+  });
+  assert.deepEqual(resolveAuthConfig(authConfig({ prod: true, mode: 'preview', firebase: firebaseProd })), {
+    kind: 'error',
+    error: PRODUCTION_PREVIEW_ERROR,
   });
 });
 
@@ -945,6 +950,21 @@ test('resolveAuthConfig memakai label env native bila diberikan', () => {
   assert.equal(prodEmulator.kind, 'error');
   if (prodEmulator.kind === 'error') {
     assert.match(prodEmulator.error, /EXPO_PUBLIC_AUTH_EMULATOR/);
-    assert.match(prodEmulator.error, /EXPO_PUBLIC_AUTH_MODE/);
+    assert.equal(prodEmulator.error.includes('=preview'), false);
+  }
+
+  const prodPreview = resolveAuthConfig(
+    {
+      prod: true,
+      mode: 'preview',
+      emulatorRequested: false,
+      firebase: { apiKey: 'nilai-api-key-prod', authDomain: '', projectId: 'manxtask-prod', appId: 'y' },
+    },
+    labels,
+  );
+  assert.equal(prodPreview.kind, 'error');
+  if (prodPreview.kind === 'error') {
+    assert.match(prodPreview.error, /EXPO_PUBLIC_AUTH_MODE=preview/);
+    assert.match(prodPreview.error, /tidak dapat dipakai pada build produksi/);
   }
 });

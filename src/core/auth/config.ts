@@ -36,9 +36,11 @@ export const PREVIEW_NOTICE_EXPLICIT =
 export const PREVIEW_NOTICE_DEV_FALLBACK =
   'Firebase Authentication belum dikonfigurasi. Mode pratinjau lokal dipakai; kata sandi tidak diperiksa dan data tidak dikirim ke server.';
 export const PRODUCTION_EMULATOR_ERROR =
-  'Firebase Auth Emulator tidak dapat dipakai pada build produksi. Hapus VITE_AUTH_EMULATOR atau set VITE_AUTH_MODE=preview untuk build demo.';
+  'Firebase Auth Emulator tidak dapat dipakai pada build produksi. Hapus VITE_AUTH_EMULATOR dari konfigurasi build.';
 export const PRODUCTION_DEMO_PROJECT_ERROR =
   'Project ID demo (demo-*) hanya untuk Auth Emulator dan tidak dapat dipakai pada build produksi.';
+export const PRODUCTION_PREVIEW_ERROR =
+  'Mode pratinjau (preview) tidak dapat dipakai pada build produksi. Gunakan konfigurasi Firebase Authentication produksi.';
 export const INCOMPLETE_CONFIG_ERROR = `Konfigurasi Firebase Authentication tidak lengkap. Isi ${CONFIG_ENV_VARS} (lihat .env.example).`;
 
 /** Nama variabel lingkungan per platform untuk pesan configuration error yang sama. */
@@ -97,22 +99,31 @@ export function resolveAuthConfig(input: AuthRuntimeConfig, labels: AuthConfigLa
     return { kind: 'error', error: `Nilai ${modeVar} tidak dikenal: "${mode}". Gunakan "firebase" atau "preview".` };
   }
 
-  if (mode === 'preview') {
-    return { kind: 'preview', notice: PREVIEW_NOTICE_EXPLICIT };
-  }
-
   if (input.prod && input.emulatorRequested) {
     return {
       kind: 'error',
       error:
         labels.emulatorVar || labels.modeVar
-          ? `Firebase Auth Emulator tidak dapat dipakai pada build produksi. Hapus ${emulatorVar} atau set ${modeVar}=preview untuk build demo.`
+          ? `Firebase Auth Emulator tidak dapat dipakai pada build produksi. Hapus ${emulatorVar} dari konfigurasi build.`
           : PRODUCTION_EMULATOR_ERROR,
     };
   }
 
   if (input.prod && firebase.projectId.toLowerCase().startsWith('demo-')) {
     return { kind: 'error', error: PRODUCTION_DEMO_PROJECT_ERROR };
+  }
+
+  if (input.prod && mode === 'preview') {
+    return {
+      kind: 'error',
+      error: labels.modeVar
+        ? `Mode ${modeVar}=preview (pratinjau) tidak dapat dipakai pada build produksi. Gunakan konfigurasi Firebase Authentication produksi.`
+        : PRODUCTION_PREVIEW_ERROR,
+    };
+  }
+
+  if (mode === 'preview') {
+    return { kind: 'preview', notice: PREVIEW_NOTICE_EXPLICIT };
   }
 
   if (!complete) {

@@ -109,7 +109,7 @@ export default function LoginScreen() {
             onPress={() => void submit()}
           />
 
-          {isDevelopmentAuth ? (
+          {__DEV__ && isDevelopmentAuth ? (
             <AppText variant="bodySm" color="muted">
               Mode development: autentikasi memakai adapter in-memory di perangkat. Kata sandi dan
               akun tidak dikirim ke server.
