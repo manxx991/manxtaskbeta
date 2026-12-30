@@ -91,14 +91,10 @@ export async function launchLoginScreen(device, label) {
 }
 
 export async function clearExpoData(device) {
-  device.forceStopExpo();
-  await sleep(1200);
-  const output = device.shell('pm clear host.exp.exponent');
-  if (!/Success/i.test(output)) {
-    throw new Error(`pm clear host.exp.exponent gagal: ${output}`);
-  }
-  await sleep(1500);
-  return output.trim();
+  // Menghapus data paket target: Expo Go (host.exp.exponent) atau APK ManxTask
+  // (com.manxtask.dev) sesuai E2E_TARGET.
+  const output = device.clearAppData();
+  return output;
 }
 
 export async function typeInto(device, testId, value, { count = 60, label } = {}) {
@@ -113,7 +109,7 @@ export async function typeInto(device, testId, value, { count = 60, label } = {}
   await hideKeyboard(device);
 }
 
-export async function loginDevelopment(device, label = 'login development') {
+export async function loginDevelopment(device, label = 'login development', options = {}) {
   await waitFor(device, { text: 'Masuk ke akunmu' }, { timeout: 60000, label: `${label}: judul` });
   await sleep(500);
   await scrollToTop(device, { maxScrolls: 20 });
@@ -125,7 +121,14 @@ export async function loginDevelopment(device, label = 'login development') {
     label: `${label}: tombol masuk`,
     settle: 900,
   });
-  await waitFor(device, { desc: 'Beranda' }, { timeout: 30000, label: `${label}: Beranda` });
+  if (options.waitFor === null) {
+    await sleep(800);
+    return;
+  }
+  await waitFor(device, options.waitFor || { desc: 'Beranda' }, {
+    timeout: options.timeout || 30000,
+    label: `${label}: ${options.waitLabel || 'Beranda'}`,
+  });
   await sleep(800);
 }
 

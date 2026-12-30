@@ -60,25 +60,31 @@ async function main() {
   const logcatStart = device.logcatNow();
 
   // POC-01 device + koneksi dasar
+  const targetApp = info.targetApp || null;
+  const apkMode = targetApp?.mode === 'apk';
   checks.check(
     'POC-01',
     'Perangkat Android target terhubung dan terotorisasi (adb devices)',
     {
-      expected:
-        'Perangkat authorized, Expo Go 58.0.7 terpasang, Android SDK >= 24, ABI tersedia',
+      expected: apkMode
+        ? `Perangkat authorized, APK ${targetApp.package} terpasang (versionName), Android SDK >= 24, ABI tersedia`
+        : 'Perangkat authorized, Expo Go 58.0.7 terpasang, Android SDK >= 24, ABI tersedia',
     },
     () => ({
       pass:
-        info.expoGo.installed &&
-        info.expoGo.versionName === '58.0.7' &&
+        (apkMode
+          ? Boolean(targetApp.installed && targetApp.versionName)
+          : info.expoGo.installed && info.expoGo.versionName === '58.0.7') &&
         info.sdk >= 24 &&
         Boolean(info.abi),
       actual:
         `${info.deviceType}${info.emulator ? ` (${info.emulator.instance}, platform ${info.emulator.platform})` : ''}: ` +
         `${info.manufacturer} ${info.marketName || info.model} (model ${info.model}), Android ${info.androidRelease} ` +
         `(SDK ${info.sdk}, build ${info.buildId}), ABI ${info.abi} [${info.abiList}], layar ${info.resolution} px, ` +
-        `density ${info.density}, font_scale ${info.fontScale || '(default)'}, Expo Go ${info.expoGo.versionName} ` +
-        `(versionCode ${info.expoGo.versionCode}) paket ${info.expoGo.package}`,
+        `density ${info.density}, font_scale ${info.fontScale || '(default)'}, ` +
+        (apkMode
+          ? `APK ${targetApp.package} ${targetApp.versionName} (versionCode ${targetApp.versionCode})`
+          : `Expo Go ${info.expoGo.versionName} (versionCode ${info.expoGo.versionCode}) paket ${info.expoGo.package}`),
     }),
   );
 
@@ -91,11 +97,13 @@ async function main() {
   await waitFor(device, { text: 'Ringkasan keuangan' }, { timeout: 90000, label: 'Beranda ManxTask' });
   checks.check(
     'POC-02',
-    'Membuka ManxTask melalui Expo Go + deep link Metro',
-    { expected: `Launch exp://192.168.18.21:8081 berhasil dan Beranda tampil` },
+    apkMode
+      ? 'Membuka ManxTask APK standalone'
+      : 'Membuka ManxTask melalui Expo Go + deep link Metro',
+    { expected: apkMode ? 'Launch MainActivity APK berhasil dan Beranda tampil' : `Launch exp://192.168.18.21:8081 berhasil dan Beranda tampil` },
     () => ({
       pass: launchOk,
-      actual: `am start output: ${launchOutput.trim().replace(/\r?\n/g, ' | ')} | auth: ${loginResult.alreadySignedIn ? 'sudah masuk' : 'login akun development'}`,
+      actual: `am start output: ${launchOutput.trim().split(/\r?\n/).join(' | ')} | auth: ${loginResult.alreadySignedIn ? 'sudah masuk' : 'login akun development'}`
     }),
   );
 

@@ -8,7 +8,23 @@ import { parseHierarchy } from './selectors.mjs';
 import { INPUT_RETRY_MAX_ATTEMPTS, shouldRetryInput } from './inputPolicy.mjs';
 
 export const EXPO_PACKAGE = 'host.exp.exponent';
+export const MANXTASK_PACKAGE = 'com.manxtask.dev';
 export const DEFAULT_EXPO_URL = 'exp://192.168.18.21:8081';
+
+/**
+ * Target aplikasi E2E:
+ * - default / E2E_TARGET=expo-go: Expo Go (host.exp.exponent)
+ * - E2E_TARGET=apk: build standalone ManxTask (com.manxtask.dev)
+ * Saat E2E_TARGET=apk, alur tetap memakai helper yang sama; `launchExpo` membuka
+ * MainActivity APK dan `openRoute` memakai deep link scheme `manxtask://`.
+ */
+export function getTargetMode() {
+  return String(process.env.E2E_TARGET || 'expo-go').toLowerCase() === 'apk' ? 'apk' : 'expo-go';
+}
+
+export function getTargetPackage() {
+  return getTargetMode() === 'apk' ? MANXTASK_PACKAGE : EXPO_PACKAGE;
+}
 
 // Parameter resmi Expo SDK 58 untuk menyembunyikan tombol "Tools"/dev menu saat
 // otomatis/agent-driven run (docs.expo.dev/debugging/tools, changelog SDK 58).
@@ -172,6 +188,8 @@ export function resolveSerial(adbPath = resolveAdbPath(), requested) {
 export function createDevice({ serial: requestedSerial } = {}) {
   const adbPath = resolveAdbPath();
   const serial = resolveSerial(adbPath, requestedSerial);
+  const targetMode = getTargetMode();
+  const targetPackage = getTargetPackage();
 
   const run = (args, { binary = false, allowFailure = false, timeout } = {}) => {
     let result = runAdb(adbPath, ['-s', serial, ...args], { binary, timeout });
@@ -233,6 +251,8 @@ export function createDevice({ serial: requestedSerial } = {}) {
   const device = {
     adbPath,
     serial,
+    targetMode,
+    targetPackage,
 
     shell(command, options = {}) {
       return run(['shell', command], options).stdout;
@@ -247,15 +267,21 @@ export function createDevice({ serial: requestedSerial } = {}) {
     },
 
     getPid() {
-      const out = device.shell(`pidof ${EXPO_PACKAGE}`, { allowFailure: true }).trim();
+      const out = device.shell(`pidof ${targetPackage}`, { allowFailure: true }).trim();
       return out || null;
     },
 
     forceStopExpo() {
-      device.shell(`am force-stop ${EXPO_PACKAGE}`);
+      device.shell(`am force-stop ${targetPackage}`);
     },
 
     launchExpo(url) {
+      if (targetMode === 'apk') {
+        return device.shell(
+          `am start -W -n ${targetPackage}/.MainActivity`,
+          { allowFailure: true },
+        );
+      }
       return device.shell(
         `am start -W -a android.intent.action.VIEW -d "${withLauncherParams(url)}" ${EXPO_PACKAGE}`,
         { allowFailure: true },
@@ -263,8 +289,26 @@ export function createDevice({ serial: requestedSerial } = {}) {
     },
 
     openRoute(url, route) {
+      if (targetMode === 'apk') {
+        const cleanRoute = String(route).replace(/^\//, '');
+        return device.shell(
+          `am start -W -a android.intent.action.VIEW -d "manxtask://${cleanRoute}" ${targetPackage}`,
+          { allowFailure: true },
+        );
+      }
       const base = String(url).replace(/\/$/, '');
       return device.launchExpo(`${base}/--${route}`);
+    },
+
+    clearAppData() {
+      device.forceStopExpo();
+      syncSleep(1200);
+      const output = device.shell(`pm clear ${targetPackage}`);
+      if (!/Success/i.test(output)) {
+        throw new Error(`pm clear ${targetPackage} gagal: ${output}`);
+      }
+      syncSleep(1500);
+      return output.trim();
     },
 
     tapXY(x, y) {
@@ -372,6 +416,15 @@ export function createDevice({ serial: requestedSerial } = {}) {
       const versionName = /versionName=([^\s]+)/.exec(pkgDump)?.[1] ?? null;
       const versionCode = /versionCode=(\d+)/.exec(pkgDump)?.[1] ?? null;
 
+      const targetInstalled = device
+        .shell(`pm list packages ${targetPackage}`)
+        .includes(`package:${targetPackage}`);
+      const targetDump = targetInstalled
+        ? device.shell(`dumpsys package ${targetPackage} | grep -E 'versionName|versionCode' | head -4`)
+        : '';
+      const targetVersionName = /versionName=([^\s]+)/.exec(targetDump)?.[1] ?? null;
+      const targetVersionCode = /versionCode=(\d+)/.exec(targetDump)?.[1] ?? null;
+
       const hvPlatform = device.getProp('ro.build.hv.platform');
       const qemuProp = device.getProp('ro.kernel.qemu');
       const isEmulator =
@@ -421,6 +474,13 @@ export function createDevice({ serial: requestedSerial } = {}) {
           installed: pkgInstalled,
           versionName,
           versionCode,
+        },
+        targetApp: {
+          mode: targetMode,
+          package: targetPackage,
+          installed: targetInstalled,
+          versionName: targetVersionName,
+          versionCode: targetVersionCode,
         },
       };
     },

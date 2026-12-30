@@ -3,7 +3,9 @@
 
 const RUNTIME_ERROR_PATTERNS = [
   /FATAL EXCEPTION/,
-  /AndroidRuntime/,
+  // Hanya baris level E dari AndroidRuntime (crash/fatal), bukan baris debug
+  // uiautomator seperti "D AndroidRuntime: Calling main entry ...".
+  /\bE AndroidRuntime\b/,
   /Unable to load script/,
   /JSApplicationIllegalArgumentException/,
   /ReactNativeJS.*(?:Error|TypeError|ReferenceError|SyntaxError|RangeError)/,

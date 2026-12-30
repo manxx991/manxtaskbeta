@@ -33,13 +33,18 @@ import {
   DEV_PASSWORD,
   EXPO_URL,
   clearExpoData,
+  confirmLogout,
   launchLoginScreen,
   loginDevelopment,
+  openLogoutDialog,
+  openSettings,
+  registerAccount,
 } from './phase7a-support.mjs';
 
 const TASK_A_TITLE = 'Pengingat E2E tugas';
 const TASK_B_TITLE = 'Pengingat E2E ubah';
 const TASK_D_TITLE = 'Pengingat E2E restart';
+const TASK_E_TITLE = 'Pengingat E2E cold start';
 const SUBJECT_NAME = 'Pengingat E2E Kuliah';
 const TASK_REMINDER_LABEL = '3 jam sebelum';
 const TASK_REMINDER_LEAD = 180;
@@ -71,8 +76,8 @@ function pad2(value) {
 }
 
 function deviceNow(device) {
-  const epochSeconds = Number(String(device.shell("date '+%s'")).trim());
-  return new Date(epochSeconds * 1000);
+  const epochMs = String(device.shell("date '+%s%3N'")).trim();
+  return new Date(Number(epochMs));
 }
 
 /** Waktu pengingat terdekat yang dibulatkan ke menit dan minimal 90 detik dari sekarang. */
@@ -457,6 +462,36 @@ function readNotificationDump(device) {
   return device.shell('dumpsys notification --noredact', { allowFailure: true, timeout: 60000 });
 }
 
+/**
+ * Ambil baris NotificationChannel milik paket target dari dumpsys notification.
+ * Format Android 12: "AppSettings: <package> (<uid>)" lalu baris "NotificationChannel{...}".
+ */
+function readAppChannelLines(device, pkg) {
+  const raw = readNotificationDump(device);
+  const lines = raw.split(/\r?\n/);
+  const channels = [];
+  let inApp = false;
+  for (const line of lines) {
+    if (/^\s*AppSettings: /.test(line)) {
+      inApp = line.includes(`AppSettings: ${pkg} (`);
+      continue;
+    }
+    if (inApp && line.includes('NotificationChannel{')) channels.push(line.trim());
+  }
+  return channels;
+}
+
+async function waitForReminderChannel(device, timeout = 20000) {
+  const deadline = Date.now() + timeout;
+  let lines = [];
+  while (Date.now() < deadline) {
+    lines = readAppChannelLines(device, device.targetPackage);
+    if (lines.some((line) => line.includes("mId='reminders'"))) return lines;
+    await sleep(800);
+  }
+  return lines;
+}
+
 function notificationHasTitle(dump, title) {
   return dump.split(/\r?\n/).some((line) => line.includes(`android.title=String (${title})`));
 }
@@ -521,7 +556,7 @@ async function waitForTaskNotification(device, title, triggerAt, evidence, label
   while (Date.now() < deadline) {
     const dump = readNotificationDump(device);
     if (notificationHasTitle(dump, title)) {
-      const seenAt = new Date();
+      const seenAt = deviceNow(device);
       const lines = notificationBlockLines(dump, title);
       const saved = evidence.log(`notification-${label}.txt`, lines.join('\n'));
       return {
@@ -536,7 +571,8 @@ async function waitForTaskNotification(device, title, triggerAt, evidence, label
   return null;
 }
 
-async function attemptNotificationTap(device, title, evidence, label) {
+async function attemptNotificationTap(device, title, evidence, label, options = {}) {
+  const { fallbackXY = null } = options;
   const beforePid = device.getPid();
   const logMark = device.logcatNow();
   device.shell('input keyevent 224');
@@ -547,14 +583,22 @@ async function attemptNotificationTap(device, title, evidence, label) {
   await sleep(2500);
 
   const nodes = device.dumpHierarchy().nodes;
-  const target = nodes.find(
+  const sourcePackages = [...new Set(nodes.map((node) => node.packageName).filter(Boolean))];
+  const found = nodes.find(
     (node) => (node.text || '').includes(title) || (node.contentDesc || '').includes(title),
   );
+  const target =
+    found ||
+    (fallbackXY
+      ? { bounds: { centerX: fallbackXY.x, centerY: fallbackXY.y } }
+      : null);
   if (!target) {
     device.shell('cmd statusbar collapse');
     return {
       targetFound: false,
       tapped: false,
+      tapMethod: 'none',
+      sourcePackages,
       beforePid,
       afterPid: device.getPid(),
       crashLines: [],
@@ -562,6 +606,7 @@ async function attemptNotificationTap(device, title, evidence, label) {
       logPath: null,
     };
   }
+  const tapMethod = found ? 'uiautomator' : `coordinate(${fallbackXY.x},${fallbackXY.y})`;
   const shadeStrings = stringsOfNodes(nodes);
   device.tapXY(target.bounds.centerX, target.bounds.centerY);
   await sleep(6000);
@@ -575,11 +620,13 @@ async function attemptNotificationTap(device, title, evidence, label) {
       ),
     );
   const saved = evidence.log(`tap-${label}.log`, rawLog);
-  tapLogs.push({ label, rawLog, crashLines });
+  tapLogs.push({ label, rawLog, crashLines, sourcePackages, tapMethod });
   const afterNodes = device.dumpHierarchy().nodes;
   return {
     targetFound: true,
     tapped: true,
+    tapMethod,
+    sourcePackages,
     beforePid,
     afterPid,
     crashLines,
@@ -591,6 +638,10 @@ async function attemptNotificationTap(device, title, evidence, label) {
 }
 
 async function run({ device, evidence, checks, info, logcatStart }) {
+  const shadeTapFallback = {
+    x: Math.round(info.screen.width / 2),
+    y: Math.round(info.screen.height * 0.375),
+  };
   const cleared = await clearExpoData(device);
   console.log(`[clear] ${cleared}`);
   device.launchExpo(EXPO_URL);
@@ -713,9 +764,39 @@ async function run({ device, evidence, checks, info, logcatStart }) {
   );
   evidence.screenshot(device, 'r02-reminders-enabled.png');
 
+  // ---------------------------------------------------------------- R-10 (channel reminders)
+  const channelLines = await waitForReminderChannel(device, 20000);
+  const reminderChannelLine = channelLines.find((line) => line.includes("mId='reminders'"));
+  const channelText = channelLines.length
+    ? channelLines.join(String.fromCharCode(10))
+    : '(tidak ada NotificationChannel untuk paket target)';
+  const channelLog = evidence.log('notification-channel-reminders.txt', channelText);
+  checks.check(
+    'R-10',
+    'Channel notifikasi "reminders" dibuat di Android dengan nama dan importance HIGH',
+    {
+      expected:
+        "NotificationChannel dengan mId='reminders', mName=Pengingat ManxTask, mImportance=4, mDeleted=false untuk paket target",
+      evidence: [channelLog.relativePath],
+    },
+    () => {
+      if (!reminderChannelLine) {
+        return {
+          pass: false,
+          actual: `Channel 'reminders' tidak ditemukan; ${channelLines.length} channel terbaca untuk ${device.targetPackage}`,
+        };
+      }
+      const pass =
+        reminderChannelLine.includes('mName=Pengingat ManxTask') &&
+        reminderChannelLine.includes('mImportance=4,') &&
+        reminderChannelLine.includes('mDeleted=false');
+      return { pass, actual: reminderChannelLine.slice(0, 420) };
+    },
+  );
+
   // ---------------------------------------------------------------- R-03 + R-07 (tugas)
   const nowA = deviceNow(device);
-  const triggerA = alignTrigger(nowA, 2.5);
+  const triggerA = alignTrigger(nowA, 4);
   const dueA = new Date(triggerA.getTime() + TASK_REMINDER_LEAD * 60_000);
   await createTaskViaUi(device, { title: TASK_A_TITLE, dueDate: dueA });
   await openRemindersScreen(device, 'layar Pengingat setelah buat tugas A');
@@ -801,7 +882,13 @@ async function run({ device, evidence, checks, info, logcatStart }) {
   }
 
   // ---------------------------------------------------------------- R-04 (tap)
-  const tapA = await attemptNotificationTap(device, `Pengingat tugas: ${TASK_A_TITLE}`, evidence, 'task-a');
+  const tapA = await attemptNotificationTap(
+    device,
+    `Pengingat tugas: ${TASK_A_TITLE}`,
+    evidence,
+    'task-a',
+    { fallbackXY: shadeTapFallback },
+  );
   const crashedA = tapA.crashLines.some((line) => /FATAL EXCEPTION/.test(line));
   if (!tapA.targetFound) {
     checks.check(
@@ -841,7 +928,7 @@ async function run({ device, evidence, checks, info, logcatStart }) {
 
   // ---------------------------------------------------------------- R-05 (ubah tenggat lalu selesaikan)
   const nowB = deviceNow(device);
-  const triggerB1 = alignTrigger(nowB, 4);
+  const triggerB1 = alignTrigger(nowB, 6);
   const dueB1 = new Date(triggerB1.getTime() + TASK_REMINDER_LEAD * 60_000);
   await createTaskViaUi(device, { title: TASK_B_TITLE, dueDate: dueB1 });
   await openRemindersScreen(device, 'layar Pengingat setelah buat tugas B');
@@ -899,7 +986,7 @@ async function run({ device, evidence, checks, info, logcatStart }) {
   // ---------------------------------------------------------------- R-06 (kelas mingguan)
   await createSubjectViaUi(device, SUBJECT_NAME);
   const nowC = deviceNow(device);
-  const triggerC = alignTrigger(nowC, 2.5);
+  const triggerC = alignTrigger(nowC, 4);
   const startC = new Date(triggerC.getTime() + CLASS_REMINDER_LEAD * 60_000);
   const endC = new Date(startC.getTime() + 20 * 60_000);
   if (startC.getDate() !== endC.getDate()) {
@@ -971,6 +1058,7 @@ async function run({ device, evidence, checks, info, logcatStart }) {
     `Pengingat jadwal: ${SUBJECT_NAME}`,
     evidence,
     'class',
+    { fallbackXY: shadeTapFallback },
   );
   const crashedC = tapC.crashLines.some((line) => /FATAL EXCEPTION/.test(line));
   if (!tapC.targetFound) {
@@ -1010,7 +1098,7 @@ async function run({ device, evidence, checks, info, logcatStart }) {
 
   // ---------------------------------------------------------------- R-08 (force-stop/restart)
   const nowD = deviceNow(device);
-  const triggerD = alignTrigger(nowD, 5);
+  const triggerD = alignTrigger(nowD, 6);
   const dueD = new Date(triggerD.getTime() + TASK_REMINDER_LEAD * 60_000);
   await createTaskViaUi(device, { title: TASK_D_TITLE, dueDate: dueD });
   await openRemindersScreen(device, 'layar Pengingat sebelum force-stop');
@@ -1073,6 +1161,207 @@ async function run({ device, evidence, checks, info, logcatStart }) {
     },
   );
   evidence.screenshot(device, 'r08-reminders-after-restart.png');
+
+  // ---------------------------------------------------------------- R-12 (tap saat app foreground)
+  device.shell('input keyevent 224');
+  await sleep(400);
+  device.shell('wm dismiss-keyguard');
+  await sleep(400);
+  device.launchExpo(EXPO_URL);
+  await waitFor(device, { id: 'reminder-permission-status' }, {
+    timeout: 20000,
+    label: 'app foreground di /reminders sebelum tap',
+  });
+  await sleep(800);
+  const tapD = await attemptNotificationTap(
+    device,
+    `Pengingat tugas: ${TASK_D_TITLE}`,
+    evidence,
+    'task-d-foreground',
+    { fallbackXY: shadeTapFallback },
+  );
+  checks.check(
+    'R-12',
+    'Mengetuk notifikasi saat aplikasi di foreground membuka detail tugas',
+    { expected: `Layar "Detail tugas" menampilkan "${TASK_D_TITLE}" tanpa crash` },
+    () => {
+      if (!tapD.targetFound) {
+        return { pass: false, actual: 'Notifikasi tugas D tidak ditemukan di shade' };
+      }
+      const crashed = tapD.crashLines.some((line) => line.includes('FATAL EXCEPTION'));
+      const pass =
+        !crashed &&
+        tapD.afterStrings.includes('Detail tugas') &&
+        tapD.afterStrings.some((value) => value.includes(TASK_D_TITLE));
+      return {
+        pass,
+        actual: `tapMethod=${tapD.tapMethod}; crash=${crashed}; pid ${tapD.beforePid}->${tapD.afterPid}; strings: ${tapD.afterStrings.slice(0, 20).join(' | ')}`,
+      };
+    },
+  );
+
+  // ---------------------------------------------------------------- R-11 (tap dari cold start)
+  const nowE = deviceNow(device);
+  const triggerE = alignTrigger(nowE, 4);
+  const dueE = new Date(triggerE.getTime() + TASK_REMINDER_LEAD * 60_000);
+  await createTaskViaUi(device, { title: TASK_E_TITLE, dueDate: dueE });
+  const notifE = await waitForTaskNotification(
+    device,
+    `Pengingat tugas: ${TASK_E_TITLE}`,
+    triggerE,
+    evidence,
+    'task-e-cold',
+    240000,
+  );
+  device.shell('input keyevent 3');
+  await sleep(1000);
+  device.shell(`am kill ${device.targetPackage}`);
+  let pidAfterKill = device.getPid();
+  for (let attempt = 0; attempt < 10 && pidAfterKill; attempt += 1) {
+    await sleep(500);
+    pidAfterKill = device.getPid();
+  }
+  if (pidAfterKill) {
+    device.forceStopExpo();
+    await sleep(1000);
+    pidAfterKill = device.getPid();
+  }
+  const coldDump = readNotificationDump(device);
+  const coldNotificationPresent = notificationHasTitle(coldDump, `Pengingat tugas: ${TASK_E_TITLE}`);
+  const tapE = coldNotificationPresent
+    ? await attemptNotificationTap(
+        device,
+        `Pengingat tugas: ${TASK_E_TITLE}`,
+        evidence,
+        'task-e-cold',
+        { fallbackXY: shadeTapFallback },
+      )
+    : {
+        targetFound: false,
+        tapMethod: 'none',
+        sourcePackages: [],
+        crashLines: [],
+        beforePid: null,
+        afterPid: device.getPid(),
+        afterStrings: [],
+        rawLog: '',
+        logPath: null,
+      };
+  let coldDetailSeen = false;
+  let coldLoginSeen = false;
+  let coldFinalStrings = [];
+  if (tapE.targetFound) {
+    const deadline = Date.now() + 60000;
+    while (Date.now() < deadline) {
+      const nodes = device.dumpHierarchy().nodes;
+      coldFinalStrings = stringsOfNodes(nodes);
+      if (
+        coldFinalStrings.includes('Detail tugas') &&
+        coldFinalStrings.some((value) => value.includes(TASK_E_TITLE))
+      ) {
+        coldDetailSeen = true;
+        break;
+      }
+      if (nodes.some((node) => node.resourceId === 'login-email')) {
+        coldLoginSeen = true;
+        break;
+      }
+      await sleep(700);
+    }
+    if (coldLoginSeen) {
+      // Development auth tidak menyimpan sesi antar proses; setelah login respons notifikasi diproses.
+      await loginDevelopment(device, 'login setelah cold start', { waitFor: null });
+      const detailDeadline = Date.now() + 30000;
+      while (Date.now() < detailDeadline) {
+        coldFinalStrings = stringsOfNodes(device.dumpHierarchy().nodes);
+        if (
+          coldFinalStrings.includes('Detail tugas') &&
+          coldFinalStrings.some((value) => value.includes(TASK_E_TITLE))
+        ) {
+          coldDetailSeen = true;
+          break;
+        }
+        await sleep(600);
+      }
+    }
+  }
+  checks.check(
+    'R-11',
+    'Mengetuk notifikasi saat aplikasi ditutup (cold start) membuka detail tugas setelah login',
+    {
+      expected: `Proses mati (pid null), notifikasi tetap ada, tap -> login -> detail tugas "${TASK_E_TITLE}" tanpa crash`,
+    },
+    () => {
+      const crashed = tapE.crashLines.some((line) => line.includes('FATAL EXCEPTION'));
+      const pass =
+        Boolean(notifE) && tapE.targetFound && pidAfterKill === null && !crashed && coldDetailSeen;
+      return {
+        pass,
+        actual: `notif muncul=${Boolean(notifE)}; pid setelah kill=${pidAfterKill}; notifikasi tetap ada=${coldNotificationPresent}; tap=${tapE.targetFound} (${tapE.tapMethod}); login=${coldLoginSeen}; crash=${crashed}; detail terlihat=${coldDetailSeen}`,
+      };
+    },
+  );
+
+  // ---------------------------------------------------------------- R-13 (logout membatalkan pengingat)
+  await openSettings(device, 'Pengaturan sebelum logout pengingat');
+  await openLogoutDialog(device);
+  await confirmLogout(device, 'konfirmasi logout pengingat');
+  await sleep(1500);
+  const alarmsAfterLogout = expoAlarmTimes(device);
+  const pidAfterLogout = device.getPid();
+  checks.check(
+    'R-13',
+    'Logout membatalkan semua pengingat terjadwal (0 alarm tersisa)',
+    {
+      expected: 'Setelah logout: 0 alarm expo di AlarmManager, aplikasi tetap di layar login',
+    },
+    () => ({
+      pass: alarmsAfterLogout.length === 0 && pidAfterLogout !== null,
+      actual: `alarm setelah logout=${alarmsAfterLogout.length} ${JSON.stringify(alarmsAfterLogout)}; pid=${pidAfterLogout}`,
+    }),
+  );
+
+  // ---------------------------------------------------------------- R-14 (ganti akun)
+  const newAccountEmail = `pengingat-baru-${Date.now()}@manxtask.local`;
+  await registerAccount(device, {
+    name: 'Akun Pengingat Baru',
+    email: newAccountEmail,
+    password: 'uji12345',
+  });
+  openRoute(device, EXPO_URL, '/reminders');
+  await waitFor(device, { id: 'reminder-permission-status' }, {
+    timeout: 30000,
+    label: 'layar Pengingat akun baru',
+  });
+  await sleep(1200);
+  const newAccountScreen = readReminderScreen(device);
+  const newAccountDump = evidence.hierarchy(device, 'r14-reminders-akun-baru.xml');
+  checks.check(
+    'R-14',
+    'Akun baru setelah ganti akun tidak mewarisi pengingat akun sebelumnya',
+    {
+      expected:
+        'Pengingat terjadwal: akun baru 0; tidak ada judul pengingat akun lama (saklar global perangkat tidak direset)',
+      evidence: [newAccountDump.relativePath],
+    },
+    () => {
+      const leaked = newAccountScreen.strings.filter(
+        (value) =>
+          value.includes(TASK_D_TITLE) ||
+          value.includes(TASK_E_TITLE) ||
+          value.includes(SUBJECT_NAME),
+      );
+      // AppState.settings.remindersEnabled adalah saklar global perangkat (Phase 7C),
+      // bukan per akun; yang wajib untuk akun baru adalah 0 pengingat terjadwal dan
+      // tidak ada data/pengingat akun lama yang terbawa.
+      const pass =
+        newAccountScreen.count === 'Pengingat terjadwal: 0' && leaked.length === 0;
+      return {
+        pass,
+        actual: `count="${newAccountScreen.count}", checked=${newAccountScreen.switchNode?.checked}, bocor=${leaked.length}`,
+      };
+    },
+  );
 }
 
 async function main() {
@@ -1143,7 +1432,7 @@ async function main() {
 
     checks.check(
       'R-09b',
-      'Tidak ada FATAL EXCEPTION di logcat selama flow (termasuk proses Expo Go)',
+      'Tidak ada FATAL EXCEPTION di logcat selama flow (aplikasi yang diuji)',
       {
         expected: '0 baris FATAL EXCEPTION',
         evidence: [logcat.relativePath],
@@ -1177,6 +1466,12 @@ async function main() {
       jsErrorLines,
       fatalLines,
       runtimeSegments: runtimeSegments.map(({ raw: _raw, ...rest }) => rest),
+      tapSources: tapLogs.map((entry) => ({
+        label: entry.label,
+        tapMethod: entry.tapMethod,
+        sourcePackages: entry.sourcePackages,
+        crashLines: entry.crashLines.length,
+      })),
       logcatStart,
       logcatPid: pid,
       leakedPasswords,
