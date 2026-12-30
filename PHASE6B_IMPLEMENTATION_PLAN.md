@@ -270,3 +270,19 @@ Status: **Phase 7C selesai untuk development milestone; rekomendasi GO untuk rev
 - Regresi 19 suite lama: 364 PASS, 0 FAIL, 6 NV visual, 0 runtime error (flow `m3-cross-feature` diperbaiki test-only di `73cfdcf` lalu diulang 70/70 PASS; production source identik `4f7868c`).
 - Host final: web 74/74, boundary 179 file 0 siklus, SVG 125 file 0 pelanggaran, `tsc -b` exit 0, build exit 0, Auth Emulator 15/15, Firestore Emulator 12/12, mobile `tsc --noEmit` exit 0, unit 398/398 (33 file), Expo Doctor 20/20, `expo install --check` ok, charts PASS, Android export exit 0 (`entry-851332dbf0909d8ca62e008f574b9ea2.hbc`, 5.391.009 byte).
 - OQ-10/OQ-11 tetap BELUM DIPUTUSKAN; tidak ada tag baru.
+
+
+## 10.
+Update Phase 8 - Android QA & APK Release (30 Desember 2026)
+
+Status: **Phase 8 selesai untuk internal QA release; rekomendasi GO untuk QA internal dengan catatan.** Detail lengkap: `PHASE8_REPORT.md`.
+
+- Prebuild native `npx expo prebuild --platform android` (tanpa `--clean`), `mobile/android/` di-commit (`fe5a602`) dengan release signing env/Gradle property `MANXTASK_RELEASE_*` (keystore tidak di-commit), `android.enableShrinkResourcesInReleaseBuilds=true`, `android.cmakeVersion=3.31.6`, dan `tools:targetApi="33"` pada `windowSplashScreenBehavior`.
+- `mobile/app.json`: versionCode 1, `SCHEDULE_EXACT_ALARM`, adaptive icon final, plugin `expo-notifications` (icon, color `#2563EB`, defaultChannel `reminders`), plugin `expo-splash-screen` (light `#FFFFFF`, dark `#0B1220`, `imageWidth` 200).
+- Branding final: icon, foreground/background/monochrome, splash, notification icon, favicon dibuat dari `logo-mark.png` dengan `.scratch/phase8/tools/generate_brand_assets.py`; hash ada di `PHASE8_REPORT.md` bagian 3.1.
+- Bug aplikasi ditemukan dan diperbaiki: `ScreenContainer` merender `DevModeBanner` (yang memanggil `useNativeStore`) di luar `NativeStoreProvider` sehingga APK release crash saat cold start di `ProductionGuard`; sekarang `DevModeBanner` hanya dirender saat `storeStatus` true. `notificationScheduler` tidak lagi mengirim `sound: 'default'` ke `setNotificationChannelAsync` karena expo-notifications menganggapnya file raw custom.
+- Harness E2E: `E2E_TARGET=apk` target `com.manxtask.dev` (`mobile/e2e/adb/device.mjs`); `logs.mjs` hanya menghitung `E AndroidRuntime`/`FATAL EXCEPTION`; `reminders-notifications.mjs` menambah R-10 channel, R-11 cold start, R-12 foreground, R-13 logout cancel, R-14 ganti akun, polling shade deterministik + fallback koordinat, latensi jam perangkat.
+- E2E APK final pada `80e9fef` (`dirty=false`): `reminders-notifications` 18 PASS, 0 FAIL, 0 NV, 0 runtime error (Run ID `2026-12-30T03-02-42-031Z`); regresi 19 suite 364 PASS, 0 FAIL, 6 NV visual, 0 runtime error.
+- Host final: web 74/74, boundary 179 file, SVG 125 file, `tsc -b` 0, build 0, Auth Emulator 15/15, Firestore rules 12/12, mobile tsc 0, unit 398/398 (33 file), Expo Doctor 19/19 (1 check non-CNG dinonaktifkan resmi lewat package.json), expo install check ok, charts PASS, export android 0, lintRelease 0 (0 error, 53 warning), assembleRelease 0.
+- APK release: `com.manxtask.dev` versionCode 1 versionName 0.1.0, 103.874.007 byte, SHA-256 `6ed955883a477b769f1c41d8d8f39a72c5b948d128b41c26c1c65063bff5ed82`; APK release menampilkan `ProductionGuard` fail-closed; QA fungsional memakai APK debug native.
+- Tidak ada tag baru; OQ tidak berubah.

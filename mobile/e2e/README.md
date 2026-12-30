@@ -89,6 +89,7 @@ Set `EXPO_HIDE_DEV_MENU=0` untuk menonaktifkan perilaku ini.
 | `ANDROID_SERIAL` | otomatis hanya bila 1 perangkat fisik | Serial ADB |
 | `ADB_PATH` | otomatis | Path executable `adb` |
 | `EXPO_URL` | `exp://192.168.18.21:8081` | URL Metro untuk Expo Go |
+| `E2E_TARGET` | `expo-go` | `apk` untuk menargetkan APK native `com.manxtask.dev` (bukan Expo Go); lihat bagian Phase 8. |
 | `E2E_OUT` | `<repo>/.scratch/adb-qa` | Folder output evidence |
 | `E2E_RUN_ID` | timestamp ISO | Nama folder run di `runs/<runId>` dan nama file report |
 | `EXPO_HIDE_DEV_MENU` | aktif | `0` untuk menampilkan kembali tombol "Tools" Expo Go |
@@ -163,6 +164,10 @@ Targeted tests (wajib lulus setelah perubahan runner):
 
 ```bash
 node --test mobile/e2e/tests/deviceLock.test.mjs
+node --test mobile/e2e/tests/inputPolicy.test.mjs
+node --test mobile/e2e/tests/logs.test.mjs
+node --test mobile/e2e/tests/targetMode.test.mjs
+# atau sekaligus: node --test mobile/e2e/tests/*.test.mjs  (20 test)
 ```
 
 Mencakup: runner pertama memperoleh lock; runner kedua pada device sama ditolak; device berbeda tidak
@@ -523,6 +528,31 @@ Cakupan check: R-01 (buka `/reminders` dari Pengaturan: status izin jujur, sakla
 Batasan Expo Go SDK 58 yang dicatat apa adanya (lihat `PHASE7C_REPORT.md`):
 - `setNotificationChannelAsync('reminders')` gagal di Expo Go (expo/expo#53907); expo-notifications memakai channel fallback importance tinggi dan notifikasi lokal tetap terkirim.
 - Mengetuk notifikasi membuat Expo Go crash di `LauncherActivity` (Room main thread, `ExponentDB.experienceScopeKeyToExperienceSync`), sehingga R-04/R-06b NOT VERIFIED dan R-09b FAIL dengan bukti logcat; kode ManxTask belum berjalan saat crash.
+
+## Phase 8 (Android QA & APK Release - mode APK standalone)
+
+Harness dapat menargetkan APK native `com.manxtask.dev` selain Expo Go:
+- Default (tanpa env): Expo Go `host.exp.exponent`, perilaku lama tidak berubah.
+- `E2E_TARGET=apk`: paket target `com.manxtask.dev` (APK debug native hasil Gradle).
+
+Prasyarat:
+- APK debug terpasang: `mobile/android/app/build/outputs/apk/debug/app-debug.apk` (`adb install -r ...`).
+- Metro berjalan di `localhost:8081`, lalu `adb reverse tcp:8081 tcp:8081`.
+- Mode memori (suite lama): Metro dengan `EXPO_PUBLIC_STORAGE_MODE=memory`; SQLite default tanpa env; fake sync: `EXPO_PUBLIC_SYNC_MODE=fake`; Firebase Auth: env `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_AUTH_MODE=firebase`, `EXPO_PUBLIC_AUTH_EMULATOR=1`, `EXPO_PUBLIC_AUTH_EMULATOR_URL=http://127.0.0.1:9099` + `adb reverse tcp:9099 tcp:9099`.
+- APK release menampilkan `ProductionGuard` fail-closed dan bukan target QA fungsional.
+
+Perintah:
+```bash
+E2E_TARGET=apk EXPO_URL=exp://127.0.0.1:8081 node mobile/e2e/flows/reminders-notifications.mjs --serial=emulator-5554
+```
+
+Perubahan harness:
+- `adb/device.mjs`: `getTargetMode()`, `getTargetPackage()`; `launchExpo` -> `am start -W -n com.manxtask.dev/.MainActivity`; `openRoute` -> `am start -W -a android.intent.action.VIEW -d "manxtask://<route>" com.manxtask.dev`; `clearAppData()` -> `pm clear com.manxtask.dev`; `deviceInfo().targetApp` = `{ mode, package, installed, versionName, versionCode }`.
+- `adb/logs.mjs`: hanya `FATAL EXCEPTION` dan baris level `E AndroidRuntime` yang dihitung sebagai runtime error; baris debug `D AndroidRuntime` dari uiautomator tidak dihitung. Test: `mobile/e2e/tests/logs.test.mjs`.
+- `flows/reminders-notifications.mjs`: check R-01..R-14 (R-10 channel `reminders`, R-11 cold-start tap, R-12 foreground tap, R-13 logout cancel, R-14 account switch). Bila `uiautomator dump` saat shade terbuka mengembalikan window aplikasi/launcher, flow membuka ulang shade dan memakai fallback tap koordinat tengah kartu notifikasi (`screen.width/2`, `screen.height*0.375`), lalu tetap memverifikasi hasil akhir lewat layar detail dan logcat.
+- Test tambahan: `node --test mobile/e2e/tests/targetMode.test.mjs` (3 test).
+
+Hasil final Phase 8 (commit `80e9fef`, `dirty=false`) ada di `PHASE8_REPORT.md`: 20 run APK, 382 PASS, 0 FAIL, 6 NOT VERIFIED (visual lama), 0 runtime error.
 
 ## Disconnect dan revoke setelah QA
 

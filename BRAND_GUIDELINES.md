@@ -101,30 +101,29 @@ Logo tidak dipakai pada tab bar atau ikon navigasi lainnya, dan tidak diulang di
 - Jangan memakai remote URL atau path absolut Windows di source aplikasi; gunakan static import Metro
   (`import logoFull from '../../assets/branding/logo-full.png'`).
 
-## 10. Android branding assets - kebutuhan dan status
+## 10. Android branding assets - status final Phase 8
 
-| Aset | Spesifikasi yang dibutuhkan | Status |
+Phase 8 (30 Desember 2026) menyelesaikan aset branding Android dari `logo-mark.png` (crop resmi emblem, tanpa recolor, redraw, atau background removal) memakai skrip `.scratch/phase8/tools/generate_brand_assets.py`. Semua aset sudah ditanam ke APK release dan APK debug; `mobile/app.json` sudah mereferensikan aset final ini.
+
+| Aset | Hasil final | Status |
 | --- | --- | --- |
-| App icon master | PNG 1024 x 1024 px, logo resmi | **BELUM** - `mobile/assets/icon.png` (1024x1024, RGB) masih aset awal Phase 5C (commit `0335e9e`) berupa chevron biru + garis panduan di atas latar biru muda, bukan monogram MT resmi |
-| Android adaptive icon foreground | 108 x 108 dp (kanvas), safe zone 66 dp, PNG transparan, logo di tengah | **BELUM** - `android-icon-foreground.png` (512x512, RGBA) berisi chevron biru, bukan monogram MT resmi |
-| Android adaptive icon background | 108 x 108 dp, warna/pattern solid brand (`#FFFFFF` atau brand navy) | **BELUM** - `android-icon-background.png` (512x512, RGBA) berisi garis panduan/lingkaran konsentris |
-| Monochrome icon | 108 x 108 dp, silhouette satu warna (putih) transparan | **BELUM** - `android-icon-monochrome.png` (432x432, RGBA) berisi chevron abu-abu, bukan monogram MT |
-| Splash screen asset | Logo di tengah, tidak terdistorsi; background mengikuti tema/`brandSurface`; Expo SDK 58 memakai `splash-icon.png` (288 dp) atau expo-splash-screen config | **BELUM** - `splash-icon.png` (1024x1024, mode P) berisi grid dan cincin konsentris, bukan logo resmi |
-| Notification icon | 24 x 24 dp (96 x 96 px xxxhdpi), putih di atas transparan (Android menolak ikon berwarna) | **BELUM** |
-| Web favicon | PNG kecil logo | **BELUM** - `favicon.png` (48x48, RGBA) berisi chevron biru, bukan logo resmi |
+| App icon master | `mobile/assets/icon.png` 1024x1024 RGB, latar `#FFFFFF`, emblem `logo-mark.png` diskalakan; 192.144 byte; SHA-256 `f777c1b33502ce0c3eccc3201e9a508a05b7db023950622b3430b49ef067e8ac` | SELESAI |
+| Android adaptive icon foreground | `android-icon-foreground.png` 1024x1024 RGBA, emblem di tengah; 154.599 byte; SHA-256 `871addfe833d4b7c5737b5d83555c581ca20f451be59be9d701f5d118dfc2b43` | SELESAI |
+| Android adaptive icon background | `android-icon-background.png` 1024x1024 RGBA `#FFFFFF`; 5.690 byte; SHA-256 `a852358ef7b15d2d3be7eb5ae0f7d1a1e3b6b8910361865ff6c5859798a10d25` | SELESAI |
+| Monochrome icon | `android-icon-monochrome.png` 1024x1024 RGBA silhouette putih dari emblem; 21.319 byte; SHA-256 `bb275dd205e4520ed2f966052d7ca8cdfbfb1ad7de24946a1caa617f161d6556` | SELESAI |
+| Splash screen asset | `splash-icon.png` 1024x1024 RGBA, kartu putih rounded + emblem; 156.030 byte; SHA-256 `65344ef8e597f748653e201553fe6f3149f735495f54ea40229325175fd60a05`; plugin `expo-splash-screen` `imageWidth 200`, background light `#FFFFFF`, dark `#0B1220` | SELESAI |
+| Notification icon | `notification-icon.png` 96x96 RGBA silhouette putih transparan; 4.899 byte; SHA-256 `2d5896f7d127ab98cde8a0ef1af08242c73d977b6149d7093e8af15c6511c244`; plugin `expo-notifications` color `#2563EB`, defaultChannel `reminders` | SELESAI |
+| Web favicon | `favicon.png` 48x48 RGB dari icon; 1.672 byte; SHA-256 `a3a3b7e7428f0885cc0d37a5199272dee0bbda6040245f85b6a7ba88bf65257f` | SELESAI |
 
-`app.json` saat ini masih mereferensikan aset awal tersebut (bukan logo ManxTask resmi dan bukan aset
-stock Expo). Finalisasi adaptive icon, splash screen production, favicon, dan notification icon
-direncanakan pada fase branding/Phase 8. **Aset tersebut belum production-ready** dan tidak diklaim
-siap release.
+Catatan:
+- Semua SHA-256 lengkap ada di `PHASE8_REPORT.md` bagian 3.1.
+- Logo resmi tetap ditempatkan pada brand surface putih (`#FFFFFF`) di light maupun dark; varian logo dark-mode khusus tetap belum ada.
+- Preview visual ada di `.scratch/phase8/preview/`; bukti release guard di `.scratch/phase8/evidence/`.
 
 ## 11. Pending branding assets
 
 1. Varian dark-mode logo (bila project owner ingin logo tanpa kartu putih) - butuh persetujuan desain.
-2. App icon 1024 x 1024 + adaptive icon foreground/background/monochrome.
-3. Splash screen asset final (light/dark).
-4. Notification icon silhouette putih 96 x 96 px.
-5. Favicon final.
+2. Aset branding Android lain sudah final (icon, adaptive foreground/background/monochrome, splash, notification icon, favicon).
 
 ## 12. Referensi
 

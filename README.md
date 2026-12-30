@@ -1,6 +1,6 @@
 # ManxTask
 
-Aplikasi pengelolaan tugas, jadwal belajar, dan keuangan pribadi untuk siswa dan mahasiswa. Tahap saat ini adalah **prototipe web** React + TypeScript + Vite dengan penyimpanan `localStorage`, ditambah **fondasi aplikasi Android** React Native + Expo + TypeScript di folder `mobile/` (Phase 5C). Runtime Android sudah diverifikasi pengguna pada HP Android fisik menggunakan Expo Go (24 Desember 2026); build APK/Gradle, sinkronisasi Firestore, dan Firebase Authentication produksi tetap tahap terpisah yang belum dikerjakan.
+Aplikasi pengelolaan tugas, jadwal belajar, dan keuangan pribadi untuk siswa dan mahasiswa. Tahap saat ini adalah **prototipe web** React + TypeScript + Vite dengan penyimpanan `localStorage`, ditambah **aplikasi Android** React Native + Expo + TypeScript di folder `mobile/`. Phase 7A-7C menambahkan SQLite persistence, Firebase Auth native (Auth Emulator), Firestore sync (fake/emulator), dan notifikasi pengingat lokal. Phase 8 menghasilkan **APK Android mandiri** (`com.manxtask.dev`, versionCode 1, versionName 0.1.0) untuk QA internal; APK release internal menampilkan `ProductionGuard` fail-closed karena adapter production belum tersedia, sedangkan QA fungsional memakai APK debug native. Perangkat fisik belum diuji (hanya MuMuPlayer), dan Firebase Authentication production tetap belum dikerjakan.
 
 ## Stack
 
@@ -37,6 +37,7 @@ Dokumen perencanaan:
 - `PHASE7A_REPORT.md` (hasil implementasi dan verifikasi Phase 7A: SQLite persistence, DevicePreferences SQLite, Firebase Auth native adapter, F-7A-01..04, benchmark NFR-06, E2E)
 - `PHASE7B_REPORT.md` (hasil implementasi dan verifikasi Phase 7B: ekstensi kontrak sync, DeviceState, sync engine, adapter Firestore, Firestore Security Rules, UI `/sync`, E2E `sync-two-device`)
 - `PHASE7C_REPORT.md` (hasil implementasi dan verifikasi Phase 7C: pengingat lokal Android S-25, port/rencana pengingat murni, adapter expo-notifications, koordinator, layar `/reminders`, E2E `reminders-notifications`)
+- `PHASE8_REPORT.md` (hasil Phase 8: prebuild Android, branding final, signing, APK release/debug, QA APK, lint, TalkBack/font scale, cleanup)
 
 ## Prasyarat
 
@@ -72,7 +73,7 @@ M4C.3 menambahkan perbaikan accessibility responsif (nominal tidak ter-wrap di t
 Prasyarat:
 - Node.js 22.13+ atau 24.3+ (diuji Node 24.21.0).
 - Untuk menjalankan via Expo Go: **MuMuPlayer** emulator (primary QA device, instance `MuMuPlayerGlobal-12.0-0`, ADB `127.0.0.1:16384`, Android 12/API 32, x86_64, 720x1280 px) atau HP Android dengan Expo Go SDK 58 dari Google Play Store.
-- Untuk build native (Gradle/APK): JDK dan Android SDK. Mesin pengembangan ini belum memiliki JDK/Android SDK, sehingga build APK/Gradle belum diuji.
+- Untuk build native (Gradle/APK): JDK 17+ dan Android SDK (platform 37.0, build-tools 37.0.0, NDK 27.1.12297006, CMake 3.31.6). Pada mesin ini toolchain lokal berada di `.scratch/phase8/toolchain/` (tidak di-commit); Phase 8 sudah membangun APK debug dan release dengan toolchain tersebut.
 - Android SDK Platform-Tools (`adb`) 37.0.4 tersedia untuk automation QA (`mobile/e2e/`).
 
 Menjalankan melalui Expo Go (MuMuPlayer primary / HP fisik):
@@ -101,13 +102,25 @@ npm run doctor           # expo-doctor
 npm run export:android   # bundling Android ke mobile/dist
 ```
 
+Build APK (Phase 8, toolchain lokal di `.scratch/phase8/toolchain/`):
+```bash
+export JAVA_HOME='D:\ManxTask\.scratch\phase8\toolchain\jdk\jdk-17.0.21.1+2'
+export ANDROID_HOME='D:\ManxTask\.scratch\phase8\toolchain\android-sdk'
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+cd mobile/android
+./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64
+./gradlew :app:assembleRelease --warning-mode all
+# output release: mobile/android/app/build/outputs/apk/release/app-release.apk
+```
+Signing release membaca env `MANXTASK_RELEASE_STORE_FILE`, `MANXTASK_RELEASE_STORE_PASSWORD`, `MANXTASK_RELEASE_KEY_ALIAS`, `MANXTASK_RELEASE_KEY_PASSWORD`; keystore tidak di-commit. APK release menampilkan `ProductionGuard`; APK debug dipakai untuk QA fungsional via `E2E_TARGET=apk`. Detail lengkap di `PHASE8_REPORT.md`.
+
 Catatan native:
 - Application ID sementara: `com.manxtask.dev` (bukan ID produksi).
 - Mode pengembangan default memakai SQLite (`manxtask.db`) untuk data akun (`mobile/src/platform/sqliteStorageRepository.ts`) dan preferensi tema (`mobile/src/platform/sqliteDevicePreferences.ts`), sehingga data bertahan setelah aplikasi ditutup/restart. Auth development memakai `createMemoryAuth` (`dev@manxtask.local`) bila Firebase belum dikonfigurasi. `EXPO_PUBLIC_STORAGE_MODE=memory` dapat diset saat start Metro khusus untuk E2E lama/fault injection. Sinkronisasi cloud development memakai `EXPO_PUBLIC_SYNC_MODE=fake` (fake server AsyncStorage) atau `firebase` (adapter Firestore + `firestore.rules`; emulator Firestore di `10.0.2.2:8080` saat `EXPO_PUBLIC_AUTH_EMULATOR=1`); tanpa env tersebut perilaku tetap Phase 7A. Build produksi menampilkan panel "Mode pengembangan tidak tersedia" dan tidak mengaktifkan autentikasi memory tanpa password.
 - Smoke test shared core: Beranda -> "Smoke test core (dev)" atau Pengaturan -> "Buka smoke test core" (hanya development build), sumber `mobile/src/dev/smokeCore.ts`. Route `/smoke` diarahkan ke Beranda pada build produksi.
 - Runtime Android: **USER-VERIFIED PASS** (24 Desember 2026) pada HP Android fisik via Expo Go; pengguna mengonfirmasi seluruh checklist termasuk navigasi, action sheet, tema, komponen dasar, dan smoke test. Metro log tanpa error/warning. Detail perangkat, versi Android, versi Expo Go, dan screenshot belum dicatat.
 - Security: `npm audit` mobile masih melaporkan 3 moderate vulnerabilities transitive `minimatch` via `@expo/fingerprint`/`expo`; dependency ini tidak masuk bundle Android (0 source di source map). Jangan menjalankan `npm audit fix --force` karena menurunkan Expo ke 52. Detail: `PHASE5C_REPORT.md` bagian 13.3.
-- Tetap NOT TESTED: APK mandiri dan Gradle build, Firebase Authentication production (proyek Firebase nyata), Google Sign-In, verifikasi email, TalkBack, Lint, iOS. Phase 7A (SQLite persistence + Firebase Auth native via Auth Emulator), Phase 7B (sync engine + Firestore adapter/rules via Firestore Emulator + fake transport development), dan Phase 7C (pengingat lokal Android via expo-notifications, S-25 `/reminders`) sudah diimplementasikan dan diuji di MuMuPlayer; tap notifikasi di perangkat terblokir bug internal Expo Go 58.0.7 dan verifikasi APK tetap NOT TESTED (Phase 8); lihat `PHASE7A_REPORT.md`, `PHASE7B_REPORT.md`, `PHASE7C_REPORT.md`.
+- Phase 8 (30 Desember 2026): APK mandiri dan Gradle build sudah diuji. APK release `com.manxtask.dev` versionCode 1 versionName 0.1.0, 103.874.007 byte, SHA-256 `6ed955883a477b769f1c41d8d8f39a72c5b948d128b41c26c1c65063bff5ed82`, terpasang dan menampilkan `ProductionGuard` fail-closed tanpa crash. `lintRelease` exit 0 (0 error, 53 warning). E2E APK debug native: 20 run, 382 PASS, 0 FAIL, 6 NV visual, 0 runtime error. Tetap NOT TESTED: Firebase Authentication production (proyek Firebase nyata), Google Sign-In, verifikasi email, TalkBack (tidak ada paket TalkBack/TTS di emulator), perangkat fisik Android, iOS. Lihat `PHASE8_REPORT.md`; laporan sebelumnya: `PHASE7A_REPORT.md`, `PHASE7B_REPORT.md`, `PHASE7C_REPORT.md`.
 - QA otomatis Android (MuMuPlayer primary): lihat `mobile/e2e/README.md` (smoke, 13 item M4C, theme, archive, rename, font scaling, many categories, long nominal, density 360 dp, a11y cases, auth core/branding, targeted regression). Laporan: `PHASE6A_M5_REPORT.md`, `PHASE6A_FINAL_REPORT.md`, `MUMUPLAYER_QA_INTEGRATION_REPORT.md`, `PHASE6A_M4C_ACCESSIBILITY_REPORT.md`; historical physical: `PHYSICAL_ANDROID_AUTOMATION_REPORT.md`.
 - Automation ADB memakai exclusive per-device lock (`mobile/e2e/adb/deviceLock.mjs`, lock di `.scratch/adb-qa/locks/`); targeted tests: `node --test mobile/e2e/tests/deviceLock.test.mjs` (7/7 PASS). Bila Expo Go menolak URL LAN, gunakan `EXPO_URL=exp://10.0.2.2:8081`.
 
@@ -249,6 +262,6 @@ Aturan yang berlaku:
 
 - Belum ada sinkronisasi cloud. Operasi pending berstatus "Tersimpan lokal" dan tidak pernah ditandai tersinkron tanpa pengakuan backend.
 - Firebase Authentication produksi, Google Sign-In, verifikasi email, dan kebijakan kata sandi (OQ-04) belum dikerjakan.
-- Pengingat (REM-01 sampai REM-08) sudah menjadwalkan notifikasi lokal lewat expo-notifications pada Phase 7C (layar `/reminders`, adapter `mobile/src/platform/notificationScheduler.ts`, koordinator `mobile/src/features/notifications/reminderCoordinator.ts`); tap notifikasi di perangkat belum terverifikasi karena Expo Go 58.0.7 crash internal, dan verifikasi APK tetap Phase 8.
-- Belum ada aplikasi Android/Expo, APK, atau uji perangkat fisik.
+- Pengingat (REM-01 sampai REM-08) sudah dijadwalkan lewat expo-notifications dan diverifikasi di APK debug native Phase 8: channel `reminders`, notifikasi tugas/kelas, mode pesawat, tap background/foreground/cold start, force-stop/restart, logout, dan ganti akun (Run ID `2026-12-30T03-02-42-031Z`: 18 PASS, 0 FAIL, 0 NV). APK release menampilkan `ProductionGuard`; lihat `PHASE8_REPORT.md`.
+- APK Android sudah ada (release internal dan debug), tetapi belum diuji di perangkat fisik; TalkBack belum terverifikasi.
 - Pengujian browser otomatis memakai Chrome desktop dengan emulasi viewport 320, 390, 430, dan 1280 piksel; TalkBack dan keyboard perangkat keras Android belum diuji.

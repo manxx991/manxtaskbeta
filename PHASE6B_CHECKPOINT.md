@@ -369,3 +369,20 @@ Status: **Phase 7C selesai untuk development milestone; rekomendasi GO untuk rev
 - Regresi 19 suite lama (`dirty=false`): **364 PASS, 0 FAIL, 6 NOT VERIFIED (visual lama), 0 runtime error**. `m3-cross-feature` pada `4f7868c` sempat 66 PASS / 4 FAIL karena bug ketergantungan tanggal pada flow lama; flow diperbaiki test-only di `73cfdcf` (production source hash `src`/`mobile/src` identik) dan diulang **70 PASS, 0 FAIL** (Run ID `2026-12-29T18-54-30-257Z`).
 - Host final pada `4f7868c`/`73cfdcf` (production source identik): web 74/74, boundary 179 file (54 src + 125 mobile/src) 0 siklus, SVG 125 file 0 pelanggaran, `tsc -b` exit 0, build exit 0 (73 modules, 930ms), Auth Emulator 15/15, Firestore Emulator 12/12, mobile `tsc --noEmit` exit 0, unit 398/398 (33 file), Expo Doctor 20/20, `expo install --check` ok, `test:charts` PASS, Android export exit 0 (`entry-851332dbf0909d8ca62e008f574b9ea2.hbc`, 5.391.009 byte).
 - OQ-10, OQ-11 tetap **BELUM DIPUTUSKAN**; tidak ada tag `phase-6b-complete`, `phase-7a-complete`, `phase-7b-complete`, atau `phase-7c-complete`.
+
+
+## 17.
+Phase 8 - Android QA & APK Release (30 Desember 2026)
+
+Status: **Phase 8 selesai untuk internal QA release; rekomendasi GO untuk QA internal dengan catatan.** Tidak membuat tag baru dan tidak push.
+
+- Branch: `phase-8/android-qa-apk-release` dari `0c0ef7e31bc1df06fd4fc7dbb5682b39701f7fff`; commit kode: `c0bed98`, `f0d2858`, `fe5a602`, `80e9fef`. Detail lengkap: `PHASE8_REPORT.md`.
+- Deliverable A: `npx expo prebuild --platform android` (tanpa `--clean`); `mobile/android/` di-commit (`fe5a602`); `mobile/app.json` versionCode 1, permission `SCHEDULE_EXACT_ALARM`, adaptive icon final, plugin `expo-notifications` (icon/color `#2563EB`/defaultChannel `reminders`), plugin `expo-splash-screen` light `#FFFFFF`/dark `#0B1220`. Dependency baru: `expo-splash-screen ~58.0.16`; pin peer `expo-router` ke versi bundled SDK 58: `react-native-gesture-handler ~3.3.0`, `react-native-reanimated 4.7.1`, `react-native-worklets 0.13.3`.
+- Deliverable B: release signing lewat env/Gradle property `MANXTASK_RELEASE_STORE_FILE`, `MANXTASK_RELEASE_STORE_PASSWORD`, `MANXTASK_RELEASE_KEY_ALIAS`, `MANXTASK_RELEASE_KEY_PASSWORD`; keystore di `.scratch/phase8/keys/` tidak di-commit. APK release: 103.874.007 byte, SHA-256 `6ed955883a477b769f1c41d8d8f39a72c5b948d128b41c26c1c65063bff5ed82`, package `com.manxtask.dev`, versionCode 1, versionName 0.1.0, compileSdk 37/targetSdk 36/minSdk 24, signed v2.
+- Deliverable C: E2E `reminders-notifications` di APK debug native (`E2E_TARGET=apk`) Run ID `2026-12-30T03-02-42-031Z`, `gitHead 80e9fef`, `dirty=false`: **18 PASS, 0 FAIL, 0 NOT VERIFIED**, 0 runtime error. Regresi 19 suite lama di APK: **364 PASS, 0 FAIL, 6 NOT VERIFIED (visual lama)**, 0 runtime error. Total 20 run: 382 PASS, 0 FAIL, 6 NV, 0 runtime error.
+- Deliverable D: tidak ada perangkat fisik terhubung; hanya MuMuPlayer `emulator-5554` Android 12/API 32.
+- Deliverable E: TalkBack NOT VERIFIED (tidak ada paket TalkBack/TTS); audit accessibility tree 16 layar (font 1.0/1.3): 0 unlabeled clickable, 0 overflow.
+- Deliverable F: `lintRelease` exit 0 (0 error, 53 warning; 1 error NewApi diperbaiki). Host final: web 74/74, boundary 179 file 0 siklus, SVG 125 file 0 pelanggaran, `tsc -b` exit 0, build exit 0, Auth Emulator 15/15, Firestore rules 12/12 (JRE 25), mobile `tsc` exit 0, unit 398/398 (33 file), Expo Doctor 19/19 (check non-CNG dinonaktifkan lewat `mobile/package.json`), `expo install --check` ok, charts PASS, Android export exit 0 (`entry-dad47b4b3b7427b92f735387ddbd7d35.hbc`), lint exit 0, release exit 0.
+- Deliverable G: fix release crash `ScreenContainer`/`DevModeBanner` -> APK release menampilkan `ProductionGuard` tanpa crash (0 FATAL EXCEPTION). Fix channel `sound: 'default'` -> tidak ada error "Custom sound 'default' not found".
+- Deliverable H/I: `PHASE8_REPORT.md` + update dokumen status; cleanup: airplane off, Wi-Fi on, font 1.0, density 320, Metro/Gradle/adb reverse stopped.
+- OQ tidak berubah; tidak ada tag `phase-6b-complete`, `phase-7a-complete`, `phase-7b-complete`, `phase-7c-complete`, atau `phase-8-complete`.
