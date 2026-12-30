@@ -286,3 +286,17 @@ Status: **Phase 8 selesai untuk internal QA release; rekomendasi GO untuk QA int
 - Host final: web 74/74, boundary 179 file, SVG 125 file, `tsc -b` 0, build 0, Auth Emulator 15/15, Firestore rules 12/12, mobile tsc 0, unit 398/398 (33 file), Expo Doctor 19/19 (1 check non-CNG dinonaktifkan resmi lewat package.json), expo install check ok, charts PASS, export android 0, lintRelease 0 (0 error, 53 warning), assembleRelease 0.
 - APK release: `com.manxtask.dev` versionCode 1 versionName 0.1.0, 103.874.007 byte, SHA-256 `6ed955883a477b769f1c41d8d8f39a72c5b948d128b41c26c1c65063bff5ed82`; APK release menampilkan `ProductionGuard` fail-closed; QA fungsional memakai APK debug native.
 - Tidak ada tag baru; OQ tidak berubah.
+
+
+## 11.
+Update Phase 9 - Aktivasi Runtime Produksi & Pengerasan Rilis (Release Candidate) (30 Desember 2026)
+
+Status: **Phase 9 selesai untuk release candidate internal QA; rekomendasi CONDITIONAL GO.** Detail lengkap: `PHASE9_REPORT.md`.
+
+- Runtime produksi aktif berdasarkan `planNativeRuntime(env, { dev: __DEV__ })` (`mobile/src/platform/runtimeMode.ts`), bukan `__DEV__` semata. Produksi fail-closed: menolak `EXPO_PUBLIC_AUTH_MODE=preview`, `EXPO_PUBLIC_AUTH_EMULATOR=1`, project `demo-*`, mode tidak dikenal, dan konfigurasi Firebase tidak lengkap. Konfigurasi valid membuka layar login produksi; storage produksi selalu SQLite persistent; sync produksi hanya `firebase` atau `none`; `devCorruptStorage` hanya ada di development.
+- `resolveAuthConfig` shared core kini menolak `preview` saat `prod=true` dan pesan emulator tidak lagi menyarankan preview. Perilaku web development tidak berubah (web 74/74 PASS).
+- `mobile/metro.config.js` mengganti modul development dengan stub produksi (`memoryAuth.production.ts`, `memoryStorageRepository.production.ts`, `nativeFakeSync.production.ts`). Bundle release final: `dev-password`, `dev@manxtask.local`, `Fake server development`, `corruptStorageForDevelopment`, `dev-user-1`, `Pengguna Development`, `Mode development: autentikasi` semuanya 0.
+- Verifikasi perangkat: APK release tanpa env fail-closed 14 PASS/0 FAIL; APK release Firebase dummy non-demo 11 PASS/0 FAIL (login jaringan Firebase production NOT VERIFIED). E2E debug APK pada `8bcbd53` (`dirty=false`): 8 run, 114 PASS, 0 FAIL, 3 NV visual, 0 runtime error; `reminders-notifications` 18/18 PASS dengan mode pesawat aktif (Run ID `2026-12-30T09-41-51-163Z`), `regression` 13 PASS, `smoke` 10 PASS + 3 NV, `phase7a-persistence` 17, `phase7a-corrupt` 11, `phase7a-benchmark` 10, `sync-two-device` 25, `phase7a-firebase-auth` 10.
+- Host check final semua exit 0: web 74/74, boundary 186 file 0 siklus, SVG 132 file, Auth Emulator 15/15, Firestore 12/12 (JRE 25), mobile unit 409/409 (34 file), Expo Doctor 19/19 (check non-CNG dinonaktifkan resmi + `check-native-config-sync` 30 PASS), `expo install --check` ok, charts PASS, export:android exit 0, lintRelease 0 error/52 warning, assembleRelease exit 0, e2e harness 20/20.
+- APK final fail-closed: 103.856.559 byte, SHA-256 `890f5dc32ecb100d4f530bb9b8635909329018c1658f47c63f92a424144de5b1`, signed v2 `CN=ManxTask QA Release`, `com.manxtask.dev` versionCode 1 versionName 0.1.0, minSdk 24/targetSdk 36/compileSdk 37.
+- Tetap NOT VERIFIED: login jaringan Firebase production (AUTH-08 tetap PARTIALLY IMPLEMENTED), dialog izin Android 13+ (hanya API 32), perangkat fisik (TIDAK ADA PERANGKAT FISIK TERHUBUNG), TalkBack. OQ tidak diputuskan sendiri. Tidak ada tag baru.

@@ -539,7 +539,7 @@ Prasyarat:
 - APK debug terpasang: `mobile/android/app/build/outputs/apk/debug/app-debug.apk` (`adb install -r ...`).
 - Metro berjalan di `localhost:8081`, lalu `adb reverse tcp:8081 tcp:8081`.
 - Mode memori (suite lama): Metro dengan `EXPO_PUBLIC_STORAGE_MODE=memory`; SQLite default tanpa env; fake sync: `EXPO_PUBLIC_SYNC_MODE=fake`; Firebase Auth: env `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_AUTH_MODE=firebase`, `EXPO_PUBLIC_AUTH_EMULATOR=1`, `EXPO_PUBLIC_AUTH_EMULATOR_URL=http://127.0.0.1:9099` + `adb reverse tcp:9099 tcp:9099`.
-- APK release menampilkan `ProductionGuard` fail-closed dan bukan target QA fungsional.
+- APK release menampilkan layar `Konfigurasi produksi tidak valid` (fail-closed) bila konfigurasi Firebase produksi tidak valid, atau layar login produksi bila konfigurasi publik Firebase lengkap; APK release tetap bukan target QA fungsional.
 
 Perintah:
 ```bash

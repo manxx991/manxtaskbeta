@@ -386,3 +386,19 @@ Status: **Phase 8 selesai untuk internal QA release; rekomendasi GO untuk QA int
 - Deliverable G: fix release crash `ScreenContainer`/`DevModeBanner` -> APK release menampilkan `ProductionGuard` tanpa crash (0 FATAL EXCEPTION). Fix channel `sound: 'default'` -> tidak ada error "Custom sound 'default' not found".
 - Deliverable H/I: `PHASE8_REPORT.md` + update dokumen status; cleanup: airplane off, Wi-Fi on, font 1.0, density 320, Metro/Gradle/adb reverse stopped.
 - OQ tidak berubah; tidak ada tag `phase-6b-complete`, `phase-7a-complete`, `phase-7b-complete`, `phase-7c-complete`, atau `phase-8-complete`.
+
+
+## 18.
+Phase 9 - Aktivasi Runtime Produksi & Pengerasan Rilis (Release Candidate) (30 Desember 2026)
+
+Status: **Phase 9 selesai untuk release candidate internal QA; rekomendasi CONDITIONAL GO.** Tidak membuat tag baru dan tidak push.
+
+- Branch: `phase-9/production-runtime-rc` dari `11b8693b7748f16568ec79f6d059eee820528195`; commit kode runtime: `8bcbd53`; commit script check: `b4bee84`. Detail lengkap: `PHASE9_REPORT.md`.
+- Deliverable A: `planNativeRuntime(env, { dev })` murni di `mobile/src/platform/runtimeMode.ts`; `readNativeRuntimeEnv()` di `runtimeEnv.ts`; `createNativeRuntime` memakai planner; `ProductionConfigError` di `_layout.tsx` memblokir seluruh aplikasi dengan daftar 3 env wajib. Produksi menolak `preview`, emulator, `demo-*`, mode tidak dikenal, dan konfigurasi parsial; storage selalu SQLite persistent; sync hanya `firebase` atau `none`; `devCorruptStorage` tidak diekspos.
+- Deliverable B: `mobile/metro.config.js` mengganti `memoryAuth.ts`, `memoryStorageRepository.ts`, dan `nativeFakeSync.ts` dengan stub produksi saat bundle produksi; `mobile/.env.example` dibuat. Grep bundle release final: `dev-password`, `dev@manxtask.local`, `Fake server development`, `corruptStorageForDevelopment`, `dev-user-1`, `Pengguna Development`, `Mode development: autentikasi` = 0.
+- Deliverable C: `mobile/tests/runtimeMode.test.ts` (11 test baru); mobile 34 file 409/409 PASS, `MOBILE_TSC:0`; web 74/74; boundary 186 file 0 siklus; SVG 132 file 0 pelanggaran.
+- Deliverable D: APK release fail-closed tanpa env 14 PASS/0 FAIL di emulator (deep link `/settings` tetap config error); APK release Firebase dummy non-demo 11 PASS/0 FAIL (layar login, deep link `/settings` butuh login); debug QA E2E pada `8bcbd53` (`dirty=false`): 8 run, 114 PASS, 0 FAIL, 3 NV visual, 0 runtime error, termasuk `reminders-notifications` 18/18 PASS dengan mode pesawat aktif (Run ID `2026-12-30T09-41-51-163Z`), `regression` 13 PASS, `smoke` 10 PASS + 3 NV, `phase7a-persistence` 17, `phase7a-corrupt` 11, `phase7a-benchmark` 10, `sync-two-device` 25, `phase7a-firebase-auth` 10.
+- Deliverable E: seluruh host check exit 0: web 74/74, boundary 186 file, SVG 132 file, Auth Emulator 15/15, Firestore 12/12 (JRE 25), mobile unit 409/409, Expo Doctor 19/19 (1 check non-CNG dinonaktifkan resmi + `check-native-config-sync` 30 PASS), lintRelease 0 error/52 warning, assembleRelease exit 0.
+- Deliverable F: APK final fail-closed `mobile/android/app/build/outputs/apk/release/app-release.apk`, 103.856.559 byte, SHA-256 `890f5dc32ecb100d4f530bb9b8635909329018c1658f47c63f92a424144de5b1`, signed v2 `CN=ManxTask QA Release`; `PHASE9_REPORT.md` dan dokumen status diperbarui.
+- Deliverable G: cleanup terdokumentasi di `.scratch/phase9/logs/final-cleanup-verification.log`; Metro, Gradle daemon, adb reverse dihentikan; airplane off, wifi on, font 1.0, density 320.
+- NOT VERIFIED: login jaringan Firebase production, dialog izin notifikasi Android 13+, perangkat fisik (TIDAK ADA PERANGKAT FISIK TERHUBUNG), TalkBack. OQ-01, OQ-04, OQ-06, OQ-07, OQ-10, OQ-11, OQ-12, OQ-13, OQ-14 tetap BELUM DIPUTUSKAN.

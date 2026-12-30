@@ -388,7 +388,7 @@ Bertahan melewati login, logout, dan pergantian akun; TIDAK bertahan setelah pro
 Akun development dengan nama lengkap langsung ke Beranda; akun baru tanpa nama diarahkan ke `/profileSetup`.
 Settings menyediakan tombol `Edit profil` dan menampilkan tipe profil aktual.
 Istilah siswa/mahasiswa memakai `subjectTerms` yang sudah ada.
-- **Auth guard:** `mobile/src/app/_layout.tsx` menambahkan `profileSetup` ke `PROTECTED_ROUTES`, redirect berbasis `profileNeedsSetup`, dan tetap mempertahankan `Stack.Protected` + redirectTo serta production fail-closed guard `__DEV__ ? NativeStoreProvider : ProductionGuard`.
+- **Auth guard:** `mobile/src/app/_layout.tsx` menambahkan `profileSetup` ke `PROTECTED_ROUTES`, redirect berbasis `profileNeedsSetup`, dan tetap mempertahankan `Stack.Protected` + redirectTo. Phase 9: runtime diputuskan oleh `planNativeRuntime(env, { dev: __DEV__ })` (`mobile/src/platform/runtimeMode.ts`) dan layar `ProductionConfigError` memblokir aplikasi bila konfigurasi produksi tidak valid.
 
 ## 15.
 Implementasi Phase 6B M2-B (27 Desember 2026)
