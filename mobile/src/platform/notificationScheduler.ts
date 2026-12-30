@@ -178,7 +178,9 @@ export function createExpoNotificationScheduler(
             name: REMINDER_CHANNEL_NAME,
             description: REMINDER_CHANNEL_DESCRIPTION,
             importance: expo.AndroidImportance?.HIGH ?? ANDROID_IMPORTANCE_HIGH,
-            sound: 'default',
+            // Jangan kirim sound: 'default' ke setNotificationChannelAsync. expo-notifications
+            // memperlakukan nilai sound apa pun sebagai nama file raw resource dan mencatat
+            // error "Custom sound 'default' not found"; nilai tidak diisi = suara default sistem.
             enableVibrate: true,
             vibrationPattern: [0, 250, 250, 250],
             showBadge: true,

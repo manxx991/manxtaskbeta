@@ -75,7 +75,7 @@ export function ScreenContainer({
           {headerRight}
         </View>
       ) : null}
-      <DevModeBanner />
+      {storeStatus ? <DevModeBanner /> : null}
       {scroll ? (
         <ScrollView
           keyboardShouldPersistTaps="handled"

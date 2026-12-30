@@ -137,7 +137,9 @@ test('notificationScheduler: setup memasang handler dan channel reminders sekali
   assert.equal(fake.calls.channels[0].channel.name, 'Pengingat ManxTask');
   assert.equal(fake.calls.channels[0].channel.importance, ANDROID_IMPORTANCE_HIGH);
   assert.equal(fake.calls.channels[0].channel.importance, 6);
-  assert.equal(fake.calls.channels[0].channel.sound, 'default');
+  // sound tidak dikirim agar expo-notifications memakai suara default sistem tanpa error
+  // "Custom sound 'default' not found" (lihat NotificationChannelManagerModule.kt).
+  assert.equal('sound' in fake.calls.channels[0].channel, false);
 });
 
 test('notificationScheduler: schedule mengirim payload data, trigger tanggal, channel, dan mengembalikan id', async () => {
