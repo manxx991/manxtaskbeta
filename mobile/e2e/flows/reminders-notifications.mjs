@@ -580,13 +580,27 @@ async function attemptNotificationTap(device, title, evidence, label, options = 
   device.shell('wm dismiss-keyguard');
   await sleep(500);
   device.shell('cmd statusbar expand-notifications');
-  await sleep(2500);
+  await sleep(1000);
 
-  const nodes = device.dumpHierarchy().nodes;
-  const sourcePackages = [...new Set(nodes.map((node) => node.packageName).filter(Boolean))];
-  const found = nodes.find(
-    (node) => (node.text || '').includes(title) || (node.contentDesc || '').includes(title),
-  );
+  let nodes = [];
+  let sourcePackages = [];
+  let found = null;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    nodes = device.dumpHierarchy().nodes;
+    sourcePackages = [...new Set(nodes.map((node) => node.packageName).filter(Boolean))];
+    found = nodes.find(
+      (node) => (node.text || '').includes(title) || (node.contentDesc || '').includes(title),
+    );
+    if (found) break;
+    // Kadang dump mengambil window aplikasi/launcher, bukan SystemUI. Buka ulang shade
+    // di tengah polling supaya hasilnya deterministik, bukan bergantung satu sleep.
+    if (attempt === 3) {
+      device.shell('cmd statusbar collapse');
+      await sleep(300);
+      device.shell('cmd statusbar expand-notifications');
+    }
+    await sleep(700);
+  }
   const target =
     found ||
     (fallbackXY
@@ -1335,13 +1349,14 @@ async function run({ device, evidence, checks, info, logcatStart }) {
   });
   await sleep(1200);
   const newAccountScreen = readReminderScreen(device);
+  const newAccountAlarms = expoAlarmTimes(device);
   const newAccountDump = evidence.hierarchy(device, 'r14-reminders-akun-baru.xml');
   checks.check(
     'R-14',
     'Akun baru setelah ganti akun tidak mewarisi pengingat akun sebelumnya',
     {
       expected:
-        'Pengingat terjadwal: akun baru 0; tidak ada judul pengingat akun lama (saklar global perangkat tidak direset)',
+        'Pengingat terjadwal: akun baru 0; 0 alarm expo; tidak ada judul pengingat akun lama (saklar global perangkat tidak direset)',
       evidence: [newAccountDump.relativePath],
     },
     () => {
@@ -1351,14 +1366,16 @@ async function run({ device, evidence, checks, info, logcatStart }) {
           value.includes(TASK_E_TITLE) ||
           value.includes(SUBJECT_NAME),
       );
-      // AppState.settings.remindersEnabled adalah saklar global perangkat (Phase 7C),
-      // bukan per akun; yang wajib untuk akun baru adalah 0 pengingat terjadwal dan
-      // tidak ada data/pengingat akun lama yang terbawa.
+      // AppState.settings.remindersEnabled adalah preferensi perangkat (src/core/types.ts
+      // DeviceSettings), bukan per akun; yang wajib untuk akun baru adalah 0 pengingat
+      // terjadwal, 0 alarm, dan tidak ada data/pengingat akun lama yang terbawa.
       const pass =
-        newAccountScreen.count === 'Pengingat terjadwal: 0' && leaked.length === 0;
+        newAccountScreen.count === 'Pengingat terjadwal: 0' &&
+        newAccountAlarms.length === 0 &&
+        leaked.length === 0;
       return {
         pass,
-        actual: `count="${newAccountScreen.count}", checked=${newAccountScreen.switchNode?.checked}, bocor=${leaked.length}`,
+        actual: `count="${newAccountScreen.count}", checked=${newAccountScreen.switchNode?.checked}, alarm=${newAccountAlarms.length}, bocor=${leaked.length}`,
       };
     },
   );
